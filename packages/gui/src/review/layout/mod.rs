@@ -1,0 +1,453 @@
+//! Lay out a ReviewDocument's Markdown tree as positioned galleys with a source range per
+//! drawn character, in the reading typography theme.rs defines.
+mod blocks;
+mod diagrams;
+mod images;
+mod inline;
+mod mdast;
+
+use super::diagrams::Rendered;
+use crate::{
+    icons::Icon,
+    prose::Prose,
+    theme::{CONTROL_SM, Palette, space},
+};
+use blocks::BlockStyle;
+use egui::{Color32, Context, Galley, Pos2, Rect, Stroke, Vec2, text::CCursor, vec2};
+use mdast::number_footnotes;
+pub(crate) use mdast::reference_key;
+use readback_core::mdast::{Kind, alt};
+use readback_core::source_map::CharSpan;
+use readback_core::{MarkKind, ReviewDocument, SectionKey};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Instant,
+};
+
+/// One laid-out piece of selectable text.
+pub struct Run {
+    /// For geometry; painting fetches it again from egui's cache (see paint).
+    pub galley: Arc<Galley>,
+    /// Top-left, relative to the document origin.
+    pub pos: Pos2,
+    /// Where each char came from.
+    pub spans: Vec<CharSpan>,
+    /// Review marks over this run.
+    pub marks: Vec<MarkSpan>,
+    /// Inline code char ranges, filled like a CSS inline background.
+    pub code: Vec<(usize, usize)>,
+    /// The navigation block that holds this run.
+    pub block: Option<usize>,
+    /// Links drawn in this run.
+    pub links: Vec<Link>,
+}
+
+/// A review mark's chars in a run.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MarkSpan {
+    /// The review item it belongs to; None for a bare highlight.
+    pub item: Option<usize>,
+    pub kind: MarkKind,
+    pub chars: Range<usize>,
+}
+
+/// A link's chars in its run and where it points.
+pub struct Link {
+    pub from: usize,
+    pub to: usize,
+    pub href: Href,
+}
+
+/// Where a link points: a URL as written, or a footnote by its key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Href {
+    Url(String),
+    Footnote(String),
+}
+
+/// A referenced footnote's definition as laid out: its key, its number and where its
+/// control back to the reference goes, relative to the document.
+pub struct Note {
+    pub key: String,
+    pub number: String,
+    pub back: Rect,
+}
+
+/// Which Mermaid diagram a block is, for its Show source choice: the section holding it
+/// and its place among that section's diagrams, so the choice holds through edits in
+/// other sections and above it in its own.
+pub type DiagramKey = (SectionKey, usize);
+
+/// A control in the top-right corner of a diagram or code block.
+pub(super) struct SourceControl {
+    pub(super) action: SourceAction,
+    pub(super) block: Option<usize>,
+    pub(super) rect: Rect,
+    pub(super) button: Rect,
+}
+
+pub(super) enum SourceAction {
+    Toggle {
+        key: DiagramKey,
+        source: bool,
+    },
+    /// The code body is already in the run, without fences or visual wrapping.
+    Copy {
+        run: usize,
+    },
+}
+
+impl SourceControl {
+    const ROOM: f32 = CONTROL_SM + 2.0 * space::S2;
+
+    fn new(action: SourceAction, block: Option<usize>, rect: Rect, right: f32) -> Self {
+        let pos = rect.right_top() + vec2(-right - CONTROL_SM - space::S2, space::S2);
+        Self {
+            action,
+            block,
+            rect,
+            button: Rect::from_min_size(pos, Vec2::splat(CONTROL_SM)),
+        }
+    }
+}
+
+impl Run {
+    pub fn rect(&self) -> Rect {
+        Rect::from_min_size(self.pos, self.galley.size())
+    }
+
+    /// Where a char is drawn (an empty rect at its start), relative to the document.
+    pub fn char_rect(&self, ch: usize) -> Rect {
+        self.galley
+            .pos_from_cursor(CCursor::new(ch))
+            .translate(self.pos.to_vec2())
+    }
+
+    /// The text a link draws.
+    pub fn link_text(&self, link: &Link) -> String {
+        self.chars(link.from..link.to)
+    }
+
+    /// The drawn text of a range of the run's chars.
+    pub fn chars(&self, chars: Range<usize>) -> String {
+        self.galley
+            .job
+            .text
+            .chars()
+            .skip(chars.start)
+            .take(chars.len())
+            .collect()
+    }
+
+    /// Where a link's chars are drawn, one rect per row, relative to the document.
+    pub fn link_rects(&self, link: &Link) -> impl Iterator<Item = Rect> {
+        let at = self.pos.to_vec2();
+        crate::rects::chars(&self.galley, link.from, link.to)
+            .into_iter()
+            .map(move |r| r.translate(at))
+    }
+}
+
+pub(crate) enum Deco {
+    Fill(Rect, Color32),
+    Outline(Rect, Stroke),
+    Text(Arc<Galley>, Pos2),
+    /// A bullet: its centre and radius.
+    Disc(Pos2, f32),
+    /// A task item's box, whether it is checked, and the item's text as its name.
+    Checkbox(Rect, bool, String),
+    /// A loaded image: where it is drawn, its loader URI and its alt text.
+    Image(Rect, String, String),
+    /// An icon, where it is drawn and its tint.
+    Icon(Rect, Icon, Color32),
+    /// A drawn Mermaid diagram and where it is drawn.
+    Diagram(Rect, Arc<Rendered>),
+    /// Why a diagram could not be drawn, under its source.
+    Error(Arc<Galley>, Pos2),
+}
+
+/// What a layout depends on besides the source.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Key {
+    pub theme: egui::Theme,
+    pub hinting: bool,
+    pub pixels_per_point: f32,
+    pub prose: Prose,
+    pub width: f32,
+}
+
+/// A document laid out from the top, a few top-level blocks at a time: blocks above the
+/// view first, then the rest over the following frames. Laid-out blocks never move.
+pub struct Layout {
+    pub key: Key,
+    /// Tells this layout from every other, so what is gathered from one knows when the
+    /// drawn text changed.
+    pub id: u64,
+    pub runs: Vec<Run>,
+    pub(crate) decos: Vec<Deco>,
+    /// The laid-out size, with the height estimated until layout is done.
+    pub size: Vec2,
+    /// Rect per ReviewDocument block, `Rect::NOTHING` until laid out.
+    pub blocks: Vec<Rect>,
+    /// Each review item's anchor y: its first drawn mark, or else its block's top. None
+    /// until laid out, or for an item on no block.
+    pub anchors: Vec<Option<f32>>,
+    /// The footnote definitions laid out so far.
+    pub notes: Vec<Note>,
+    pub(super) source_controls: Vec<SourceControl>,
+    index: Index,
+    cursor: Cursor,
+}
+
+/// What layout looks up as it goes, fixed for the layout.
+struct Index {
+    /// Top-level nodes in the order they are drawn: footnote definitions come last.
+    order: Vec<usize>,
+    block_of_path: HashMap<Vec<usize>, usize>,
+    /// Each footnote identifier's number, in the order references are drawn.
+    footnotes: HashMap<String, usize>,
+    /// The document's folder, for images with relative paths.
+    base: Option<PathBuf>,
+    /// The diagrams the reviewer chose to show as source.
+    sources: HashSet<DiagramKey>,
+}
+
+/// Where layout stopped.
+#[derive(Default)]
+struct Cursor {
+    /// The next entry of the index's `order` to lay out.
+    next: usize,
+    y: f32,
+    /// The margin owed below the last block, collapsed with the next one's.
+    pending: f32,
+    /// The furthest source offset the laid-out blocks reach: footnote definitions are
+    /// laid out last, wherever they are in the source.
+    reached: usize,
+    /// The diagrams laid out so far in each section.
+    diagrams: HashMap<SectionKey, usize>,
+}
+
+/// The horizontal span a block is laid out in.
+#[derive(Clone, Copy)]
+pub(super) struct Column {
+    pub(super) x: f32,
+    pub(super) w: f32,
+}
+
+/// A layout being continued: its index, and what it draws.
+struct Builder<'a> {
+    ctx: &'a Context,
+    p: &'a Palette,
+    doc: &'a ReviewDocument,
+    prose: Prose,
+    index: &'a Index,
+    at: &'a mut Cursor,
+    runs: &'a mut Vec<Run>,
+    decos: &'a mut Vec<Deco>,
+    blocks: &'a mut [Rect],
+    notes: &'a mut Vec<Note>,
+    source_controls: &'a mut Vec<SourceControl>,
+}
+
+impl Layout {
+    /// The link drawn at a point relative to the document.
+    pub fn link_at(&self, pos: Pos2) -> Option<&Link> {
+        self.runs
+            .iter()
+            .filter(|run| run.rect().contains(pos))
+            .find_map(|run| {
+                run.links
+                    .iter()
+                    .find(|link| run.link_rects(link).any(|r| r.contains(pos)))
+            })
+    }
+
+    /// A layout at the key's text size, in a column as wide as its measure, with the
+    /// diagrams in `sources` showing their source.
+    pub fn new(
+        doc: &ReviewDocument,
+        key: Key,
+        base: Option<PathBuf>,
+        sources: &HashSet<DiagramKey>,
+    ) -> Self {
+        static LAYOUTS: AtomicU64 = AtomicU64::new(0);
+        let top = &doc.mdast.children;
+        let is_note = |i: &usize| matches!(top[*i].kind, Kind::FootnoteDefinition { .. });
+        let order: Vec<usize> = (0..top.len())
+            .filter(|i| !is_note(i))
+            .chain((0..top.len()).filter(is_note))
+            .collect();
+        let mut footnotes = HashMap::new();
+        for &i in &order {
+            number_footnotes(&top[i], &mut footnotes);
+        }
+        Self {
+            key,
+            id: LAYOUTS.fetch_add(1, Ordering::Relaxed),
+            runs: vec![],
+            decos: vec![],
+            size: vec2(key.width, 0.0),
+            blocks: vec![Rect::NOTHING; doc.blocks.len()],
+            anchors: vec![None; doc.items.len()],
+            notes: vec![],
+            source_controls: vec![],
+            index: Index {
+                order,
+                block_of_path: doc
+                    .blocks
+                    .iter()
+                    .enumerate()
+                    .map(|(i, block)| (block.path.clone(), i))
+                    .collect(),
+                footnotes,
+                base,
+                sources: sources.clone(),
+            },
+            cursor: Cursor::default(),
+        }
+    }
+
+    /// Review item whose marked ink contains a document-space point.
+    pub fn mark_at(&self, at: Pos2) -> Option<usize> {
+        self.runs
+            .iter()
+            .filter(|run| run.rect().contains(at))
+            .find_map(|run| {
+                run.marks
+                    .iter()
+                    .find(|m| {
+                        crate::rects::ink(&run.galley, m.chars.start, m.chars.end)
+                            .iter()
+                            .any(|r| r.translate(run.pos.to_vec2()).contains(at))
+                    })
+                    .and_then(|m| m.item)
+            })
+    }
+
+    /// Where a review item's marks are drawn: each run and its chars, in order.
+    pub fn item_spans(&self, item: usize) -> impl Iterator<Item = (usize, Range<usize>)> + '_ {
+        self.runs.iter().enumerate().flat_map(move |(r, run)| {
+            run.marks
+                .iter()
+                .filter(move |m| m.item == Some(item))
+                .map(move |m| (r, m.chars.clone()))
+        })
+    }
+
+    pub fn done(&self) -> bool {
+        self.cursor.next >= self.index.order.len()
+    }
+
+    /// Lay out the top-level blocks that start above `until_y`, then more until
+    /// `deadline`, and anchor the items they draw.
+    pub fn extend(&mut self, ctx: &Context, doc: &ReviewDocument, until_y: f32, deadline: Instant) {
+        self.lay_out(ctx, doc, |b| b.at.y < until_y || Instant::now() < deadline);
+    }
+
+    /// Lay out the top-level blocks up to the one that draws `block`, for a move there.
+    pub fn extend_to_block(&mut self, ctx: &Context, doc: &ReviewDocument, block: usize) {
+        if self.blocks.get(block).is_some_and(|r| *r == Rect::NOTHING) {
+            self.lay_out(ctx, doc, |b| b.blocks[block] == Rect::NOTHING);
+        }
+    }
+
+    /// Rebuild as far as the end of a selection after reflowing the text.
+    pub(super) fn extend_to_run(&mut self, ctx: &Context, doc: &ReviewDocument, run: usize) {
+        if run >= self.runs.len() {
+            self.lay_out(ctx, doc, |b| b.runs.len() <= run);
+        }
+    }
+
+    /// Lay out top-level blocks, at least one, while `more` holds, and anchor the items
+    /// they draw.
+    fn lay_out(
+        &mut self,
+        ctx: &Context,
+        doc: &ReviewDocument,
+        more: impl Fn(&Builder<'_>) -> bool,
+    ) {
+        if self.done() {
+            return;
+        }
+        let p = &Palette::current(ctx);
+        let top = &doc.mdast.children;
+        let width = self.key.width;
+        let (first_run, first) = (self.runs.len(), self.cursor.next);
+        let order = &self.index.order;
+        let mut b = Builder {
+            ctx,
+            p,
+            doc,
+            prose: self.key.prose,
+            index: &self.index,
+            at: &mut self.cursor,
+            runs: &mut self.runs,
+            decos: &mut self.decos,
+            blocks: &mut self.blocks,
+            notes: &mut self.notes,
+            source_controls: &mut self.source_controls,
+        };
+        let style = BlockStyle {
+            color: p.text,
+            block: None,
+            in_item: false,
+            last_in_item: false,
+            done: false,
+            ordered_depth: 0,
+        };
+        let col = Column { x: 0.0, w: width };
+        let mut path = vec![];
+        while b.at.next < order.len() && (b.at.next == first || more(&b)) {
+            let node = order[b.at.next];
+            path.push(node);
+            b.block(&top[node], &mut path, col, style);
+            path.pop();
+            b.at.next += 1;
+            b.at.reached = b.at.reached.max(top[node].span.1);
+        }
+        let Cursor {
+            next,
+            y,
+            pending,
+            reached,
+            ..
+        } = *b.at;
+        let height = if next < order.len() {
+            // Grow the laid-out height by the share of the document still to come.
+            let reached = reached.max(1) as f32;
+            y * (doc.clean.text.len().max(1) as f32 / reached).max(1.0)
+        } else {
+            y + pending
+        };
+        self.size = vec2(width, height);
+        self.anchor(doc, first_run);
+    }
+
+    /// Anchor the items not yet anchored: at their first mark in the runs from `first_run`
+    /// on, or else at their block once it is laid out. A block's marks are laid out with
+    /// it, so a mark never comes after its block.
+    fn anchor(&mut self, doc: &ReviewDocument, first_run: usize) {
+        for run in &self.runs[first_run..] {
+            for m in &run.marks {
+                if let Some(i) = m.item {
+                    self.anchors[i].get_or_insert_with(|| run.char_rect(m.chars.start).min.y);
+                }
+            }
+        }
+        for (anchor, item) in self.anchors.iter_mut().zip(&doc.items) {
+            if anchor.is_none() {
+                *anchor = item
+                    .block
+                    .map(|b| self.blocks[b])
+                    .filter(|r| *r != Rect::NOTHING)
+                    .map(|r| r.min.y);
+            }
+        }
+    }
+}

@@ -1,0 +1,135 @@
+name: Release
+
+# A v* tag runs CI and the platform checks, builds every package without a cache, and
+# publishes a GitHub release whose notes are the version's CHANGELOG.md section. A manual
+# run stops at the workflow's artifacts, as a dry run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, and none cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: $/.github/workflows/ci.yml
+
+  check:
+    uses: $/.github/workflows/platform.yml
+
+  version:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The tag names this version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "${GITHUB_REF_NAME#v}" = "$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "readback-cli") | .version')"
+
+      - name: The changelog has notes for it
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > /dev/null
+
+  # The packages are built from a clean checkout, with no cache another run could have
+  # written.
+  macos:
+    needs: [ci, check, version]
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bundle
+        run: cargo run --locked -p readback-bundle -- production --out dist --archives
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: dist/*.zip
+          if-no-files-found: error
+
+  linux:
+    needs: [ci, check, version]
+    # Binaries built against glibc 2.35 run on Ubuntu 22.04, Debian 12, Fedora and newer.
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install rpmbuild
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+
+      - name: Package
+        run: cargo run --locked -p readback-bundle -- production --out dist --archives
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            install.sh
+            CHANGELOG.md
+            scripts/release-notes.sh
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Installer
+        run: cp install.sh dist/
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+
+      - name: Notes
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+          cat >> notes.md <<EOF
+
+          Install or upgrade on macOS (Apple silicon) or Linux (x86_64): \`curl -fsSL https://github.com/$GH_REPO/releases/latest/download/install.sh | sh\`. The macOS app is ad-hoc signed and not notarized; the installer avoids the download quarantine, and a zip downloaded in a browser needs \`xattr -dr com.apple.quarantine Readback.app\` before its first launch. On Linux you can also install the .deb or .rpm.
+          EOF
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Readback ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md
