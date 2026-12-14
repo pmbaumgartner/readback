@@ -1,0 +1,26 @@
+[package]
+name = "readback-bundle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+readback-backend.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+walkdir.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(not(target_os = "macos"))'.dev-dependencies]
+libc = "0.2"
+
+[lints]
+workspace = true

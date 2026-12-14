@@ -1,0 +1,67 @@
+name: CI
+
+# scripts/check.sh on Linux for pull requests and main, and for each release, which calls
+# this workflow; and zizmor on the workflows themselves.
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Full debug info made the test binaries large enough to exhaust the runner's disk and
+  # the cache; line tables keep backtraces readable.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          cache-bin: "false"
+          # Other refs restore main's cache but never save one of their own.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # The runner's shellcheck is older than a developer's and flags other lines.
+      - name: Install shellcheck
+        run: |
+          curl -fsSL -o shellcheck.tar.xz https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  shellcheck.tar.xz" | sha256sum --check --strict
+          tar -xJf shellcheck.tar.xz
+          echo "$PWD/shellcheck-v0.11.0" >> "$GITHUB_PATH"
+
+      - name: Checks
+        run: scripts/check.sh
+
+      - name: Disk use
+        if: always()
+        run: |
+          df -h .
+          du -sh target 2>/dev/null || true
+
+  workflows:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: zizmor
+        run: pipx run zizmor==1.32.0 --format=github .github/workflows

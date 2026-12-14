@@ -1,0 +1,23 @@
+[package]
+name = "readback-backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+readback-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+notify = "8"
+tempfile.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist.workspace = true
+
+[lints]
+workspace = true

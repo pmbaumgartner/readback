@@ -1,0 +1,62 @@
+[package]
+name = "readback-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Readback desktop app: a fast, quiet place to read Markdown, and to talk back to it"
+
+[[bin]]
+name = "readback-gui"
+path = "src/main.rs"
+
+[features]
+default = []
+# Serve the running app's widget tree over egui_inspection, for egui_mcp.
+inspection = ["eframe/inspection"]
+
+[dependencies]
+readback-core.workspace = true
+anyhow.workspace = true
+readback-backend.workspace = true
+eframe = "0.37"
+egui = "0.37"
+egui_extras = { version = "0.37", default-features = false, features = ["svg", "image"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+resvg = { version = "0.50", default-features = false, features = ["text"] }
+rquickjs = { workspace = true, features = ["loader"] }
+readback-pele.workspace = true
+# The version usvg links, to measure diagram text with the faces resvg draws.
+skrifa = { version = "0.49", default-features = false, features = ["std"] }
+percent-encoding = "2"
+regex = "1"
+log.workspace = true
+parking_lot.workspace = true
+spellbook = "0.4"
+unicode-segmentation = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+arboard = { version = "3", default-features = false }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAccessibility", "NSApplication", "NSResponder", "NSScreen", "NSWorkspace"] }
+objc2-foundation = { workspace = true, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSArray", "NSGeometry", "NSNotification", "NSString", "NSURL"] }
+muda = { version = "0.20", default-features = false }
+dispatch2 = { version = "0.3", default-features = false, features = ["std"] }
+rfd = { version = "0.15", default-features = false }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+# The desktop's file chooser through the XDG portal; no GTK needed to build.
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+# The desktop's Reduce Motion setting through the XDG settings portal.
+ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
+futures-util = { version = "0.3", default-features = false }
+pollster = "0.4"
+
+[dev-dependencies]
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+proptest.workspace = true
+tempfile.workspace = true
+egui_system_font_provider = "0.37"
+
+[lints]
+workspace = true

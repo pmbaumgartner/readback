@@ -1,0 +1,33 @@
+too-many-arguments-threshold = 5
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+disallowed-methods = [
+  { path = "std::fs::canonicalize", reason = "Use paths::DocumentPath, which owns canonicalization" },
+  { path = "egui::Ui::button", reason = "Use ui::Button" },
+  { path = "egui::Ui::small_button", reason = "Use ui::Button" },
+  { path = "egui::Ui::selectable_label", reason = "Use ui::Button with pressed, or ui::segmented" },
+  { path = "egui::Ui::selectable_value", reason = "Use ui::segmented or ui::Select" },
+  { path = "egui::Ui::checkbox", reason = "Use ui::switch_row" },
+  { path = "egui::Ui::toggle_value", reason = "Use ui::Button with pressed, or ui::segmented" },
+  { path = "egui::Ui::radio", reason = "Use ui::segmented" },
+  { path = "egui::Ui::radio_value", reason = "Use ui::segmented" },
+  { path = "egui::Ui::menu_button", reason = "Use ui::menu with ui::menu_item" },
+  { path = "egui::Ui::menu_image_button", reason = "Use ui::menu with ui::menu_item" },
+  { path = "egui::Ui::menu_image_text_button", reason = "Use ui::menu with ui::menu_item" },
+  { path = "egui::Color32::from_rgb", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_rgba_unmultiplied", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_rgba_premultiplied", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_gray", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_black_alpha", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_white_alpha", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_rgba_unmultiplied_const", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_rgb_additive", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+  { path = "egui::Color32::from_additive_luminance", reason = "Take colors from theme::Palette; add a token in theme.rs" },
+]
+disallowed-types = [
+  { path = "egui::Button", reason = "Use ui::Button" },
+  { path = "egui::ComboBox", reason = "Use ui::Select" },
+  { path = "egui::Checkbox", reason = "Use ui::switch_row" },
+  { path = "egui::RadioButton", reason = "Use ui::segmented" },
+]

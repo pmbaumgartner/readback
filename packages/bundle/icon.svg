@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- Readback's icon on the macOS app icon grid (an 824 px tile in 1024). The R is Source Sans 3 at weight 900 (SIL OFL, shipped with the app); the bubble is the comment color. The R and the bubble are centered together on their visual mass. scripts/icon.sh renders it. -->
+<rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="#202522"/>
+<path fill="#f5f1e8" transform="translate(276.94 760.54) scale(0.645 -0.645)" d="M72 0V650H318Q388 650 447.0 631.5Q506 613 542.0 567.0Q578 521 578 440Q578 362 542.0 313.0Q506 264 447.0 241.0Q388 218 318 218H244V0ZM244 354H306Q357 354 383.5 376.0Q410 398 410 440Q410 482 383.5 498.0Q357 514 306 514H244ZM422 0 287 263 403 377 614 0Z"/>
+<path fill="#dfa367" d="M 707.75 233.29 H 793.75 Q 821.75 233.29 821.75 261.29 V 317.29 Q 821.75 345.29 793.75 345.29 H 739.39 L 696.79 387.85 V 345.29 H 707.75 Q 679.75 345.29 679.75 317.29 V 261.29 Q 679.75 233.29 707.75 233.29 Z"/>
+</svg>

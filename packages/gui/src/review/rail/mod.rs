@@ -1,0 +1,493 @@
+//! The review rail: the document discussion at the top, then a card per thread or
+//! suggestion beside its anchor, with the review draft in its card.
+mod card;
+mod composer;
+mod confirm;
+
+use super::{
+    Active, DocumentSession, Review, action::Action, coordinates::Coordinates, draft::Target,
+    layout::Layout,
+};
+use crate::{
+    theme::{MOTION_MOVE, Palette, RAIL_GAP, RAIL_OVERDRAW, RAIL_WIDTH, space, text, weight},
+    ui,
+};
+use card::CardView;
+use egui::{Id, Order, Pos2, Rect, Role, Ui, UiBuilder, WidgetInfo, pos2, vec2};
+use std::collections::HashMap;
+
+/// Space between cards.
+const CARD_GAP: f32 = space::S6;
+/// A card's height before it has been drawn.
+const CARD_HEIGHT: f32 = 120.0;
+/// How far a card may sit from its anchor before it says where the anchor is.
+const HINT_DISTANCE: f32 = space::S7;
+
+/// The rail's own state: the pending confirmation, the cards as drawn last frame and
+/// what the pointer previews.
+#[derive(Default)]
+pub(super) struct RailState {
+    /// The thread the pointer or keyboard focus previews; its anchor is drawn strongly.
+    pub(super) hovered: Option<usize>,
+    confirm: Option<confirm::Confirm>,
+    /// The card row each widget drawn last frame belongs to.
+    widgets: HashMap<Id, Active>,
+    /// The open draft's field and controls, as drawn last frame.
+    pub(super) composer: Vec<Id>,
+    /// Where cards were drawn last frame, in screen space.
+    card_rects: Vec<(Card, Rect)>,
+    /// Measured card heights from the last frame.
+    card_heights: HashMap<Card, f32>,
+    /// The bottom of the lowest card, in document coordinates.
+    pub(super) bottom: f32,
+    /// The source changed: cards are keyed by position, so the next frame places them
+    /// rather than glide one from where another card was.
+    snap: bool,
+}
+
+impl Review {
+    /// Whether the rail's confirmation dialog is open, which takes Review's keys.
+    pub(super) fn confirming(&self) -> bool {
+        self.rail_state.confirm.is_some()
+    }
+
+    /// Whether a screen position is over a card, where presses belong to the rail.
+    pub(super) fn over_card(&self, pos: Pos2) -> bool {
+        self.rail_state
+            .card_rects
+            .iter()
+            .any(|(_, r)| r.contains(pos))
+    }
+}
+
+/// A card in the rail.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Card {
+    /// A saved thread or suggestion: its item.
+    Item(usize),
+    /// The new thread's draft.
+    Composer,
+}
+
+impl Card {
+    fn item(self) -> Option<usize> {
+        match self {
+            Card::Item(i) => Some(i),
+            Card::Composer => None,
+        }
+    }
+}
+
+/// A card on the track: where its anchor is, which card it is and how tall it was.
+struct TrackEntry {
+    anchor: f32,
+    card: Card,
+    height: f32,
+}
+
+/// What cards report while they are drawn.
+#[derive(Default)]
+struct Sink {
+    actions: Vec<Action>,
+    widgets: HashMap<Id, Active>,
+    composer: Vec<Id>,
+    /// Where each card was drawn.
+    rects: Vec<(Card, Rect)>,
+}
+
+/// Card tops for anchors sorted by y: the active card at its anchor, the others pushed
+/// away from it so none overlap, then all moved down if the first starts above `min`.
+fn place(anchors: &[f32], heights: &[f32], active: Option<usize>, min: f32) -> Vec<f32> {
+    let n = anchors.len();
+    let mut tops = anchors.to_vec();
+    if n == 0 {
+        return tops;
+    }
+    let a = active.unwrap_or(0).min(n - 1);
+    for i in (0..a).rev() {
+        tops[i] = anchors[i].min(tops[i + 1] - CARD_GAP - heights[i]);
+    }
+    for i in a + 1..n {
+        tops[i] = anchors[i].max(tops[i - 1] + heights[i - 1] + CARD_GAP);
+    }
+    if tops[0] < min {
+        let shift = min - tops[0];
+        for t in &mut tops {
+            *t += shift;
+        }
+    }
+    tops
+}
+
+/// The rail as a frame draws it, with what it reads and changes.
+pub(super) struct Rail<'a> {
+    pub session: &'a mut DocumentSession,
+    pub rail_state: &'a mut RailState,
+    pub origin: Coordinates,
+    pub snap: bool,
+}
+
+impl Rail<'_> {
+    fn drafting_thread(&self) -> bool {
+        self.session
+            .draft
+            .as_ref()
+            .is_some_and(|d| d.target.new_thread())
+    }
+
+    /// Where a new thread's draft card sits: the first drawn character of its passage,
+    /// or else the top of the block it is on, such as a rule or an image, which draw no
+    /// text; the top of the rail for a document comment (even on empty/image-only docs).
+    fn composer_anchor(&self, layout: &Layout) -> Option<f32> {
+        let range = match &self.session.draft.as_ref()?.target {
+            Target::Passage(range) => *range,
+            Target::Document => return Some(0.0),
+            Target::Reply(_) | Target::Edit(_) | Target::Wording(_) => return None,
+        };
+        let drawn = layout.runs.iter().find_map(|run| {
+            run.spans
+                .iter()
+                .position(|s| s.range().is_some_and(|r| r.intersects(range)))
+                .map(|i| run.char_rect(i).min.y)
+        });
+        drawn.or_else(|| {
+            let block = self.session.parsed.block_at(range.from)?;
+            Some(layout.blocks[block])
+                .filter(|r| *r != Rect::NOTHING)
+                .map(|r| r.min.y)
+        })
+    }
+
+    /// The rail beside the document: the discussion, then cards pushed down so they do
+    /// not overlap (heights from the last frame), then the reviewer's actions.
+    pub(super) fn rail(&mut self, ui: &mut Ui, p: &Palette) -> Vec<Action> {
+        let Some(layout) = self.session.layout() else {
+            return Vec::new();
+        };
+        self.snap |= std::mem::take(&mut self.rail_state.snap);
+        let composer_y = self.composer_anchor(layout);
+        // The rail's left edge, in document coordinates.
+        let x = layout.size.x + RAIL_GAP;
+        let mut sink = Sink::default();
+        let track_top = self.draw_discussion(ui, p, x, &mut sink);
+        self.rail_state.bottom = track_top;
+        self.draw_track(ui, pos2(x, track_top), composer_y, &mut sink);
+        let Sink {
+            mut actions,
+            widgets,
+            composer,
+            rects,
+        } = sink;
+        self.rail_state.widgets = widgets;
+        self.rail_state.composer = composer;
+        self.rail_state.card_rects = rects;
+        self.preview(ui, layout_hover(ui));
+        self.rail_keys(ui, &mut actions);
+        actions
+    }
+
+    /// The document discussion at the top of the rail, at `x` in document coordinates,
+    /// when there is one; where the track below it starts.
+    fn draw_discussion(&mut self, ui: &mut Ui, p: &Palette, x: f32, sink: &mut Sink) -> f32 {
+        let discussion: Vec<usize> = (0..self.session.parsed.items.len())
+            .filter(|&i| self.session.document_level(i))
+            .collect();
+        if discussion.is_empty() {
+            return 0.0;
+        }
+        let rect = Rect::from_min_size(
+            self.origin.screen_pos(pos2(x, 0.0)),
+            vec2(RAIL_WIDTH, f32::INFINITY),
+        );
+        let section = ui
+            .scope_builder(
+                UiBuilder::new()
+                    .max_rect(rect)
+                    .id_salt("document-discussion"),
+                |ui| {
+                    ui.spacing_mut().item_spacing.y = space::S5;
+                    ui.vertical(|ui| {
+                        ui.horizontal(|ui| {
+                            ui.add_space(space::S5);
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = space::S1;
+                                ui::Text::of(
+                                    "Document discussion",
+                                    text::MD,
+                                    weight::SEMIBOLD,
+                                    p.text,
+                                )
+                                .show(ui);
+                                ui::Text::of(
+                                    "About the whole document",
+                                    text::SM,
+                                    weight::REGULAR,
+                                    p.text_muted,
+                                )
+                                .show(ui);
+                            });
+                        });
+                        for &i in &discussion {
+                            let r = self.draw_card(ui, i, None, sink);
+                            sink.rects.push((Card::Item(i), r));
+                        }
+                    });
+                },
+            )
+            .response;
+        section.widget_info(|| WidgetInfo::labeled(Role::Region, true, "Document discussion"));
+        section.rect.height() + space::S6
+    }
+
+    /// The track from `start`, in document coordinates: a card beside each anchor, and the new comment's at `composer_y`, kept apart from each
+    /// other and drawn only near the view.
+    fn draw_track(&mut self, ui: &mut Ui, start: Pos2, composer_y: Option<f32>, sink: &mut Sink) {
+        let entry = |anchor: f32, card: Card| TrackEntry {
+            anchor,
+            card,
+            height: self
+                .rail_state
+                .card_heights
+                .get(&card)
+                .copied()
+                .unwrap_or(CARD_HEIGHT),
+        };
+        let anchors = self.session.layout().map_or(&[][..], |l| &l.anchors);
+        let mut track: Vec<TrackEntry> = (0..self.session.parsed.items.len())
+            .filter(|&i| !self.session.document_level(i))
+            .filter_map(|i| Some(entry(anchors[i]?, Card::Item(i))))
+            .collect();
+        if let Some(anchor) = composer_y {
+            track.push(entry(anchor, Card::Composer));
+        }
+        track.sort_by(|a, b| a.anchor.total_cmp(&b.anchor));
+        let active = if self.drafting_thread() {
+            Some(Card::Composer)
+        } else {
+            self.session.active_item().map(Card::Item)
+        };
+        let active = active.and_then(|a| track.iter().position(|e| e.card == a));
+        let anchors: Vec<f32> = track.iter().map(|e| e.anchor).collect();
+        let heights: Vec<f32> = track.iter().map(|e| e.height).collect();
+        let tops = place(&anchors, &heights, active, start.y);
+        let motion = if ui.style().animation_time > 0.0 && !self.snap {
+            MOTION_MOVE
+        } else {
+            0.0
+        };
+        let clip = ui.clip_rect().expand(RAIL_OVERDRAW);
+        for (entry, top) in track.into_iter().zip(tops) {
+            let y = ui.ctx().animate_value_with_time(
+                ui.scope_id().with(("rail-card", entry.card)),
+                top,
+                motion,
+            );
+            let rect = Rect::from_min_size(
+                self.origin.screen_pos(pos2(start.x, y)),
+                vec2(RAIL_WIDTH, entry.height),
+            );
+            self.rail_state.bottom = self.rail_state.bottom.max(y + entry.height);
+            if !rect.intersects(clip) {
+                continue;
+            }
+            let anchor = entry.anchor;
+            let hint = (entry.card != Card::Composer && (top - anchor).abs() > HINT_DISTANCE)
+                .then_some(if top > anchor {
+                    "\u{2191} Anchored above"
+                } else {
+                    "\u{2193} Anchored below"
+                });
+            let drawn = ui
+                .scope_builder(
+                    UiBuilder::new()
+                        .max_rect(Rect::from_min_size(
+                            rect.min,
+                            vec2(RAIL_WIDTH, f32::INFINITY),
+                        ))
+                        .id_salt(("rail-card", entry.card)),
+                    |ui| match entry.card {
+                        Card::Item(i) => self.draw_card(ui, i, hint, sink),
+                        Card::Composer => self.draw_composer(ui, sink),
+                    },
+                )
+                .inner;
+            if (drawn.height() - entry.height).abs() > 0.5 {
+                ui.ctx().request_repaint();
+            }
+            self.rail_state
+                .card_heights
+                .insert(entry.card, drawn.height());
+            sink.rects.push((entry.card, drawn));
+        }
+    }
+
+    /// A saved thread's card.
+    fn draw_card(
+        &mut self,
+        ui: &mut Ui,
+        item: usize,
+        hint: Option<&'static str>,
+        sink: &mut Sink,
+    ) -> Rect {
+        let pressed_row = self
+            .session
+            .active
+            .filter(|a| a.item == item && !self.drafting_thread())
+            .map(|a| a.row);
+        let view = CardView {
+            parsed: &self.session.parsed,
+            item,
+            hovered: self.rail_state.hovered == Some(item) && pressed_row.is_none(),
+            pressed_row,
+            hint,
+        };
+        card::card(
+            ui,
+            &view,
+            &mut self.session.draft,
+            &mut card::Out {
+                actions: &mut sink.actions,
+                widgets: &mut sink.widgets,
+                composer: &mut sink.composer,
+                last: &self.rail_state.widgets,
+            },
+        )
+    }
+
+    /// The new thread's card.
+    fn draw_composer(&mut self, ui: &mut Ui, sink: &mut Sink) -> Rect {
+        let Some(draft) = self
+            .session
+            .draft
+            .as_mut()
+            .filter(|d| d.target.new_thread())
+        else {
+            return Rect::NOTHING;
+        };
+        card::new_comment(
+            ui,
+            draft,
+            &mut card::Out {
+                actions: &mut sink.actions,
+                widgets: &mut sink.widgets,
+                composer: &mut sink.composer,
+                last: &self.rail_state.widgets,
+            },
+        )
+    }
+
+    /// The pointer over a card or an anchor previews its thread; otherwise the card with
+    /// keyboard focus does.
+    fn preview(&mut self, ui: &Ui, pointer: Option<Pos2>) {
+        let over_card = pointer.and_then(|pos| {
+            self.rail_state
+                .card_rects
+                .iter()
+                .find(|(_, r)| r.contains(pos))
+                .map(|(card, _)| card.item())
+        });
+        let over_anchor = match (over_card, pointer, self.session.layout()) {
+            (None, Some(pos), Some(layout)) if ui.clip_rect().contains(pos) => {
+                layout.mark_at(self.origin.document_pos(pos))
+            }
+            _ => None,
+        };
+        let hovered = over_card
+            .flatten()
+            .or(over_anchor)
+            .or_else(|| self.focused_thread(ui.ctx()));
+        if hovered != self.rail_state.hovered {
+            self.rail_state.hovered = hovered;
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// The thread whose card holds keyboard focus, by the widgets drawn last frame.
+    fn focused_thread(&self, ctx: &egui::Context) -> Option<usize> {
+        ctx.memory(|m| m.focused())
+            .and_then(|id| self.rail_state.widgets.get(&id))
+            .map(|a| a.item)
+    }
+
+    /// r replies to the thread whose card has focus, or else to the active thread.
+    fn rail_keys(&mut self, ui: &Ui, actions: &mut Vec<Action>) {
+        if self.rail_state.confirm.is_some() {
+            return;
+        }
+        let item = if ui.ctx().memory(|m| m.focused().is_some()) {
+            self.focused_thread(ui.ctx())
+        } else {
+            self.session.active_item()
+        };
+        let Some(item) = item else { return };
+        if ui.input_mut(|i| i.consume_shortcut(&crate::shortcuts::REPLY)) {
+            actions.push(Action::Reply {
+                item: self.session.parsed.items[item].id(),
+            });
+        }
+    }
+}
+
+impl Review {
+    /// A press in the document's view, outside the rail and any popup, settles the
+    /// draft. Controls outside the view, such as the header's, settle it themselves
+    /// when what they do needs it.
+    pub(super) fn click_away(&self, ui: &Ui) -> Option<Action> {
+        if self.rail_state.confirm.is_some() || self.session.draft.is_none() {
+            return None;
+        }
+        let pos = ui
+            .input(|i| {
+                i.pointer
+                    .primary_pressed()
+                    .then(|| i.pointer.press_origin())
+            })
+            .flatten()
+            .filter(|pos| self.viewport.contains(*pos))?;
+        let in_popup = ui
+            .ctx()
+            .layer_id_at(pos)
+            .is_some_and(|l| l.order != Order::Background);
+        (!self.over_card(pos) && !in_popup).then_some(Action::Settle)
+    }
+
+    /// After the source changed: the previews, the confirmation and the cards' widgets
+    /// point into the old one; heights stay for the cards still there.
+    pub(super) fn rail_source_changed(&mut self) {
+        let items = self.session.parsed.items.len();
+        let rail = &mut self.rail_state;
+        rail.hovered = None;
+        rail.confirm = None;
+        rail.snap = true;
+        rail.widgets.clear();
+        rail.composer.clear();
+        rail.card_heights
+            .retain(|card, _| card.item().is_none_or(|i| i < items));
+    }
+}
+
+/// The pointer, when it is over this surface rather than a popup or another panel.
+fn layout_hover(ui: &Ui) -> Option<Pos2> {
+    let pos = ui.input(|i| i.pointer.hover_pos())?;
+    (ui.ctx().layer_id_at(pos) == Some(ui.layer_id())).then_some(pos)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CARD_GAP, place};
+
+    #[test]
+    fn cards_keep_clear_of_each_other_and_the_active_one_stays_at_its_anchor() {
+        let clear = |tops: &[f32]| tops.windows(2).all(|w| w[1] - w[0] >= 50.0 + CARD_GAP);
+        // The active card is at its anchor; the one above makes way and the one with
+        // room stays at its own.
+        let tops = place(&[100.0, 110.0, 400.0], &[50.0, 50.0, 50.0], Some(1), 0.0);
+        assert!(clear(&tops), "{tops:?}");
+        assert_eq!((tops[1], tops[2]), (110.0, 400.0));
+        assert!(tops[0] < 100.0);
+        // Cards that would start above the minimum move down together.
+        let tops = place(&[10.0, 20.0], &[50.0, 50.0], Some(1), 30.0);
+        assert!(clear(&tops), "{tops:?}");
+        assert_eq!(tops[0], 30.0);
+    }
+}
