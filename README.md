@@ -1,41 +1,65 @@
 # Readback
 
-Readback is a desktop Markdown editor for reviewing drafts with a coding agent. Select a passage, ask for a change, and decide which edits to keep. Comments and suggestions stay in the Markdown file as CriticMarkup.
+Readback is a desktop Markdown editor. Select a passage, ask your coding agent for a change, and decide which edits to keep. Readback saves comments and suggestions in the Markdown file as CriticMarkup.
 
-## Install
+## 1. Install Readback
 
-Readback runs on Apple silicon Macs with macOS 14 or later and on x86_64 Linux with glibc 2.35 or later (Wayland or X11).
+Readback runs on macOS 14 or later (Apple silicon) and Linux (x86_64).
+
+Run the installer in a terminal to get the app and the `readback` command.
 
 ```sh
 curl -fsSL https://github.com/pmbaumgartner/readback/releases/latest/download/install.sh | sh
 ```
 
-If your shell can’t find `readback`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and open a new terminal. Linux users can also install a [`.deb` or `.rpm` package](https://github.com/pmbaumgartner/readback/releases/latest).
+Run `readback --version` to check the installation. If you get `command not found`, run this in the same terminal and try again.
 
-## Open a draft
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
 
-Launch Readback and choose **Take the tour** to practice on a sample document. To open your own file, drag it into the window or run `readback open draft.md`.
+To keep that change in new terminals, add the same line to `~/.zshrc` (Zsh) or `~/.bashrc` (Bash).
 
-Choose **Review** to read and comment or **Edit** to change the Markdown directly. Edits save automatically. Press `?` in Review for keyboard shortcuts.
+**Linux alternative** — Install a [`.deb` or `.rpm` package](https://github.com/pmbaumgartner/readback/releases/latest) with your package manager instead of running the installer.
 
-## Review with a coding agent
+## 2. Try your first review
 
-Install the Readback skill once, then reload your agent’s skills.
+Launch **Readback** from Applications on macOS or your app menu on Linux. Choose **Take the tour** to practice without an agent. Click “quickly” in the first example and choose **Accept** to replace it with “within one business day.”
+
+Drag your own Markdown file into the window. To open it from a terminal, run `readback open draft.md` in the file’s folder, replacing `draft.md` with your filename.
+
+Use **Review** to read and comment or **Edit** to change the Markdown directly. Edits save automatically. Press `?` in Review for shortcuts.
+
+## 3. Install the agent skill (optional)
+
+The skill teaches your agent to read comments and suggest edits. Run these two commands once in your terminal.
 
 ```sh
 readback skill install
+readback doctor
 ```
 
-1. Ask your agent, “Open `draft.md` in Readback and wait for my review.”
-2. Select a passage and choose **Comment**. Write a request like “Add an example here.” Choose **Save**.
-3. Choose **Send feedback** → **Send to waiting session**. If the agent isn’t waiting, choose **Copy message** and paste it into chat.
-4. Keep the tab open. When the agent updates the file, choose **Review changes**. Accept, edit, or reject each suggestion.
-5. To sign off, choose **Approve…** → **Approve** for a waiting session or tell the agent in chat. Approval accepts the agent’s recommendations on unanswered questions.
+Look for `Agent skill` followed by a path ending in `.agents/skills/readback`. If `~/.claude` exists, Readback also installs the skill in `~/.claude/skills/readback`. **Restart your agent** to load the skill.
 
-To export the proposed text without comments or review markup, write it to a separate file.
+## 4. Review a draft with your agent
+
+Start a chat with an agent that can edit files in your project. Try this prompt.
+
+> Write a short launch plan in a new Markdown file. Open it in Readback for my review.
+
+For an existing draft, click **Copy path** in Readback and paste the path after “Open this file in Readback for my review.”
+
+1. Select a passage and choose **Comment**. Type a request like “Add an example here.” Choose **Save** to write it to the file.
+2. Choose **Send feedback** to preview your message. Choose **Send to waiting session** if available. Otherwise, choose **Copy message** and paste it into chat.
+3. Keep the tab open. When the agent updates the file, choose **Review changes**. Click a suggestion and choose **Accept**, **Accept with edits**, or **Reject**.
+4. To sign off, tell the agent in chat or choose **Approve…** → **Approve** if it’s waiting. Approval accepts the agent’s recommendations on unanswered questions.
+
+## Save a clean copy
+
+Click the word count in the toolbar and choose **Copy clean Markdown**.
+
+You can also export from the terminal. Replace `draft.md` with your filename and choose a new name for the output. The export includes pending suggestions and removes review markup.
 
 ```sh
 readback show draft.md > clean.md
 ```
-
-Run `readback doctor` to check your setup or `readback help` to see all commands.
