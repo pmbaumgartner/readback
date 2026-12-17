@@ -26,6 +26,9 @@ To keep that change in new terminals, add the same line to `~/.zshrc` (Zsh) or `
 
 Launch **Readback** from Applications on macOS or your app menu on Linux. Choose **Take the tour** to practice without an agent. Click “quickly” in the first example and choose **Accept** to replace it with “within one business day.”
 
+![The tour suggests replacing “quickly” with “within one business day” and shows the Accept and Reject buttons](docs/screenshots/macos/tour-light.png)
+*Readback on macOS in light mode.*
+
 Drag your own Markdown file into the window. To open it from a terminal, run `readback open draft.md` in the file’s folder, replacing `draft.md` with your filename.
 
 Use **Review** to read and comment or **Edit** to change the Markdown directly. Edits save automatically. Press `?` in Review for shortcuts.
@@ -50,6 +53,10 @@ Start a chat with an agent that can edit files in your project. Try this prompt.
 For an existing draft, click **Copy path** in Readback and paste the path after “Open this file in Readback for my review.”
 
 1. Select a passage and choose **Comment**. Type a request like “Add an example here.” Choose **Save** to write it to the file.
+
+   ![A selected passage with the Comment button and a conversation in the margin](docs/screenshots/linux/selection-menu-dark.png)
+   *Readback on Linux in dark mode.*
+
 2. Choose **Send feedback** to preview your message. Choose **Send to waiting session** if available. Otherwise, choose **Copy message** and paste it into chat.
 3. Keep the tab open. When the agent updates the file, choose **Review changes**. Click a suggestion and choose **Accept**, **Accept with edits**, or **Reject**.
 4. To sign off, tell the agent in chat or choose **Approve…** → **Approve** if it’s waiting. Approval accepts the agent’s recommendations on unanswered questions.
