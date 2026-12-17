@@ -6,7 +6,7 @@ use egui::{
 };
 use std::sync::{Arc, LazyLock};
 
-/// Chrome type sizes (--text-*).
+/// Interface text sizes in points.
 pub mod text {
     pub const XS: f32 = 11.0;
     pub const SM: f32 = 12.0;
@@ -16,7 +16,7 @@ pub mod text {
     pub const WORDMARK: f32 = 36.0;
 }
 
-/// Font weights, as CSS writes them.
+/// Font weights for the interface and document.
 pub mod weight {
     pub const REGULAR: u16 = 400;
     pub const MEDIUM: u16 = 500;
@@ -24,7 +24,7 @@ pub mod weight {
     pub const BOLD: u16 = 700;
 }
 
-/// The spacing ladder (--space-*), in points.
+/// Spacing in points.
 pub mod space {
     pub const S1: f32 = 2.0;
     pub const S2: f32 = 4.0;
@@ -55,14 +55,21 @@ pub mod stroke {
     pub const MARK: f32 = 2.0;
 }
 
+/// Corners of key caps, controls and panels. Document marks stay square.
+pub mod radius {
+    pub const SMALL: u8 = 3;
+    pub const CONTROL: u8 = 4;
+    pub const PANEL: u8 = 6;
+}
+
 /// Control heights and layout widths.
 pub const CONTROL: f32 = 28.0;
 pub const CONTROL_SM: f32 = 24.0;
 pub const STATUS_BAR: f32 = 24.0;
 /// Below this width Review's eight hints share two rows.
 pub const KEY_HINTS_ONE_ROW: f32 = 680.0;
-/// Room for the selection menu's icons alongside its labels and shortcut keys.
-pub const LABEL_ICONS_WIDTH: f32 = 620.0;
+/// Room for the selection menu's icons and key caps alongside its labels.
+pub const LABEL_ICONS_WIDTH: f32 = 680.0;
 pub const SIDEBAR_WIDTH: f32 = 264.0;
 /// The narrowest window that docks the sidebar.
 pub const SIDEBAR_DOCK_WIDTH: f32 = 1440.0;
@@ -90,7 +97,7 @@ pub const MENU_WIDTH: f32 = 200.0;
 /// A comment author's square in the rail, and its icon.
 pub const AVATAR: f32 = 20.0;
 pub const AVATAR_ICON: f32 = ICON;
-/// Durations in seconds (--motion-*).
+/// Animation durations in seconds.
 pub const MOTION_FAST: f32 = 0.12;
 pub const MOTION_MOVE: f32 = 0.2;
 pub const DISABLED_OPACITY: f32 = 0.5;
@@ -107,8 +114,10 @@ pub const BRACKET_STROKE_CUE: f32 = 3.0;
 pub const BRACKET_OFFSET: f32 = 17.0;
 /// The opacity reading focus leaves on blocks around the current one.
 pub const READING_FOCUS_DIM: f32 = 0.35;
-/// A status dot, as in the waiting count.
-pub const DOT: f32 = 6.0;
+/// The body of the speech bubble beside a waiting count.
+pub const WAITING_BUBBLE: egui::Vec2 = egui::vec2(10.0, 8.0);
+/// The outline of a key cap on a solid primary button.
+pub const KEYCAP_EDGE_OPACITY: f32 = 0.55;
 /// A tag's or a key cap's height.
 pub const TAG_HEIGHT: f32 = 18.0;
 /// The line across the top of the document column while a suggestion preview shows.
@@ -132,7 +141,7 @@ pub const COPIED_HOLD: f64 = 3.0;
 /// Time to read the result of an explicit save or review action.
 pub const SAVE_CONFIRMATION_HOLD: f64 = 3.5;
 
-/// The chrome's line height (--leading-normal), as a multiple of the text size.
+/// Interface line height as a multiple of the text size.
 pub mod leading {
     pub const NORMAL: f32 = 1.4;
 }
@@ -150,14 +159,26 @@ pub const SEND_FEEDBACK_PREVIEW_HEIGHT: f32 = 288.0;
 /// The key hints toggle's track and thumb.
 pub const SWITCH_TRACK: egui::Vec2 = egui::vec2(28.0, 16.0);
 pub const SWITCH_THUMB: f32 = 12.0;
-/// The dimming behind a dialog (--scrim).
+/// The dimming behind a dialog.
 #[expect(
     clippy::disallowed_methods,
     reason = "theme.rs is where colors are defined"
 )]
 pub const SCRIM: Color32 = Color32::from_black_alpha(102);
 
-/// Reading typography shared by Review and the source editor (.document-prose).
+/// Only floating menus, popovers and tooltips cast a shadow.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "theme.rs is where colors are defined"
+)]
+const POPOVER_SHADOW: egui::Shadow = egui::Shadow {
+    offset: [0, 5],
+    blur: 18,
+    spread: 0,
+    color: Color32::from_black_alpha(43),
+};
+
+/// Reading typography shared by Review and the source editor.
 pub const PROSE_SIZE: f32 = 18.0;
 pub const LEADING: f32 = 1.55;
 pub const MEASURE_NARROW: f32 = 512.0;
@@ -283,7 +304,7 @@ pub mod reading {
     pub const TICK_BEND: f32 = 1.0;
 }
 
-/// The --kit-* and --app-* colors for one scheme.
+/// Interface and document colors for one scheme.
 #[derive(Clone, Debug)]
 pub struct Palette {
     tones: [ToneColors; 7],
@@ -296,6 +317,8 @@ pub struct Palette {
     pub text: Color32,
     pub text_secondary: Color32,
     pub text_muted: Color32,
+    /// Shortcut text also sits on hovered controls, a lighter fill in dark mode.
+    pub control_hint: Color32,
     pub accent: Color32,
     pub accent_foreground: Color32,
     pub focus: Color32,
@@ -307,6 +330,9 @@ pub struct Palette {
     pub well: Color32,
     pub raised: Color32,
     pub raised_edge: Color32,
+    pub control_hover: Color32,
+    pub popover: Color32,
+    pub popover_edge: Color32,
     pub addition_fill: Color32,
     pub deletion_fill: Color32,
     pub addition_fill_active: Color32,
@@ -351,11 +377,12 @@ impl Tone {
     ];
 }
 
-/// A tone's colors: the tone itself, a 12% tint, a 40% edge and its ink.
+/// A tone's colors, with a stronger tint for an interactive surface under the pointer.
 #[derive(Clone, Copy, Debug)]
 pub struct ToneColors {
     pub tone: Color32,
     pub tint: Color32,
+    pub hover: Color32,
     pub edge: Color32,
     pub ink: Color32,
 }
@@ -405,6 +432,7 @@ impl Palette {
             ToneColors {
                 tone: color,
                 tint: mix(color, 0.12, surface),
+                hover: mix(color, 0.26, surface),
                 edge: mix(color, 0.40, surface),
                 ink,
             }
@@ -420,6 +448,7 @@ impl Palette {
             text,
             text_secondary: pick(0x4d4c46, 0xcbc7bb),
             text_muted: pick(0x65635b, 0xa09c91),
+            control_hint: pick(0x65635b, 0xaaa69c),
             accent,
             accent_foreground: pick(0xffffff, 0x171714),
             focus: pick(0x185a96, 0x8fc5ef),
@@ -430,6 +459,9 @@ impl Palette {
             well,
             raised: pick(0xfbfaf6, 0x34322b),
             raised_edge: pick(0xa8a499, 0x6a675e),
+            control_hover: pick(0xe7e4da, 0x3e3c33),
+            popover: pick(0xfbfaf6, 0x292823),
+            popover_edge: pick(0xc3bfb4, 0x666359),
             addition_fill: mix(success, 0.10, surface),
             deletion_fill: mix(danger, 0.08, surface),
             addition_fill_active: mix(success, 0.28, surface),
@@ -729,23 +761,23 @@ pub fn install(ctx: &egui::Context) {
     ctx.set_theme(egui::ThemePreference::System);
 }
 
-/// Dense, quiet chrome: square corners, borders not shadows.
+/// Keep egui's fields and popups in step with the app's own controls.
 fn visuals(theme: egui::Theme) -> egui::Visuals {
     let p = Palette::of(theme);
     let mut visuals = theme.default_visuals();
     visuals.panel_fill = p.surface;
-    visuals.window_fill = p.raised;
+    visuals.window_fill = p.popover;
     visuals.extreme_bg_color = p.surface;
     visuals.faint_bg_color = p.surface_subtle;
     visuals.override_text_color = Some(p.text);
     visuals.hyperlink_color = p.accent;
     visuals.selection.bg_fill = p.text_selection;
     visuals.selection.stroke = egui::Stroke::new(stroke::HAIRLINE, p.selection_text);
-    visuals.window_stroke = egui::Stroke::new(stroke::HAIRLINE, p.border_strong);
+    visuals.window_stroke = egui::Stroke::new(stroke::HAIRLINE, p.popover_edge);
     visuals.window_shadow = egui::Shadow::NONE;
-    visuals.popup_shadow = egui::Shadow::NONE;
-    visuals.window_corner_radius = egui::CornerRadius::ZERO;
-    visuals.menu_corner_radius = egui::CornerRadius::ZERO;
+    visuals.popup_shadow = POPOVER_SHADOW;
+    visuals.window_corner_radius = radius::PANEL.into();
+    visuals.menu_corner_radius = radius::PANEL.into();
     visuals.text_cursor.stroke = egui::Stroke::new(stroke::MARK, p.text);
     for (w, fill, edge) in [
         (
@@ -755,7 +787,7 @@ fn visuals(theme: egui::Theme) -> egui::Visuals {
         ),
         // A text field's resting edge, the only thing that marks it out.
         (&mut visuals.widgets.inactive, p.raised, p.border),
-        (&mut visuals.widgets.hovered, p.surface_hover, p.border),
+        (&mut visuals.widgets.hovered, p.control_hover, p.border),
         (
             &mut visuals.widgets.active,
             p.surface_hover,
@@ -763,7 +795,7 @@ fn visuals(theme: egui::Theme) -> egui::Visuals {
         ),
         (&mut visuals.widgets.open, p.well, p.border),
     ] {
-        w.corner_radius = egui::CornerRadius::ZERO;
+        w.corner_radius = radius::CONTROL.into();
         w.bg_fill = fill;
         w.weak_bg_fill = fill;
         w.bg_stroke = egui::Stroke::new(stroke::HAIRLINE, edge);
@@ -803,23 +835,36 @@ mod tests {
         };
     }
 
-    /// Text (4.5:1): the chrome's three inks on every fill a control or panel takes, the
+    /// Text (4.5:1): the chrome's inks on the fills each takes, the
     /// accent and selected rows, a primary button, and the document's text on its marks.
     fn text(p: &Palette) -> Vec<(String, Color32, Color32)> {
         let mut pairs = on!(p:
             text on surface | surface_subtle | surface_hover | raised | well | well_hover;
+            text on popover | control_hover;
             text on text_selection | find_match | comment_highlight | comment_highlight_strong;
             text on addition_fill | deletion_fill | addition_fill_active | deletion_fill_active;
             text_secondary on surface | surface_subtle | surface_hover | raised | well | well_hover;
-            text_muted on surface | surface_subtle | surface_hover | raised | well;
-            accent on surface | surface_subtle | surface_hover | selected;
+            text_secondary on popover | control_hover;
+            text_muted on surface | surface_subtle | surface_hover | raised | well | popover;
+            control_hint on surface_subtle | popover | control_hover;
+            accent on surface | surface_subtle | surface_hover | selected | popover | control_hover;
             accent_foreground on accent | accent_hover;
             selection_text on text_selection;
         );
+        let waiting = p.tone(Tone::Comment).ink;
+        pairs.push(("waiting count in header".into(), waiting, p.well));
+        pairs.push((
+            "waiting count on current document".into(),
+            waiting,
+            p.selected,
+        ));
         for tone in Tone::ALL {
             let t = p.tone(tone);
             for (fill, c) in [
                 ("its tint", t.tint),
+                ("its hover tint", t.hover),
+                ("popover", p.popover),
+                ("control_hover", p.control_hover),
                 ("surface", p.surface),
                 ("raised", p.raised),
                 ("surface_hover", p.surface_hover),
@@ -830,16 +875,20 @@ mod tests {
         pairs
     }
 
-    /// Controls (3:1): the focus ring, a text field's and a chosen option's edge, and a
-    /// toned control's edge, against what they sit on, and a diagram's series fills
-    /// against the page. Not checked, since none of them
-    /// is what identifies a control: `border_muted` dividers, a Secondary button's
-    /// `raised_edge` (its label identifies it) and hover fills.
+    /// Controls (3:1): focus, field and selection edges, status marks and diagram
+    /// series. A secondary button's label identifies it, so its quiet resting
+    /// edge, like a divider, can be softer.
     fn controls(p: &Palette) -> Vec<(String, Color32, Color32)> {
         let mut pairs = on!(p:
             focus on surface | surface_subtle | surface_hover | raised | well;
-            border on surface | surface_subtle | raised | well;
+            focus on popover | control_hover;
+            border on surface | surface_subtle | raised | well | popover | control_hover;
         );
+        pairs.push((
+            "waiting bubble on current document".into(),
+            p.tone(Tone::Comment).tone,
+            p.selected,
+        ));
         for (i, color) in p.series.iter().enumerate() {
             pairs.push((format!("series {} on surface", i + 1), *color, p.surface));
         }
@@ -848,6 +897,8 @@ mod tests {
             for (fill, c) in [
                 ("surface", p.surface),
                 ("surface_subtle", p.surface_subtle),
+                ("popover", p.popover),
+                ("well", p.well),
                 ("raised", p.raised),
             ] {
                 pairs.push((format!("{tone:?} on {fill}"), t.tone, c));

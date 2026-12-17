@@ -451,7 +451,7 @@ impl Review {
                 actions.extend(self.click_away(ui));
                 actions.extend(self.rail_state.show_confirm(ui.ctx(), p));
                 actions.extend(rail);
-                actions.extend(self.feedback_surface().selection_menu(ui, p));
+                actions.extend(self.feedback_surface().selection_menu(ui));
             }
         });
         // The document's view, where assistive technology and tests find what is in view.

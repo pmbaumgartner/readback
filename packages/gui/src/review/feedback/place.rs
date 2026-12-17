@@ -20,13 +20,14 @@ impl Offscreen {
 }
 
 /// The menu's top-left for a passage's bounds, in screen space. `view` is the reading
-/// viewport and `clearance` the passage's line height, kept clear above it. None when a
+/// viewport, `title` runs from the document top through any opening heading, and
+/// `clearance` is the passage's line height, kept clear above it. None when a
 /// passage spans the viewport and no side has room: the menu never covers it.
 pub(super) fn place(
     bounds: Rect,
     menu: Vec2,
     view: Rect,
-    document_top: f32,
+    title: std::ops::Range<f32>,
     clearance: f32,
 ) -> Option<(Pos2, Option<Offscreen>)> {
     if bounds.width() <= 0.0 && bounds.height() <= 0.0 {
@@ -40,11 +41,11 @@ pub(super) fn place(
         .min(view.max.x - menu.x - pad)
         .max(view.min.x + pad);
     let above = bounds.min.y - clearance - menu.y - gap;
-    let margin_space = document_top.min(bounds.top()) - view.top() - menu.y;
+    let margin_space = title.start.min(bounds.top()) - view.top() - menu.y;
     let below = bounds.max.y + gap;
-    let top = if above < document_top && margin_space >= 2.0 * space::S2 {
-        // If the menu would straddle the start of the document, center it
-        // in the empty top margin to keep the first lines readable.
+    let top = if above < title.end && margin_space >= 2.0 * space::S2 {
+        // Use the empty top margin if the menu would cover the start of the
+        // document or any line of a wrapped title.
         view.top() + margin_space / 2.0
     } else if above >= top_boundary {
         above.min(bottom_boundary)

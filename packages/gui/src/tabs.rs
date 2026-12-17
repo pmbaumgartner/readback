@@ -4,7 +4,7 @@ use crate::{
     document::SaveState,
     icons::Icon,
     open_documents::{OpenDocuments, Tab, file_name},
-    theme::{CONTROL, DOT, Palette, Tone, space, text, weight},
+    theme::{CONTROL, Palette, Tone, WAITING_BUBBLE, space, text, weight},
     ui::{self, Button},
 };
 use egui::{Color32, Role, Sense, Ui, pos2, vec2};
@@ -98,9 +98,9 @@ fn paint_row(ui: &Ui, p: &Palette, tab: &Tab, (rect, ink, shared): (egui::Rect, 
             number,
             tone.ink,
         );
-        right -= space::S2 + DOT / 2.0;
-        painter.circle_filled(pos2(right, rect.center().y), DOT / 2.0, tone.tone);
-        right -= DOT / 2.0 + space::S4;
+        right -= space::S2 + WAITING_BUBBLE.x / 2.0;
+        ui::waiting_mark(ui, pos2(right, rect.center().y), tone.tone);
+        right -= WAITING_BUBBLE.x / 2.0 + space::S4;
     }
     // Always in place, so the name never shifts as saves come and go.
     let dot = ui::Text::of("●", text::MD, weight::REGULAR, p.text_secondary).galley(ui);

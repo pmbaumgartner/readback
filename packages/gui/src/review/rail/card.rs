@@ -10,15 +10,12 @@ use crate::{
         draft::{Draft, Target},
     },
     theme::{
-        AVATAR, AVATAR_ICON, CONTROL_SM, Palette, RAIL_WIDTH, Tone, inside, margin, space, stroke,
-        text, weight,
+        AVATAR, AVATAR_ICON, CONTROL_SM, Palette, RAIL_WIDTH, Tone, inside, margin, radius, space,
+        stroke, text, weight,
     },
     ui::{self, Button, Variant},
 };
-use egui::{
-    Id, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, pos2,
-    vec2,
-};
+use egui::{Id, Rect, Response, Role, Sense, Stroke, Ui, UiBuilder, Vec2, WidgetInfo, pos2, vec2};
 use readback_core::{
     Markup, ReviewDocument, ReviewId, SuggestionDecision, SuggestionKind, WaitsOn, is_agent_handle,
     is_question, mark_question,
@@ -190,20 +187,13 @@ fn avatar(ui: &mut Ui, agent: bool) {
     let p = Palette::current(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(AVATAR, AVATAR + space::S1), Sense::hover());
     let r = Rect::from_min_size(rect.min + vec2(0.0, space::S1), Vec2::splat(AVATAR));
-    let (edge, ink) = if agent {
+    let (icon, fill, ink) = if agent {
         let tone = p.tone(Tone::Agent);
-        (tone.tone, tone.ink)
+        (Icon::Bot, tone.tint, tone.ink)
     } else {
-        (p.border, p.text_secondary)
+        (Icon::User, p.surface_subtle, p.text_secondary)
     };
-    ui.painter().rect(
-        r,
-        0.0,
-        p.surface,
-        Stroke::new(stroke::HAIRLINE, edge),
-        StrokeKind::Inside,
-    );
-    let icon = if agent { Icon::Bot } else { Icon::User };
+    ui.painter().rect_filled(r, radius::CONTROL, fill);
     icon.paint(ui, r.center(), AVATAR_ICON, ink);
 }
 
@@ -246,11 +236,11 @@ fn heading(
     .rect
 }
 
-/// A card's frame: the selected card takes the strong edge, a previewed one the subtle fill.
+/// The selected card keeps its accent edge while another card previews on hover.
 fn frame(ui: &mut Ui, selected: bool, hovered: bool, content: impl FnOnce(&mut Ui)) -> Rect {
     let p = Palette::current(ui.ctx());
     let (fill, edge) = if selected {
-        (p.surface, p.border_strong)
+        (p.surface, p.accent)
     } else if hovered {
         (p.surface_subtle, p.border)
     } else {
@@ -258,6 +248,7 @@ fn frame(ui: &mut Ui, selected: bool, hovered: bool, content: impl FnOnce(&mut U
     };
     egui::Frame::new()
         .fill(fill)
+        .corner_radius(radius::PANEL)
         .stroke(Stroke::new(stroke::HAIRLINE, edge))
         .inner_margin(margin(space::S5, space::S4))
         .show(ui, |ui| {

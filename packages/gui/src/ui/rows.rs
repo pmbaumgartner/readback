@@ -4,8 +4,8 @@ use super::{Anchored, Text, faded, focus_ring, is_open};
 use crate::{
     icons::Icon,
     theme::{
-        CONTROL, ICON, Palette, SELECT_MIN_WIDTH, SWITCH_THUMB, SWITCH_TRACK, Tone, space, text,
-        weight,
+        CONTROL, ICON, Palette, SELECT_MIN_WIDTH, SWITCH_THUMB, SWITCH_TRACK, Tone, radius, space,
+        text, weight,
     },
 };
 use egui::{
@@ -31,7 +31,7 @@ fn list_row(
     });
     if response.hovered() || response.has_focus() {
         ui.painter()
-            .rect_filled(rect, CornerRadius::ZERO, p.surface_hover);
+            .rect_filled(rect, radius::CONTROL, p.control_hover);
     }
     let g = Text::of(label, text::MD, weight::REGULAR, p.text).galley(ui);
     ui.painter().galley(
@@ -48,14 +48,14 @@ fn list_row(
 pub(crate) fn menu_item(ui: &mut Ui, label: &str, shortcut: Option<&str>) -> Response {
     list_row(ui, Role::MenuItem, label, None, |ui, rect, p| {
         if let Some(keys) = shortcut {
-            let g = Text::of(keys, text::SM, weight::REGULAR, p.text_muted).galley(ui);
+            let g = Text::of(keys, text::SM, weight::REGULAR, p.control_hint).galley(ui);
             ui.painter().galley(
                 pos2(
                     rect.max.x - space::S4 - g.size().x,
                     rect.center().y - g.size().y / 2.0,
                 ),
                 g,
-                p.text_muted,
+                p.control_hint,
             );
         }
     })
@@ -90,8 +90,8 @@ pub(crate) fn switch_row(ui: &mut Ui, label: &str, on: bool) -> Response {
         );
         painter.rect_filled(
             track,
-            CornerRadius::ZERO,
-            if on { p.accent } else { p.text_muted },
+            radius::CONTROL,
+            if on { p.accent } else { p.control_hint },
         );
         let inset = (SWITCH_TRACK.y - SWITCH_THUMB) / 2.0;
         let x = if on {
@@ -101,7 +101,7 @@ pub(crate) fn switch_row(ui: &mut Ui, label: &str, on: bool) -> Response {
         };
         painter.rect_filled(
             Rect::from_min_size(pos2(x, track.min.y + inset), Vec2::splat(SWITCH_THUMB)),
-            CornerRadius::ZERO,
+            radius::SMALL,
             p.surface,
         );
     })
@@ -225,13 +225,14 @@ impl<'a, T: Copy + PartialEq> Select<'a, T> {
                 node.set_description(d);
             }
         });
-        let fill = match tone {
-            Some(t) => t.tint,
-            None if self.enabled && (response.hovered() || open) => p.well_hover,
-            None => p.well,
+        let fill = match (tone, self.enabled && (response.hovered() || open)) {
+            (Some(t), true) => t.hover,
+            (Some(t), false) => t.tint,
+            (None, true) => p.well_hover,
+            (None, false) => p.well,
         };
         let painter = ui.painter();
-        painter.rect_filled(rect, CornerRadius::ZERO, fill);
+        painter.rect_filled(rect, radius::CONTROL, fill);
         let cy = rect.center().y;
         let mut x = rect.min.x + space::S4;
         let w = prefix.size().x;

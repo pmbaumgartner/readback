@@ -14,8 +14,10 @@ pub(crate) use overlay::{
 pub(crate) use rows::{Select, menu_item, nav_row, switch_row};
 pub(crate) use text::{Text, alert, kbd, paragraph, tag, title};
 
-use crate::theme::{COPIED_HOLD, DISABLED_OPACITY, Palette, stroke};
-use egui::{Color32, CornerRadius, Response, Role, Sense, Stroke, StrokeKind, Ui, UiBuilder, vec2};
+use crate::theme::{COPIED_HOLD, DISABLED_OPACITY, Palette, WAITING_BUBBLE, radius, stroke};
+use egui::{
+    Color32, Pos2, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, vec2,
+};
 
 /// A short confirmation owned by the control that copied the text.
 #[derive(Clone, Copy)]
@@ -65,6 +67,21 @@ pub(crate) fn rule(ui: &mut Ui, length: f32, color: Color32) {
     ui.painter().rect_filled(rect, 0.0, color);
 }
 
+/// A speech bubble beside a waiting count, distinct from the file's save-state dot.
+pub(crate) fn waiting_mark(ui: &Ui, center: Pos2, color: Color32) {
+    let body = Rect::from_center_size(center, WAITING_BUBBLE);
+    ui.painter().rect_filled(body, radius::SMALL, color);
+    ui.painter().add(Shape::convex_polygon(
+        vec![
+            center + vec2(-3.0, 2.0),
+            center + vec2(-3.0, 6.0),
+            center + vec2(1.0, 3.0),
+        ],
+        color,
+        Stroke::NONE,
+    ));
+}
+
 /// Fade a color as a disabled control does.
 pub(crate) fn faded(c: Color32, enabled: bool) -> Color32 {
     if enabled {
@@ -80,7 +97,7 @@ pub(crate) fn focus_ring(ui: &Ui, response: &Response) {
         let p = Palette::current(ui.ctx());
         ui.painter().rect_stroke(
             response.rect.expand(stroke::HAIRLINE),
-            CornerRadius::ZERO,
+            radius::CONTROL + 1,
             Stroke::new(stroke::MARK, p.focus),
             StrokeKind::Outside,
         );

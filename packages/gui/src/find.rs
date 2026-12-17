@@ -6,7 +6,8 @@ use crate::{
     icons::Icon,
     shortcuts::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE},
     theme::{
-        CONTROL, FIELD_WIDTH, FontKind, Palette, Tone, face, margin, space, stroke, text, weight,
+        CONTROL, FIELD_WIDTH, FontKind, Palette, Tone, face, margin, radius, space, stroke, text,
+        weight,
     },
     ui::{self, Button},
     words::is_whole,
@@ -413,8 +414,12 @@ impl Find {
                             field(ui, width, "Find", &mut self.query, self.id.0.with("query"));
                         if self.error.is_some() {
                             let danger = Stroke::new(stroke::HAIRLINE, p.tone(Tone::Danger).tone);
-                            ui.painter()
-                                .rect_stroke(find.rect, 0.0, danger, StrokeKind::Inside);
+                            ui.painter().rect_stroke(
+                                find.rect,
+                                radius::CONTROL,
+                                danger,
+                                StrokeKind::Inside,
+                            );
                         }
                         if entered(ui, &find, &self.query, &mut self.focus) {
                             let direction = if ui.input(|i| i.modifiers.shift) {

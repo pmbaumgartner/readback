@@ -1,9 +1,10 @@
 //! Text in the chrome's faces, and the small shapes that carry it: key caps and tags.
 use crate::theme::{
-    FontKind, Palette, TAG_HEIGHT, Tone, face, leading, space, stroke, text, weight,
+    FontKind, KEYCAP_EDGE_OPACITY, Palette, TAG_HEIGHT, Tone, face, leading, radius, space, stroke,
+    text, weight,
 };
 use egui::{
-    Color32, CornerRadius, Galley, Response, Role, Sense, Stroke, StrokeKind, TextFormat, Ui,
+    Color32, Galley, Pos2, Rect, Response, Role, Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2,
     WidgetInfo,
     text::{LayoutJob, TextWrapping},
     vec2,
@@ -139,23 +140,72 @@ pub(crate) fn alert(ui: &mut Ui, body: &str) {
         .show(ui);
 }
 
-/// A key cap, as in shortcut help and key hints.
+/// A measured shortcut, drawn by itself or inside a button's hit target.
+pub(super) struct KeyHint {
+    text: Arc<Galley>,
+    pub(super) size: Vec2,
+    frame: Option<(Color32, Color32)>,
+}
+
+pub(super) enum KeyStyle {
+    Cap,
+    OnAccent,
+    Inline,
+}
+
+impl KeyHint {
+    pub(super) fn new(ui: &Ui, keys: &str, style: KeyStyle, enabled: bool) -> Self {
+        let p = Palette::current(ui.ctx());
+        let (ink, frame) = match style {
+            KeyStyle::Cap => (p.text_secondary, Some((p.surface_subtle, p.border_muted))),
+            KeyStyle::OnAccent => (
+                p.accent_foreground,
+                Some((
+                    Color32::TRANSPARENT,
+                    p.accent_foreground.gamma_multiply(KEYCAP_EDGE_OPACITY),
+                )),
+            ),
+            KeyStyle::Inline => (p.control_hint, None),
+        };
+        let text = Text::mono(text::XS)
+            .span(keys, weight::REGULAR, super::faded(ink, enabled))
+            .galley(ui);
+        let size = if frame.is_some() {
+            vec2(
+                (text.size().x + 2.0 * space::S2).max(TAG_HEIGHT),
+                TAG_HEIGHT,
+            )
+        } else {
+            text.size()
+        };
+        let frame =
+            frame.map(|(fill, edge)| (super::faded(fill, enabled), super::faded(edge, enabled)));
+        Self { text, size, frame }
+    }
+
+    pub(super) fn paint(self, ui: &Ui, center: Pos2) {
+        if let Some((fill, edge)) = self.frame {
+            ui.painter().rect(
+                Rect::from_center_size(center, self.size),
+                radius::SMALL,
+                fill,
+                Stroke::new(stroke::HAIRLINE, edge),
+                StrokeKind::Inside,
+            );
+        }
+        ui.painter().galley(
+            center - self.text.size() / 2.0,
+            self.text,
+            Color32::PLACEHOLDER,
+        );
+    }
+}
+
+/// A standalone key cap, as in shortcut help and key hints.
 pub(crate) fn kbd(ui: &mut Ui, keys: &str) -> Response {
-    let p = Palette::current(ui.ctx());
-    let g = Text::mono(text::XS)
-        .span(keys, weight::REGULAR, p.text_secondary)
-        .galley(ui);
-    let width = (g.size().x + 2.0 * space::S2).max(TAG_HEIGHT);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, TAG_HEIGHT), Sense::hover());
-    ui.painter().rect(
-        rect,
-        CornerRadius::ZERO,
-        p.surface_subtle,
-        Stroke::new(stroke::HAIRLINE, p.border_muted),
-        StrokeKind::Inside,
-    );
-    ui.painter()
-        .galley(rect.center() - g.size() / 2.0, g, p.text_secondary);
+    let hint = KeyHint::new(ui, keys, KeyStyle::Cap, true);
+    let (rect, response) = ui.allocate_exact_size(hint.size, Sense::hover());
+    hint.paint(ui, rect.center());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, keys));
     response
 }
@@ -163,22 +213,23 @@ pub(crate) fn kbd(ui: &mut Ui, keys: &str) -> Response {
 /// A small label, tinted for a status or outlined for a neutral tag.
 pub(crate) fn tag(ui: &mut Ui, label: &str, tone: Option<Tone>) -> Response {
     let p = Palette::current(ui.ctx());
-    let (ink, fill, edge) = match tone.map(|t| p.tone(t)) {
-        Some(t) => (t.ink, t.tint, t.edge),
-        None => (p.text_secondary, Color32::TRANSPARENT, p.border_muted),
-    };
+    let tone = tone.map(|t| p.tone(t));
+    let ink = tone.map_or(p.text_secondary, |t| t.ink);
     let g = Text::of(label, text::XS, weight::SEMIBOLD, ink).galley(ui);
     let (rect, response) = ui.allocate_exact_size(
         vec2(g.size().x + 2.0 * space::S2, TAG_HEIGHT),
         Sense::hover(),
     );
-    ui.painter().rect(
-        rect,
-        CornerRadius::ZERO,
-        fill,
-        Stroke::new(stroke::HAIRLINE, edge),
-        StrokeKind::Inside,
-    );
+    if let Some(t) = tone {
+        ui.painter().rect_filled(rect, TAG_HEIGHT / 2.0, t.tint);
+    } else {
+        ui.painter().rect_stroke(
+            rect,
+            radius::SMALL,
+            Stroke::new(stroke::HAIRLINE, p.border_muted),
+            StrokeKind::Inside,
+        );
+    }
     ui.painter().galley(rect.center() - g.size() / 2.0, g, ink);
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, label));
     response

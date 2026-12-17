@@ -1,10 +1,10 @@
 //! Overlays: popovers and lists anchored to the control that opens them, menus at a
-//! point, modal dialogs and sheets, and tooltips, on the square bordered overlay surface.
+//! point, modal dialogs and sheets, and tooltips.
 use super::Text;
 use crate::icons::Icon;
 use crate::theme::{
     DIALOG_HEIGHT, DIALOG_WIDTH, ICON, MENU_WIDTH, POPOVER_WIDTH, Palette, SCRIM, SIDEBAR_WIDTH,
-    Tone, inside, margin, space, stroke, text, weight,
+    Tone, inside, margin, radius, space, stroke, text, weight,
 };
 use egui::{
     Align2, Color32, Context, Frame, Id, InnerResponse, Key, Modifiers, Pos2, Response, Role,
@@ -114,22 +114,22 @@ fn take_opened(ctx: &Context, id: Id) -> bool {
     })
 }
 
-/// The square, bordered surface every overlay sits on (.kit-overlay).
-pub(crate) fn overlay_frame(p: &Palette, padding: f32) -> Frame {
-    Frame::new()
-        .fill(p.surface)
-        .stroke(Stroke::new(stroke::HAIRLINE, p.border_strong))
-        .inner_margin(margin(padding, padding))
+/// Floating menus and popovers share egui's tooltip surface.
+pub(crate) fn overlay_frame(ui: &Ui, padding: f32) -> Frame {
+    Frame::popup(ui.style()).inner_margin(margin(padding, padding))
 }
 
-/// A sheet meets the window's edges, rounded on macOS, so it draws no border of its own:
-/// its fill against the scrim sets it apart.
-fn sheet_frame(kind: ModalKind, p: &Palette, padding: f32) -> Frame {
-    let frame = overlay_frame(p, padding);
+/// The scrim separates a dialog from the page. A sheet also meets the window
+/// edges, so it needs neither a border nor rounded corners.
+fn modal_frame(kind: ModalKind, p: &Palette, padding: f32) -> Frame {
+    let frame = Frame::new().inner_margin(margin(padding, padding));
     if kind == ModalKind::Sheet {
-        frame.stroke(Stroke::NONE)
+        frame.fill(p.surface_subtle)
     } else {
         frame
+            .fill(p.surface)
+            .stroke(Stroke::new(stroke::HAIRLINE, p.popover_edge))
+            .corner_radius(radius::PANEL)
     }
 }
 
@@ -231,7 +231,6 @@ impl<'a> Anchored<'a> {
     /// The overlay's surface under the trigger.
     fn area<R>(&self, trigger: &Response, content: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
         let ctx = &trigger.ctx;
-        let p = Palette::current(ctx);
         let gap = vec2(0.0, space::S2);
         let (pivot, pos) = if self.start {
             (Align2::LEFT_TOP, trigger.rect.left_bottom() + gap)
@@ -254,7 +253,7 @@ impl<'a> Anchored<'a> {
                 // Lay out against the room below the trigger, not last frame's size, so
                 // content that grows (a loaded message) settles in one frame.
                 ui.set_max_height(screen.bottom() - pos.y - space::S7);
-                overlay_frame(p, self.padding)
+                overlay_frame(ui, self.padding)
                     .show(ui, |ui| {
                         ui.set_width(inside(width, self.padding));
                         content(ui)
@@ -272,13 +271,12 @@ pub(crate) fn menu<R>(
     name: &str,
     content: impl FnOnce(&mut Ui) -> R,
 ) -> InnerResponse<R> {
-    let p = Palette::current(ctx);
     let inner = egui::Area::new(id)
         .order(egui::Order::Foreground)
         .constrain(true)
         .fixed_pos(at)
         .show(ctx, |ui| {
-            overlay_frame(p, space::S1)
+            overlay_frame(ui, space::S1)
                 .show(ui, |ui| {
                     ui.set_width(MENU_WIDTH);
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -332,22 +330,22 @@ pub(crate) fn dialog<R>(
     let mut area = egui::Modal::default_area(id)
         .accessible_name(name)
         .fade_in(false);
-    let (width, padding, fill) = match kind {
+    let (width, padding) = match kind {
         ModalKind::Sheet => {
             area = area.anchor(Align2::LEFT_TOP, Vec2::ZERO);
-            (SIDEBAR_WIDTH, space::S4, p.surface_subtle)
+            (SIDEBAR_WIDTH, space::S4)
         }
         ModalKind::Alert => {
             area = area.role(Role::AlertDialog);
-            (DIALOG_WIDTH, space::S6, p.surface)
+            (DIALOG_WIDTH, space::S6)
         }
-        ModalKind::Dialog => (DIALOG_WIDTH, space::S6, p.surface),
+        ModalKind::Dialog => (DIALOG_WIDTH, space::S6),
     };
     let width = width.min(screen.width() - 2.0 * space::S8);
     let modal = egui::Modal::new(id)
         .area(area)
         .backdrop_color(SCRIM)
-        .frame(sheet_frame(kind, p, padding).fill(fill))
+        .frame(modal_frame(kind, p, padding))
         .show(ctx, |ui| {
             ui.set_width(inside(width, padding));
             if kind == ModalKind::Sheet {
@@ -367,7 +365,7 @@ pub(crate) fn dialog<R>(
     })
 }
 
-/// A hover tooltip on the overlay surface (.tooltip__content).
+/// A hover tooltip on the shared overlay surface.
 pub(crate) fn tooltip(response: Response, text: &str) -> Response {
     let p = Palette::current(&response.ctx);
     response.on_hover_ui(|ui| {
@@ -390,6 +388,7 @@ pub(crate) fn confirmation(ui: &Ui, message: &str) {
         .show(ui.ctx(), |ui| {
             Frame::new()
                 .fill(colors.tint)
+                .corner_radius(radius::PANEL)
                 .stroke(Stroke::new(stroke::HAIRLINE, colors.edge))
                 .inner_margin(margin(space::S5, space::S3))
                 .show(ui, |ui| {

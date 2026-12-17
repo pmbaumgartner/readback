@@ -6,7 +6,7 @@ use crate::{
     icons::Icon,
     prose::Prose,
     review::{action::Action, decision_button, selection},
-    theme::{CONTROL, LABEL_ICONS_WIDTH, Palette, RETURN_TAB_WIDTH, space, stroke},
+    theme::{CONTROL, LABEL_ICONS_WIDTH, RETURN_TAB_WIDTH, space, stroke},
     ui::{self, Button, Variant},
 };
 use egui::{
@@ -14,7 +14,7 @@ use egui::{
     WidgetInfo, pos2, vec2,
 };
 use place::Offscreen;
-use readback_core::SuggestionDecision;
+use readback_core::{BlockKind, SuggestionDecision};
 
 /// The selection menu's and the context menu's areas.
 fn menu_id() -> Id {
@@ -34,7 +34,7 @@ fn last_size(ctx: &Context, id: Id) -> Vec2 {
 
 impl Feedback<'_> {
     /// The open popup, and the keys and clicks they own.
-    pub(in crate::review) fn selection_menu(&mut self, ui: &mut Ui, p: &Palette) -> Option<Action> {
+    pub(in crate::review) fn selection_menu(&mut self, ui: &mut Ui) -> Option<Action> {
         self.menu_pointer(ui);
         self.tab_into_menu(ui);
         self.feedback.drawn.clear();
@@ -47,12 +47,12 @@ impl Feedback<'_> {
                     .text_selection
                     .selection()
                     .and_then(|s| self.check(s).suggestion);
-                Some(self.floating_menu(ui, p, aim.anchor, suggestion))
+                Some(self.floating_menu(ui, aim.anchor, suggestion))
             }
             None | Some(Popup::Selection) => {
                 let target = self.menu_target();
                 self.feedback.popup = target.map(|_| Popup::Selection);
-                target.map(|(anchor, suggestion)| self.floating_menu(ui, p, anchor, suggestion))
+                target.map(|(anchor, suggestion)| self.floating_menu(ui, anchor, suggestion))
             }
         }
         .flatten();
@@ -188,18 +188,26 @@ impl Feedback<'_> {
     fn floating_menu(
         &mut self,
         ui: &Ui,
-        p: &Palette,
         anchor: Rect,
         suggestion: Option<usize>,
     ) -> Option<Action> {
         let suggestion = suggestion.map(|i| self.session.parsed.items[i].id());
         let size = last_size(ui.ctx(), menu_id());
         let view = self.viewport;
+        let top = self.origin.0.y;
+        let title_bottom = self
+            .session
+            .parsed
+            .blocks
+            .first()
+            .filter(|b| b.kind == BlockKind::Heading)
+            .and_then(|_| self.session.layout()?.blocks.first())
+            .map_or(top, |r| self.origin.screen_rect(*r).bottom());
         let (mut pos, offscreen) = place::place(
             self.origin.screen_rect(anchor),
             size,
             view,
-            self.origin.0.y,
+            top..title_bottom,
             Prose::current(ui.ctx()).line_height(),
         )?;
         // The return tab stays inside the reading viewport too.
@@ -218,7 +226,7 @@ impl Feedback<'_> {
             .constrain(false)
             .fixed_pos(pos)
             .show(ui.ctx(), |ui| {
-                ui::overlay_frame(p, space::S2)
+                ui::overlay_frame(ui, space::S2)
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing = vec2(space::S2, space::S2);
                         if let Some(item) = suggestion {
@@ -242,7 +250,10 @@ impl Feedback<'_> {
                             let group = ui.horizontal(|ui| {
                                 for (n, label) in QUICK_LABELS.iter().enumerate() {
                                     let key = (n + 1).to_string();
-                                    let button = Button::new(label.text).small().key(&key);
+                                    let button = Button::new(label.text)
+                                        .variant(Variant::Ghost)
+                                        .small()
+                                        .key(&key);
                                     let r = ui.add(if icons {
                                         button.icon(label.icon)
                                     } else {

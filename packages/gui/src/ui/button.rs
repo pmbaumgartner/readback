@@ -1,12 +1,18 @@
 //! Buttons in three variants, and the segmented choice that sits in a well.
-use super::{Text, faded, focus_ring};
+use super::{
+    Text, faded, focus_ring,
+    text::{KeyHint, KeyStyle},
+};
 use crate::{
     icons::Icon,
-    theme::{CONTROL, CONTROL_SM, ICON, PRESS, Palette, Tone, margin, space, stroke, text, weight},
+    theme::{
+        CONTROL, CONTROL_SM, ICON, PRESS, Palette, Tone, margin, radius, space, stroke, text,
+        weight,
+    },
 };
 use egui::{
-    Color32, CornerRadius, Frame, InnerResponse, Response, Role, Sense, Stroke, StrokeKind, Ui,
-    Widget, WidgetInfo, pos2, vec2,
+    Color32, Frame, InnerResponse, Response, Role, Sense, Stroke, StrokeKind, Ui, Widget,
+    WidgetInfo, pos2, vec2,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,6 +128,27 @@ impl<'a> Button<'a> {
         self.key = Some(key);
         self
     }
+
+    /// The fill and edge. Open menus keep their trigger highlighted.
+    fn surface(&self, p: &Palette, hovered: bool) -> (Color32, Color32) {
+        let active = self.enabled && (hovered || self.open);
+        match self.variant {
+            Variant::Default => {
+                let fill = if active { p.accent_hover } else { p.accent };
+                (fill, fill)
+            }
+            Variant::Secondary => match (self.tone.map(|t| p.tone(t)), active) {
+                (Some(t), true) => (t.hover, t.tone),
+                (Some(t), false) => (t.tint, t.edge),
+                (None, true) => (p.control_hover, p.border),
+                (None, false) => (p.raised, p.raised_edge),
+            },
+            // A chosen option keeps its higher-contrast edge even under the pointer.
+            Variant::Ghost if self.pressed == Some(true) => (p.raised, p.border),
+            Variant::Ghost if active => (p.control_hover, Color32::TRANSPARENT),
+            Variant::Ghost => (Color32::TRANSPARENT, Color32::TRANSPARENT),
+        }
+    }
 }
 
 impl Widget for Button<'_> {
@@ -146,14 +173,14 @@ impl Widget for Button<'_> {
         let label = self
             .label
             .map(|l| Text::of(l, text::MD, weight, ink).galley(ui));
-        let key_ink = if self.variant == Variant::Default {
-            ink
-        } else {
-            faded(p.text_muted, self.enabled)
-        };
-        let key = self
-            .key
-            .map(|k| Text::of(k, text::XS, weight::REGULAR, key_ink).galley(ui));
+        let key = self.key.map(|keys| {
+            let style = match self.variant {
+                Variant::Default => KeyStyle::OnAccent,
+                _ if self.size == Size::Sm && self.icon.is_none() => KeyStyle::Inline,
+                _ => KeyStyle::Cap,
+            };
+            KeyHint::new(ui, keys, style, self.enabled)
+        });
         let label_width = self
             .reserve
             .iter()
@@ -169,7 +196,7 @@ impl Widget for Button<'_> {
         let parts = [
             self.icon.map(|_| ICON),
             label.as_ref().map(|_| label_width),
-            key.as_ref().map(|g| g.size().x),
+            key.as_ref().map(|hint| hint.size.x),
         ];
         let parts = parts.iter().flatten();
         let content = parts.clone().sum::<f32>() + space::S2 * (parts.count().max(1) - 1) as f32;
@@ -195,39 +222,13 @@ impl Widget for Button<'_> {
         if !ui.is_rect_visible(rect) {
             return response;
         }
-        let hovered = self.enabled && response.hovered();
         let held = self.enabled && response.is_pointer_button_down_on();
-        let (fill, edge) = match self.variant {
-            Variant::Default => {
-                let c = if hovered { p.accent_hover } else { p.accent };
-                (c, c)
-            }
-            Variant::Secondary => {
-                let edge = tone.map_or(p.raised_edge, |t| t.tone);
-                let fill = if hovered || self.open {
-                    p.surface_hover
-                } else {
-                    p.raised
-                };
-                (fill, edge)
-            }
-            Variant::Ghost => {
-                // The chosen option's edge marks the choice, so it holds the contrast a
-                // control's boundary needs.
-                if self.pressed == Some(true) {
-                    (p.raised, p.border)
-                } else if hovered || self.open {
-                    (p.surface_hover, Color32::TRANSPARENT)
-                } else {
-                    (Color32::TRANSPARENT, Color32::TRANSPARENT)
-                }
-            }
-        };
+        let (fill, edge) = self.surface(p, response.hovered());
         let rect = if held { rect.translate(PRESS) } else { rect };
         let painter = ui.painter();
         painter.rect(
             rect,
-            CornerRadius::ZERO,
+            radius::CONTROL,
             faded(fill, self.enabled),
             Stroke::new(stroke::HAIRLINE, faded(edge, self.enabled)),
             StrokeKind::Inside,
@@ -242,8 +243,9 @@ impl Widget for Button<'_> {
             painter.galley(pos2(x, cy - g.size().y / 2.0), g, ink);
             x += label_width + space::S2;
         }
-        if let Some(g) = key {
-            painter.galley(pos2(x, cy - g.size().y / 2.0), g, key_ink);
+        if let Some(hint) = key {
+            let center = pos2(x + hint.size.x / 2.0, cy);
+            hint.paint(ui, center);
         }
         focus_ring(ui, &response);
         response
@@ -290,9 +292,28 @@ pub(crate) fn well<R>(ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> InnerR
     let p = Palette::current(ui.ctx());
     Frame::new()
         .fill(p.well)
+        .corner_radius(radius::PANEL)
         .inner_margin(margin(space::S1, 0.0))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = space::S1;
             content(ui)
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn secondary_buttons_change_fill_on_hover_in_both_schemes() {
+        for theme in [egui::Theme::Light, egui::Theme::Dark] {
+            let p = Palette::of(theme);
+            for tone in [None, Some(Tone::Success), Some(Tone::Danger)] {
+                let button = Button::new("Action").tone(tone);
+                let resting = button.surface(p, false);
+                assert_ne!(resting.0, button.surface(p, true).0, "{theme:?} {tone:?}");
+                assert_eq!(resting, button.enabled(false).surface(p, true));
+            }
+        }
+    }
 }

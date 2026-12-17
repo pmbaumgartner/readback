@@ -7,7 +7,7 @@ use crate::{
         Review,
         navigation::{Command, paint_bracket},
     },
-    theme::{BRACKET, BRACKET_STROKE, CONTROL, DOT, Palette, Tone, space, text, weight},
+    theme::{BRACKET, BRACKET_STROKE, CONTROL, Palette, Tone, WAITING_BUBBLE, space, text, weight},
     ui::{self, Button},
 };
 use egui::{Response, Role, Sense, Ui, WidgetInfo, vec2};
@@ -86,7 +86,7 @@ pub(super) fn waiting_controls(ui: &mut Ui, review: &mut Review, short: bool, co
     }
     let p = Palette::current(ui.ctx());
     let tone = p.tone(Tone::Comment);
-    // A well like the header's other groups; the tone is in the dot and the ink. The
+    // A well like the header's other groups; the tone is in the bubble and the ink. The
     // header lays this group out right to left: its parts go in from the end.
     ui::well(ui, |ui| {
         ui.set_height(CONTROL);
@@ -124,21 +124,24 @@ pub(super) fn waiting_controls(ui: &mut Ui, review: &mut Review, short: bool, co
     });
 }
 
-/// The waiting count: a tone dot and its label, announced as a status by its name.
+/// The waiting count and its bubble, announced as a status by its name.
 fn status(
     ui: &mut Ui,
     label: &str,
     name: &str,
-    (dot, ink): (egui::Color32, egui::Color32),
+    (bubble, ink): (egui::Color32, egui::Color32),
 ) -> Response {
     let g = ui::Text::of(label, text::MD, weight::SEMIBOLD, ink).galley(ui);
-    let width = space::S3 + DOT + space::S3 + g.size().x + space::S2;
+    let width = space::S2 + WAITING_BUBBLE.x + space::S3 + g.size().x + space::S2;
     let (rect, response) = ui.allocate_exact_size(vec2(width, CONTROL), Sense::hover());
-    let center = egui::pos2(rect.min.x + space::S3 + DOT / 2.0, rect.center().y);
-    ui.painter().circle_filled(center, DOT / 2.0, dot);
+    let center = egui::pos2(
+        rect.min.x + space::S2 + WAITING_BUBBLE.x / 2.0,
+        rect.center().y,
+    );
+    ui::waiting_mark(ui, center, bubble);
     ui.painter().galley(
         egui::pos2(
-            center.x + DOT / 2.0 + space::S3,
+            center.x + WAITING_BUBBLE.x / 2.0 + space::S3,
             rect.center().y - g.size().y / 2.0,
         ),
         g,

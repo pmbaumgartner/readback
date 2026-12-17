@@ -95,6 +95,61 @@ fn selection_menu_is_compact_named_and_keyboard_operable() {
 }
 
 #[test]
+fn quick_labels_keep_their_shortcuts_as_the_menu_compacts_and_expands() {
+    let wide = vec2(720.0, 600.0);
+    let mut h = open_sized("doc.md", "A short phrase to review.\n", wide);
+    select(&mut h, "short phrase");
+    let initial = menu(&h).unwrap().width();
+    for size in [readback_gui::theme::WINDOW_MIN, wide] {
+        h.set_size(size);
+        settle(&mut h);
+        let popup = menu(&h).unwrap();
+        assert!(h.ctx.content_rect().contains_rect(popup));
+        assert_eq!(popup.width() < initial, size.x < wide.x);
+        for (label, key) in [
+            ("Needs evidence", "1"),
+            ("Too abstract", "2"),
+            ("Explain why", "3"),
+            ("Shorten", "4"),
+        ] {
+            let button = button(&h, label);
+            assert!(popup.contains_rect(button.rect()));
+            assert_eq!(
+                button.accesskit_node().data().keyboard_shortcut(),
+                Some(key)
+            );
+        }
+    }
+}
+
+#[test]
+fn the_selection_menu_uses_the_top_margin_above_a_wrapped_heading() {
+    let source =
+        "# A field guide to the salt marsh\n\nThis interactive guide follows a morning survey.\n";
+    let mut h = open_sized(
+        "guide.md",
+        source,
+        vec2(readback_gui::theme::WINDOW_MIN.x, 680.0),
+    );
+    select(&mut h, "interactive guide");
+    let heading = find(&mut h, "A field guide to the salt marsh");
+    let first = pos_at(&mut h, heading.from, false);
+    let last = pos_at(&mut h, heading.to, true);
+    assert!(last.y > first.y, "the heading wraps");
+    let popup = menu(&h).unwrap();
+    let header = h.get_by_role_and_label(Role::Toolbar, "Header");
+    assert!(
+        header
+            .query_all_by_role(Role::Button)
+            .all(|b| b.rect().bottom() <= popup.top())
+    );
+    let title = h
+        .get_by_role_and_label(Role::Label, "A field guide to the salt marsh")
+        .rect();
+    assert!(popup.bottom() <= title.top(), "{popup:?} covers {title:?}");
+}
+
+#[test]
 fn selection_menu_stays_in_view_and_clear_of_its_passage() {
     let source = format!(
         "{}Preceding line\nTarget phrase for review.\n\n{}",
