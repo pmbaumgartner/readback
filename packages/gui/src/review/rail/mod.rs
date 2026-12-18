@@ -9,7 +9,9 @@ use super::{
     layout::Layout,
 };
 use crate::{
-    theme::{MOTION_MOVE, Palette, RAIL_GAP, RAIL_OVERDRAW, RAIL_WIDTH, space, text, weight},
+    theme::{
+        MOTION_MOVE, NOTE_HEAD, Palette, RAIL_GAP, RAIL_OVERDRAW, RAIL_WIDTH, space, text, weight,
+    },
     ui,
 };
 use card::CardView;
@@ -17,7 +19,7 @@ use egui::{Id, Order, Pos2, Rect, Role, Ui, UiBuilder, WidgetInfo, pos2, vec2};
 use std::collections::HashMap;
 
 /// Space between cards.
-const CARD_GAP: f32 = space::S6;
+const CARD_GAP: f32 = space::S5;
 /// A card's height before it has been drawn.
 const CARD_HEIGHT: f32 = 120.0;
 /// How far a card may sit from its anchor before it says where the anchor is.
@@ -80,9 +82,15 @@ impl Card {
 
 /// A card on the track: where its anchor is, which card it is and how tall it was.
 struct TrackEntry {
-    anchor: f32,
+    anchor: Rect,
     card: Card,
     height: f32,
+}
+
+/// The new note's first line in the document and a short, rendered quotation.
+struct ComposerAnchor {
+    line: Rect,
+    label: String,
 }
 
 /// What cards report while they are drawn.
@@ -138,23 +146,42 @@ impl Rail<'_> {
     /// Where a new thread's draft card sits: the first drawn character of its passage,
     /// or else the top of the block it is on, such as a rule or an image, which draw no
     /// text; the top of the rail for a document comment (even on empty/image-only docs).
-    fn composer_anchor(&self, layout: &Layout) -> Option<f32> {
+    fn composer_anchor(&self, layout: &Layout) -> Option<ComposerAnchor> {
         let range = match &self.session.draft.as_ref()?.target {
             Target::Passage(range) => *range,
-            Target::Document => return Some(0.0),
+            Target::Document => {
+                return Some(ComposerAnchor {
+                    line: Rect::ZERO,
+                    label: "Whole document".into(),
+                });
+            }
             Target::Reply(_) | Target::Edit(_) | Target::Wording(_) => return None,
         };
         let drawn = layout.runs.iter().find_map(|run| {
-            run.spans
+            let start = run
+                .spans
                 .iter()
-                .position(|s| s.range().is_some_and(|r| r.intersects(range)))
-                .map(|i| run.char_rect(i).min.y)
+                .position(|s| s.range().is_some_and(|r| r.intersects(range)))?;
+            let count = run.spans[start..]
+                .iter()
+                .take(card::QUOTE_LIMIT)
+                .take_while(|s| s.range().is_none_or(|r| r.from < range.to))
+                .count();
+            let quote = run.chars(start..start + count);
+            let excerpt = quote.split_whitespace().collect::<Vec<_>>().join(" ");
+            Some(ComposerAnchor {
+                line: run.anchor_line(start, layout.size.x),
+                label: format!("“{excerpt}”"),
+            })
         });
         drawn.or_else(|| {
             let block = self.session.parsed.block_at(range.from)?;
             Some(layout.blocks[block])
                 .filter(|r| *r != Rect::NOTHING)
-                .map(|r| r.min.y)
+                .map(|r| ComposerAnchor {
+                    line: Rect::from_min_max(r.min, r.right_top()),
+                    label: "Selected block".into(),
+                })
         })
     }
 
@@ -165,13 +192,13 @@ impl Rail<'_> {
             return Vec::new();
         };
         self.snap |= std::mem::take(&mut self.rail_state.snap);
-        let composer_y = self.composer_anchor(layout);
+        let composer = self.composer_anchor(layout);
         // The rail's left edge, in document coordinates.
         let x = layout.size.x + RAIL_GAP;
         let mut sink = Sink::default();
         let track_top = self.draw_discussion(ui, p, x, &mut sink);
         self.rail_state.bottom = track_top;
-        self.draw_track(ui, pos2(x, track_top), composer_y, &mut sink);
+        self.draw_track(ui, pos2(x, track_top), composer, &mut sink);
         let Sink {
             mut actions,
             widgets,
@@ -239,10 +266,30 @@ impl Rail<'_> {
         section.rect.height() + space::S6
     }
 
-    /// The track from `start`, in document coordinates: a card beside each anchor, and the new comment's at `composer_y`, kept apart from each
-    /// other and drawn only near the view.
-    fn draw_track(&mut self, ui: &mut Ui, start: Pos2, composer_y: Option<f32>, sink: &mut Sink) {
-        let entry = |anchor: f32, card: Card| TrackEntry {
+    /// Keep the active note in place while previewing a different passage.
+    /// An open draft owns the connector until it is settled.
+    fn linked_card(&self) -> Option<Card> {
+        if let Some(draft) = &self.session.draft {
+            return match draft.target {
+                Target::Passage(_) => Some(Card::Composer),
+                target => target.thread(self.session).map(Card::Item),
+            };
+        }
+        self.rail_state
+            .hovered
+            .or_else(|| self.session.active_item())
+            .map(Card::Item)
+    }
+
+    /// Place notes beside their anchors, drawing only those near the view.
+    fn draw_track(
+        &mut self,
+        ui: &mut Ui,
+        start: Pos2,
+        composer: Option<ComposerAnchor>,
+        sink: &mut Sink,
+    ) {
+        let entry = |anchor: Rect, card: Card| TrackEntry {
             anchor,
             card,
             height: self
@@ -257,17 +304,27 @@ impl Rail<'_> {
             .filter(|&i| !self.session.document_level(i))
             .filter_map(|i| Some(entry(anchors[i]?, Card::Item(i))))
             .collect();
-        if let Some(anchor) = composer_y {
-            track.push(entry(anchor, Card::Composer));
+        if let Some(anchor) = &composer {
+            track.push(entry(anchor.line, Card::Composer));
         }
-        track.sort_by(|a, b| a.anchor.total_cmp(&b.anchor));
+        track.sort_by(|a, b| a.anchor.top().total_cmp(&b.anchor.top()));
+        let linked = self.linked_card();
         let active = if self.drafting_thread() {
             Some(Card::Composer)
         } else {
             self.session.active_item().map(Card::Item)
         };
         let active = active.and_then(|a| track.iter().position(|e| e.card == a));
-        let anchors: Vec<f32> = track.iter().map(|e| e.anchor).collect();
+        let anchors: Vec<f32> = track
+            .iter()
+            .map(|e| {
+                if e.anchor.is_positive() {
+                    e.anchor.center().y - NOTE_HEAD
+                } else {
+                    e.anchor.top()
+                }
+            })
+            .collect();
         let heights: Vec<f32> = track.iter().map(|e| e.height).collect();
         let tops = place(&anchors, &heights, active, start.y);
         let motion = if ui.style().animation_time > 0.0 && !self.snap {
@@ -290,7 +347,9 @@ impl Rail<'_> {
             if !rect.intersects(clip) {
                 continue;
             }
-            let anchor = entry.anchor;
+            let anchor = entry.anchor.top();
+            let line = self.origin.screen_rect(entry.anchor);
+            let connect = Some(entry.card) == linked && line.is_positive();
             let hint = (entry.card != Card::Composer && (top - anchor).abs() > HINT_DISTANCE)
                 .then_some(if top > anchor {
                     "\u{2191} Anchored above"
@@ -307,10 +366,15 @@ impl Rail<'_> {
                         .id_salt(("rail-card", entry.card)),
                     |ui| match entry.card {
                         Card::Item(i) => self.draw_card(ui, i, hint, sink),
-                        Card::Composer => self.draw_composer(ui, sink),
+                        Card::Composer => {
+                            self.draw_composer(ui, composer.as_ref().map_or("", |a| &a.label), sink)
+                        }
                     },
                 )
                 .inner;
+            if connect {
+                ui::note_connector(ui.painter(), line, drawn, Palette::current(ui.ctx()));
+            }
             if (drawn.height() - entry.height).abs() > 0.5 {
                 ui.ctx().request_repaint();
             }
@@ -355,7 +419,7 @@ impl Rail<'_> {
     }
 
     /// The new thread's card.
-    fn draw_composer(&mut self, ui: &mut Ui, sink: &mut Sink) -> Rect {
+    fn draw_composer(&mut self, ui: &mut Ui, label: &str, sink: &mut Sink) -> Rect {
         let Some(draft) = self
             .session
             .draft
@@ -366,6 +430,7 @@ impl Rail<'_> {
         };
         card::new_comment(
             ui,
+            label,
             draft,
             &mut card::Out {
                 actions: &mut sink.actions,

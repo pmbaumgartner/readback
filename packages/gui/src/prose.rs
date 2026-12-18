@@ -139,7 +139,7 @@ pub(crate) fn column(ui: &egui::Ui, prose: Prose, has_rail: bool) -> Column {
     let x = if side_by_side {
         let spare = panel.width() - width - RAIL_GAP - RAIL_WIDTH;
         centered
-            .min(spare - WORKSPACE_PADDING)
+            .min(spare - space::S7)
             .max((spare / 2.0).min(WORKSPACE_PADDING))
     } else {
         // Center on the window when possible, so the first card can take the

@@ -262,29 +262,36 @@ pub(crate) fn segmented<T: Copy + PartialEq>(
     enabled: bool,
 ) -> Option<T> {
     let mut clicked = None;
+    segments(ui, name, enabled, |ui| {
+        for &(option, label) in options {
+            let chosen = option == value;
+            // One weight in every state, so a choice never changes the width.
+            let r = ui.add(
+                Button::new(label)
+                    .variant(Variant::Ghost)
+                    .small()
+                    .pressed(chosen)
+                    .enabled(enabled),
+            );
+            if r.clicked() {
+                clicked = Some(option);
+            }
+        }
+    });
+    clicked
+}
+
+/// The common track, height and accessible group for a row of choices.
+pub(crate) fn segments(ui: &mut Ui, name: &str, enabled: bool, add: impl FnOnce(&mut Ui)) {
     let inner = well(ui, |ui| {
         ui.horizontal_centered(|ui| {
             ui.set_height(CONTROL);
-            for &(option, label) in options {
-                let chosen = option == value;
-                // One weight in every state, so a choice never changes the width.
-                let r = ui.add(
-                    Button::new(label)
-                        .variant(Variant::Ghost)
-                        .small()
-                        .pressed(chosen)
-                        .enabled(enabled),
-                );
-                if r.clicked() {
-                    clicked = Some(option);
-                }
-            }
+            add(ui);
         });
     });
     inner
         .response
         .widget_info(|| WidgetInfo::labeled(Role::Group, enabled, name));
-    clicked
 }
 
 /// A recessed well holding a group of small controls, such as a segmented choice.

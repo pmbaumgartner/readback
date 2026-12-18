@@ -6,7 +6,7 @@ use crate::Direction;
 pub(crate) mod reading_focus;
 mod scroll;
 
-pub(crate) use reading_focus::{paint_bracket, set_aria_current};
+pub(crate) use reading_focus::set_aria_current;
 
 use super::{
     Review,
@@ -464,7 +464,8 @@ impl Review {
         self.session.current = Some(block);
         if reading_focus::is_on(ctx) {
             self.scroll_current(ctx);
-        } else if let Some(y) = self.session.layout().and_then(|l| l.anchors[item]) {
+        } else if let Some(anchor) = self.session.layout().and_then(|l| l.anchors[item]) {
+            let y = anchor.top();
             let line = egui::Rect::from_x_y_ranges(
                 0.0..=0.0,
                 y..=y + crate::prose::Prose::current(ctx).line_height(),

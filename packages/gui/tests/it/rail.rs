@@ -194,6 +194,24 @@ fn a_new_comment_saves_on_click_away_mode_switch_and_discards_when_empty_or_esca
 }
 
 #[test]
+fn the_composer_quotes_rendered_text_and_keeps_the_comment_type_in_its_escape_scope() {
+    let source = "Use the **south gate** at dawn.\n";
+    let mut o = open("quote.md", source);
+    o.compose("south gate");
+    assert!(o.has("“south gate”"));
+    type_text(&mut o, "Which one?");
+    click(&mut o, Role::Button, "Question");
+    assert!(o.has("Ask for a reply"));
+    click(&mut o, Role::Button, "Comment");
+    assert_eq!(o.composer().value().as_deref(), Some("Which one?"));
+    o.get_by_role_and_label(Role::Button, "Comment").focus();
+    settle(&mut o);
+    press(&mut o, Key::Escape);
+    assert_eq!(o.composers(), 0);
+    assert_eq!(o.file(), source);
+}
+
+#[test]
 fn an_edit_saves_on_click_away_and_keeps_the_original_when_cleared() {
     let mut o = open("edit.md", "# Edits\n\n{==target==}{>>Original<<}.\n");
     o.tool("Edit", "Original", Click);
@@ -434,6 +452,27 @@ fn agent_authorship_survives_edits_and_complete_threads_go() {
     );
     o.tool("Reject suggestion", "old -> replacement", Click);
     assert_eq!(o.file(), "Claim.\n\nKeep new.\n\nUse old.\n");
+}
+
+#[test]
+fn a_suggestion_and_its_explanation_share_a_heading_but_keep_their_own_actions() {
+    let source =
+        "# Plan\n\nUse {++the gate++}{>>@ai:sample<<}{>>@ai:sample: For clarity.<<} here.\n";
+    let mut o = open("explanation.md", source);
+    assert_eq!(o.query_all_by_label("@ai:sample").count(), 1);
+    o.card("For clarity.", Click);
+    assert!(o.pressed("For clarity.") && !o.pressed("the gate"));
+    assert_eq!(crate::common::current(&o), "Use the gate here.");
+    assert!(o.card_rect("For clarity.").top() > o.card_rect("the gate").bottom());
+    o.tool("Edit", "For clarity.", Click);
+    o.retype("Name the entrance.");
+    click(&mut o, Role::Button, "Save");
+    assert_eq!(
+        o.file(),
+        source.replace("For clarity.", "Name the entrance.")
+    );
+    o.tool("Accept suggestion", "the gate", Click);
+    assert_eq!(o.file(), "# Plan\n\nUse the gate here.\n");
 }
 
 #[test]

@@ -8,9 +8,7 @@ use crate::{
         text, weight,
     },
 };
-use egui::{
-    Color32, CornerRadius, Id, Rect, Response, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2,
-};
+use egui::{Color32, Id, Rect, Response, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
 /// A clickable row the width of its list: its label, the hover fill, what `trailing`
 /// paints at its end, and the focus ring.
@@ -122,11 +120,10 @@ pub(crate) fn nav_row(
     let response = ui.interact(hit, id, Sense::click());
     response.widget_info(|| WidgetInfo::labeled(role, true, name));
     if current {
-        ui.painter()
-            .rect_filled(row, CornerRadius::ZERO, p.selected);
+        ui.painter().rect_filled(row, radius::CONTROL, p.selected);
     } else if response.hovered() {
         ui.painter()
-            .rect_filled(hit, CornerRadius::ZERO, p.surface_hover);
+            .rect_filled(hit, radius::CONTROL, p.surface_hover);
     }
     focus_ring(ui, &response);
     (response, if current { p.accent } else { p.text })

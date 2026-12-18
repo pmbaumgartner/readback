@@ -1,13 +1,12 @@
 //! Shared composer field UI (text box, shortcut hint, Save/Cancel and the Question toggle)
 //! used by new-comment, reply, and edit composers in the rail.
 use crate::{
-    icons::Icon,
     review::{
         action::Action,
         draft::{Draft, Target},
     },
     shortcuts::{SAVE_COMMENT, label},
-    theme::{Palette, margin, space, text, weight},
+    theme::{FontKind, Palette, face, margin, space, text, weight},
     ui::{self, Button, Variant},
 };
 use egui::{Id, TextEdit, Ui};
@@ -17,19 +16,48 @@ use readback_core::{is_question, mark_question};
 const QUESTION: &str = "Question";
 const QUESTION_TIP: &str = "Ask for a reply without changing the passage";
 
-/// The key hint under a composer, while key hints are on.
-fn composer_hint(verb: &str) -> String {
-    format!("{} {verb} \u{b7} Esc cancel", label(&SAVE_COMMENT))
-}
-
-/// Save's tooltip, with its keys.
-fn save_tip(wording: bool) -> String {
-    let key = label(&SAVE_COMMENT);
-    if wording {
-        format!("Accept this wording and remove the thread ({key})")
+/// Both choices and the editor belong to the same Escape scope. Keep the
+/// marker in the draft so typing or pasting a question also updates the choice.
+fn comment_type(ui: &mut Ui, draft: &mut Draft, widgets: &mut Vec<Id>) {
+    let question = is_question(&draft.text);
+    let action = if matches!(draft.target, Target::Reply(_)) {
+        "Reply"
     } else {
-        format!("Save to file ({key}). Use Send feedback to share.")
-    }
+        "Comment"
+    };
+    ui.horizontal(|ui| {
+        ui::segments(ui, "Comment type", true, |ui| {
+            for (label, pressed) in [(action, !question), (QUESTION, question)] {
+                let button = ui.add(
+                    Button::new(label)
+                        .variant(Variant::Ghost)
+                        .small()
+                        .pressed(pressed),
+                );
+                widgets.push(button.id);
+                let button = if label == QUESTION {
+                    ui::tooltip(button, QUESTION_TIP)
+                } else {
+                    button
+                };
+                if button.clicked() {
+                    draft.text = mark_question(&draft.text, label == QUESTION && !question);
+                    draft.focus = true;
+                }
+            }
+        });
+        if question {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui::Text::of(
+                    "Ask for a reply",
+                    text::SM,
+                    weight::REGULAR,
+                    Palette::current(ui.ctx()).text_muted,
+                )
+                .show(ui);
+            });
+        }
+    });
 }
 
 /// A draft's text field, key hint, and Save and Cancel; the reviewer's choice to save or
@@ -48,7 +76,12 @@ pub(super) fn draft_editor(
     if ui.memory(|m| m.has_focus(id)) && ui.input_mut(|i| i.consume_shortcut(&SAVE_COMMENT)) {
         choice = Some(Action::SaveDraft);
     }
+    let top = ui.cursor().top();
+    if !wording {
+        comment_type(ui, draft, widgets);
+    }
     let mut output = TextEdit::multiline(&mut draft.text)
+        .font(face(FontKind::Sans, text::LG, weight::REGULAR, false).0)
         .id(id)
         // Escape reaches Review, which cancels the composer, rather than only leaving it.
         .event_filter(egui::EventFilter {
@@ -62,6 +95,7 @@ pub(super) fn draft_editor(
         .desired_width(f32::INFINITY)
         .margin(margin(space::S4, space::S3))
         .show(ui);
+    ui::field_edge(ui, &output.response.response, draft.error.is_some());
     widgets.push(id);
     ui.ctx()
         .accesskit_node_builder(id, |node| node.set_label(placeholder));
@@ -84,50 +118,38 @@ pub(super) fn draft_editor(
         )
         .show(ui);
     }
-    if crate::shortcuts::hints_enabled(ui.ctx()) {
-        let hint = composer_hint(if wording { "accept" } else { "save" });
-        ui::Text::of(&hint, text::SM, weight::REGULAR, p.text_muted).show(ui);
-    }
     let actions = ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = space::S2;
-        let save = ui.add(
-            Button::new(if wording { "Accept edits" } else { "Save" })
-                .variant(Variant::Default)
-                .icon(Icon::Check)
-                .enabled(!draft.is_blank())
-                .small(),
-        );
-        widgets.push(save.id);
-        if ui::tooltip(save, &save_tip(wording)).clicked() {
-            choice = Some(Action::SaveDraft);
-        }
-        let cancel = ui.add(
-            Button::new("Cancel")
-                .variant(Variant::Ghost)
-                .icon(Icon::X)
-                .small(),
-        );
+        let cancel = ui.add(Button::new("Cancel").variant(Variant::Ghost));
         widgets.push(cancel.id);
-        if ui::tooltip(cancel, "Cancel (Esc)").clicked() {
+        if ui::key_tooltip(cancel, "Cancel", "Esc").clicked() {
             choice = Some(Action::CancelDraft);
         }
-        if wording {
-            return;
-        }
-        // Pressed whenever the text opens with a question marker, however it got there.
-        let question = is_question(&draft.text);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let toggle = ui.add(
-                Button::new(QUESTION)
-                    .variant(Variant::Ghost)
-                    .icon(Icon::CircleQuestionMark)
-                    .pressed(question)
-                    .small(),
-            );
-            widgets.push(toggle.id);
-            if ui::tooltip(toggle, QUESTION_TIP).clicked() {
-                draft.text = mark_question(&draft.text, !question);
-                draft.focus = true;
+            let (title, name, tip) = if wording {
+                (
+                    "Accept edits",
+                    "Accept edits",
+                    "Accept this wording and remove the thread",
+                )
+            } else {
+                (
+                    "Save to file",
+                    "Save",
+                    "Save to file. Use Send feedback to share.",
+                )
+            };
+            let key = label(&SAVE_COMMENT);
+            let mut button = Button::new(title)
+                .name(name)
+                .variant(Variant::Default)
+                .enabled(!draft.is_blank());
+            if crate::shortcuts::hints_enabled(ui.ctx()) {
+                button = button.key(&key);
+            }
+            let save = ui.add(button);
+            widgets.push(save.id);
+            if ui::key_tooltip(save, tip, &key).clicked() {
+                choice = Some(Action::SaveDraft);
             }
         });
     });
@@ -135,7 +157,12 @@ pub(super) fn draft_editor(
     if changed {
         draft.error = None;
     }
-    let mut editor = output.response.response.rect.union(actions.response.rect);
+    let mut editor = output
+        .response
+        .response
+        .rect
+        .union(actions.response.rect)
+        .with_min_y(top);
     if let Some(error) = &draft.error {
         let alert = ui.scope(|ui| ui::alert(ui, error));
         editor = editor.union(alert.response.rect);

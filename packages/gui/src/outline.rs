@@ -3,7 +3,7 @@
 //! choosing a heading puts the caret on it.
 use crate::{
     open_documents::Tab,
-    review::navigation::{paint_bracket, set_aria_current},
+    review::navigation::set_aria_current,
     theme::{BRACKET, BRACKET_STROKE, CONTROL, Palette, space, text, weight},
     ui,
 };
@@ -224,7 +224,7 @@ fn row(ui: &mut Ui, p: &Palette, section: &ReviewSection, current: bool) -> Resp
             pos2(button.min.x, button.min.y + space::S2),
             pos2(button.min.x + BRACKET, button.max.y - space::S2),
         );
-        paint_bracket(painter, bracket, BRACKET_STROKE, p.focus);
+        ui::Bracket::Open.paint(painter, bracket, BRACKET_STROKE, p.focus);
     }
     painter.galley(
         pos2(

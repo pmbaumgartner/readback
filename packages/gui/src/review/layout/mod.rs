@@ -129,6 +129,25 @@ impl Run {
             .translate(self.pos.to_vec2())
     }
 
+    /// The row containing the marked character. At a soft wrap the insertion
+    /// point can be on the preceding line, but the character is on the next.
+    pub(super) fn anchor_line(&self, ch: usize, width: f32) -> Rect {
+        let cursor = CCursor {
+            prefer_next_row: true,
+            ..CCursor::new(ch)
+        };
+        let row = self.galley.layout_from_cursor(cursor).row;
+        let Some(row) = self.galley.rows.get(row) else {
+            return Rect::from_min_size(self.pos, Vec2::ZERO);
+        };
+        let mut line = row.rect().translate(self.pos.to_vec2());
+        // A narrower run can have more content to its right, e.g. another table cell.
+        if self.galley.job.wrap.max_width < width {
+            line.max.x = width;
+        }
+        line
+    }
+
     /// The text a link draws.
     pub fn link_text(&self, link: &Link) -> String {
         self.chars(link.from..link.to)
@@ -195,9 +214,9 @@ pub struct Layout {
     pub size: Vec2,
     /// Rect per ReviewDocument block, `Rect::NOTHING` until laid out.
     pub blocks: Vec<Rect>,
-    /// Each review item's anchor y: its first drawn mark, or else its block's top. None
-    /// until laid out, or for an item on no block.
-    pub anchors: Vec<Option<f32>>,
+    /// Each item's first marked row, or a zero-height line at its block's top.
+    /// None until laid out, or for an item on no block.
+    pub anchors: Vec<Option<Rect>>,
     /// The footnote definitions laid out so far.
     pub notes: Vec<Note>,
     pub(super) source_controls: Vec<SourceControl>,
@@ -436,7 +455,8 @@ impl Layout {
         for run in &self.runs[first_run..] {
             for m in &run.marks {
                 if let Some(i) = m.item {
-                    self.anchors[i].get_or_insert_with(|| run.char_rect(m.chars.start).min.y);
+                    self.anchors[i]
+                        .get_or_insert_with(|| run.anchor_line(m.chars.start, self.size.x));
                 }
             }
         }
@@ -446,8 +466,40 @@ impl Layout {
                     .block
                     .map(|b| self.blocks[b])
                     .filter(|r| *r != Rect::NOTHING)
-                    .map(|r| r.min.y);
+                    .map(|r| Rect::from_min_max(r.min, r.right_top()));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mark_starting_at_a_soft_wrap_attaches_to_the_next_row() {
+        egui::__run_test_ui(|ui| {
+            let width = 80.0;
+            let galley = ui.painter().layout(
+                "First line followed by a second line".into(),
+                egui::FontId::proportional(16.0),
+                Color32::WHITE,
+                width,
+            );
+            let start = galley.rows[0].glyphs.len();
+            let run = Run {
+                galley,
+                pos: egui::pos2(10.0, 50.0),
+                spans: vec![],
+                marks: vec![],
+                code: vec![],
+                block: None,
+                links: vec![],
+            };
+            let second = run.galley.rows[1].rect().translate(run.pos.to_vec2());
+            assert_eq!(run.anchor_line(start, width), second);
+            // A table cell occupies only part of the column.
+            assert_eq!(run.anchor_line(start, 400.0).right(), 400.0);
+        });
     }
 }

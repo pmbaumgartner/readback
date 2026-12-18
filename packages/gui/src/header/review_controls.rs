@@ -3,10 +3,7 @@
 use crate::Direction;
 use crate::{
     icons::Icon,
-    review::{
-        Review,
-        navigation::{Command, paint_bracket},
-    },
+    review::{Review, navigation::Command},
     theme::{BRACKET, BRACKET_STROKE, CONTROL, Palette, Tone, WAITING_BUBBLE, space, text, weight},
     ui::{self, Button},
 };
@@ -23,7 +20,7 @@ pub(super) fn position_controls(ui: &mut Ui, review: &mut Review, enabled: bool,
             ui.set_height(CONTROL);
             ui.add_space(space::S3);
             let (rect, _) = ui.allocate_exact_size(vec2(BRACKET, space::S6), Sense::hover());
-            paint_bracket(
+            ui::Bracket::Open.paint(
                 ui.painter(),
                 rect,
                 BRACKET_STROKE,

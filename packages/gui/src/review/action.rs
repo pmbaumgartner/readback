@@ -176,6 +176,11 @@ impl Review {
                     self.locate(ctx, i);
                 } else {
                     self.session.active = Some(Active { item: i, row });
+                    // Pair the reading bracket with the reply's passage without
+                    // scrolling away from the thread or selecting its text.
+                    if let Some(block) = self.session.parsed.items[i].block {
+                        self.session.current = Some(block);
+                    }
                 }
             }
             Action::Locate { item } => {

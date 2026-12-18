@@ -5,9 +5,7 @@ use crate::theme::{
     BRACKET, BRACKET_OFFSET, BRACKET_STROKE, BRACKET_STROKE_CUE, MOTION_FAST, MOTION_NUDGE,
     MOTION_NUDGE_REDUCED, Palette, READING_FOCUS_DIM, space,
 };
-use egui::{
-    Color32, Context, Id, Painter, Rect, Role, Sense, Ui, Vec2, WidgetInfo, accesskit, pos2, vec2,
-};
+use egui::{Context, Id, Rect, Role, Sense, Ui, Vec2, WidgetInfo, accesskit, pos2};
 
 pub(super) fn is_on(ctx: &Context) -> bool {
     crate::preferences::get(ctx).reading_focus
@@ -15,18 +13,6 @@ pub(super) fn is_on(ctx: &Context) -> bool {
 
 pub(super) fn toggle(ctx: &Context) {
     crate::preferences::update(ctx, |p| p.reading_focus = !p.reading_focus);
-}
-
-/// The current-block bracket: a stroke down the left with short arms at the ends.
-pub(crate) fn paint_bracket(painter: &Painter, rect: Rect, stroke: f32, color: Color32) {
-    let arm = |y: f32| Rect::from_min_size(pos2(rect.min.x, y), vec2(rect.width(), stroke));
-    painter.rect_filled(
-        Rect::from_min_size(rect.min, vec2(stroke, rect.height())),
-        0.0,
-        color,
-    );
-    painter.rect_filled(arm(rect.min.y), 0.0, color);
-    painter.rect_filled(arm(rect.max.y - stroke), 0.0, color);
 }
 
 /// Mark a widget as the reviewer's current location for assistive technology.
@@ -123,7 +109,7 @@ impl Review {
             pos2(-BRACKET_OFFSET + dx, top),
             pos2(-BRACKET_OFFSET + dx + BRACKET, bottom),
         ));
-        paint_bracket(painter, bar, stroke, p.focus);
+        crate::ui::Bracket::Open.paint(painter, bar, stroke, p.focus);
         if let Some(message) = &self.nav.announcement {
             let r = ui.interact(
                 Rect::from_min_size(bar.min, Vec2::ZERO),

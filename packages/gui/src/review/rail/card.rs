@@ -22,8 +22,8 @@ use readback_core::{
 };
 use std::collections::HashMap;
 
-/// A suggestion's quoted text is cut after this many characters.
-const QUOTE_LIMIT: usize = 140;
+/// Bound the text laid out for a passage or suggestion preview.
+pub(super) const QUOTE_LIMIT: usize = 140;
 /// Who a thread waits on, as the card's heading names it.
 const WAITING_ON_YOU: &str = "Waiting on you";
 const WAITING_ON_AGENT: &str = "Waiting on agent";
@@ -173,27 +173,40 @@ fn comment_text(content: &str) -> (String, bool) {
     }
 }
 
-/// A suggestion's text, quoted and cut when long.
+/// A suggestion's text, cut when long. The decision still uses the full source.
 fn quote(text: &str, fallback: &str) -> String {
     let text = or(text.trim(), fallback);
     match text.char_indices().nth(QUOTE_LIMIT) {
-        Some((cut, _)) => format!("\"{}...\"", &text[..cut]),
-        None => format!("\"{text}\""),
+        Some((cut, _)) => format!("{}…", &text[..cut]),
+        None => text,
     }
 }
 
-/// The author's square: a person, or a bot for an agent.
-fn avatar(ui: &mut Ui, agent: bool) {
+/// Named reviewers get an initial. Keep the agent and anonymous author icons distinct.
+fn avatar(ui: &mut Ui, handle: Option<&str>) {
     let p = Palette::current(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(AVATAR, AVATAR + space::S1), Sense::hover());
     let r = Rect::from_min_size(rect.min + vec2(0.0, space::S1), Vec2::splat(AVATAR));
-    let (icon, fill, ink) = if agent {
+    if let Some(initial) = handle
+        .filter(|h| !is_agent_handle(h))
+        .and_then(|h| h.trim_start_matches('@').chars().next())
+    {
+        let tone = p.tone(Tone::Info);
+        let initial = initial.to_uppercase().to_string();
+        let g = ui::Text::of(&initial, text::SM, weight::SEMIBOLD, tone.ink).galley(ui);
+        ui.painter()
+            .circle_filled(r.center(), AVATAR / 2.0, tone.tint);
+        ui.painter()
+            .galley(r.center() - g.size() / 2.0, g, tone.ink);
+        return;
+    }
+    let (icon, fill, ink) = if handle.is_some_and(is_agent_handle) {
         let tone = p.tone(Tone::Agent);
         (Icon::Bot, tone.tint, tone.ink)
     } else {
         (Icon::User, p.surface_subtle, p.text_secondary)
     };
-    ui.painter().rect_filled(r, radius::CONTROL, fill);
+    ui.painter().rect_filled(r, radius::PANEL, fill);
     icon.paint(ui, r.center(), AVATAR_ICON, ink);
 }
 
@@ -213,7 +226,7 @@ fn heading(
         ui.set_min_height(CONTROL_SM);
         ui.set_max_width(width);
         ui.spacing_mut().item_spacing.x = space::S3;
-        ui::Text::of(author, text::SM, weight::SEMIBOLD, p.text)
+        ui::Text::of(author, text::MD, weight::SEMIBOLD, p.text)
             .wrap(width)
             .show(ui);
         if let Some(waiting) = waiting {
@@ -240,62 +253,58 @@ fn heading(
 fn frame(ui: &mut Ui, selected: bool, hovered: bool, content: impl FnOnce(&mut Ui)) -> Rect {
     let p = Palette::current(ui.ctx());
     let (fill, edge) = if selected {
-        (p.surface, p.accent)
+        (p.raised, p.focus.gamma_multiply(0.72))
     } else if hovered {
-        (p.surface_subtle, p.border)
+        (p.raised, p.border)
     } else {
-        (p.surface, p.border_muted)
+        (p.surface, egui::Color32::TRANSPARENT)
     };
-    egui::Frame::new()
+    let rect = egui::Frame::new()
         .fill(fill)
-        .corner_radius(radius::PANEL)
+        .corner_radius(radius::NOTE)
         .stroke(Stroke::new(stroke::HAIRLINE, edge))
-        .inner_margin(margin(space::S5, space::S4))
+        .inner_margin(margin(space::S5, space::S5))
         .show(ui, |ui| {
             ui.set_width(inside(RAIL_WIDTH, space::S5));
-            ui.spacing_mut().item_spacing.y = space::S3;
+            ui.spacing_mut().item_spacing.y = space::S4;
             ui.style_mut().interaction.selectable_labels = false;
             content(ui);
         })
         .response
-        .rect
+        .rect;
+    if !selected && !hovered {
+        ui.painter().hline(
+            rect.x_range(),
+            rect.top(),
+            (stroke::HAIRLINE, p.border_muted),
+        );
+    }
+    rect
 }
 
 /// The new thread's card.
-pub(super) fn new_comment(ui: &mut Ui, draft: &mut Draft, out: &mut Out<'_>) -> Rect {
+pub(super) fn new_comment(ui: &mut Ui, label: &str, draft: &mut Draft, out: &mut Out<'_>) -> Rect {
     frame(ui, true, false, |ui| {
-        // Only a saved thread waits on anyone; a composer has none yet.
+        let p = Palette::current(ui.ctx());
+        ui.horizontal(|ui| {
+            ui.set_height(CONTROL_SM);
+            let (bar, _) =
+                ui.allocate_exact_size(vec2(3.0, CONTROL_SM - space::S2), Sense::hover());
+            ui.painter()
+                .rect_filled(bar, radius::MARK, p.tone(Tone::Comment).tone);
+            ui::Text::of(label, text::LG, weight::MEDIUM, p.text_secondary)
+                .truncate(ui.available_width())
+                .show(ui);
+        });
         let id = Id::NULL.with("rail-new-comment");
-        out.actions.extend(composer_row(
+        out.actions.extend(draft_editor(
             ui,
-            (None, None),
-            (id, &mut *out.composer),
+            id,
             draft,
             "Add your comment",
+            out.composer,
         ));
     })
-}
-
-/// A draft's editor, `id`, beside its author's avatar, under their heading (`author` and
-/// who the thread waits on); the reviewer's choice to save or cancel. Its widgets go in
-/// `composer`.
-fn composer_row(
-    ui: &mut Ui,
-    (author, waiting): (Option<&str>, Option<WaitsOn>),
-    (id, composer): (Id, &mut Vec<Id>),
-    draft: &mut Draft,
-    placeholder: &'static str,
-) -> Option<Action> {
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = space::S3;
-        avatar(ui, author.is_some_and(is_agent_handle));
-        ui.vertical(|ui| {
-            heading(ui, author.unwrap_or("Me"), waiting, false, 0.0);
-            draft_editor(ui, id, draft, placeholder, composer)
-        })
-        .inner
-    })
-    .inner
 }
 
 /// A saved thread's card, with a reply draft after its comments when one is open.
@@ -329,10 +338,19 @@ pub(super) fn card(
             root: k == 0 && !suggestion,
         });
     }
+    // A suggestion and its author's explanation share a heading. Keep the two
+    // selection targets and the explanation's editing tools independent.
+    let joined = suggestion
+        && rows[0].handle.is_some()
+        && rows.get(1).is_some_and(|row| {
+            row.handle == rows[0].handle
+                && matches!(row.content, Content::Comment(c) if !is_question(c))
+                && !draft.as_ref().is_some_and(|d| {
+                    d.target == Target::Edit(row.id) || d.target == Target::Wording(item.id())
+                })
+        });
     frame(ui, view.selected(), view.hovered, |ui| {
-        if let Some(hint) = view.hint {
-            ui::Text::of(hint, text::SM, weight::REGULAR, p.text_muted).show(ui);
-        }
+        let mut previous = None;
         for (index, row) in rows.iter().enumerate() {
             ui.push_id(row.id, |ui| {
                 if let Content::Suggestion(change) = row.content
@@ -340,6 +358,7 @@ pub(super) fn card(
                         .as_mut()
                         .filter(|d| d.target == Target::Wording(row.id))
                 {
+                    previous = None;
                     suggestion_text(ui, change);
                     let id = ui.scope_id().with("wording");
                     out.actions
@@ -351,10 +370,27 @@ pub(super) fn card(
                     view,
                     index,
                     waiting: row.root.then_some(item.waits_on),
+                    continuation: joined && index == 1,
+                    decisions: suggestion && index == usize::from(joined),
                 };
                 match editing {
-                    Some(d) => edit_row(ui, row, &line, d, out),
-                    None => comment_row(ui, row, &line, out),
+                    Some(d) => {
+                        previous = None;
+                        edit_row(ui, row, &line, d, out);
+                    }
+                    None if line.continuation => comment_row(ui, row, &line, out),
+                    None => {
+                        let top = ui.cursor().min + vec2(AVATAR / 2.0, space::S1);
+                        if let Some(y) = previous {
+                            ui.painter().vline(
+                                top.x,
+                                y..=top.y - space::S2,
+                                (stroke::HAIRLINE, p.border_muted),
+                            );
+                        }
+                        previous = Some(top.y + AVATAR + space::S2);
+                        comment_row(ui, row, &line, out);
+                    }
                 }
             });
         }
@@ -363,13 +399,12 @@ pub(super) fn card(
             .filter(|d| d.target == Target::Reply(item.id()))
         {
             let id = Id::NULL.with(("rail-reply", item.id()));
-            out.actions.extend(composer_row(
-                ui,
-                (None, None),
-                (id, &mut *out.composer),
-                d,
-                "Write a reply",
-            ));
+            ui::rule(ui, ui.available_width(), p.border_muted);
+            out.actions
+                .extend(draft_editor(ui, id, d, "Write a reply", out.composer));
+        }
+        if let Some(hint) = view.hint {
+            ui::Text::of(hint, text::SM, weight::REGULAR, p.text_muted).show(ui);
         }
     })
 }
@@ -379,6 +414,8 @@ struct RowLine<'a> {
     view: &'a CardView<'a>,
     index: usize,
     waiting: Option<WaitsOn>,
+    continuation: bool,
+    decisions: bool,
 }
 
 /// A comment being edited: its heading over a composer.
@@ -388,15 +425,10 @@ fn edit_row(ui: &mut Ui, row: &Row<'_>, line: &RowLine<'_>, draft: &mut Draft, o
     } else {
         "Write a reply"
     };
-    let heading = (row.handle, line.waiting);
+    heading(ui, row.handle.unwrap_or("Me"), line.waiting, false, 0.0);
     let id = Id::NULL.with(("rail-edit", row.id));
-    out.actions.extend(composer_row(
-        ui,
-        heading,
-        (id, &mut *out.composer),
-        draft,
-        placeholder,
-    ));
+    out.actions
+        .extend(draft_editor(ui, id, draft, placeholder, out.composer));
 }
 
 /// A saved comment: a button selecting it over its heading and text, decisions that
@@ -451,33 +483,43 @@ fn row_body(
     let mut select_rect = Rect::NOTHING;
     let row_rect = ui
         .horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = space::S3;
-            avatar(ui, row.handle.is_some_and(is_agent_handle));
+            ui.spacing_mut().item_spacing.x = space::S4;
+            if line.continuation {
+                ui.add_space(AVATAR + space::S4);
+            } else {
+                avatar(ui, row.handle);
+            }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = space::S1;
                 let question = matches!(row.content, Content::Comment(c) if is_question(c));
-                let head = heading(
-                    ui,
-                    row.handle.unwrap_or("Me"),
-                    line.waiting,
-                    question,
-                    reserve,
-                );
+                let head = if line.continuation {
+                    Rect::from_min_size(ui.cursor().min, vec2(0.0, CONTROL_SM))
+                } else {
+                    heading(
+                        ui,
+                        row.handle.unwrap_or("Me"),
+                        line.waiting,
+                        question,
+                        reserve,
+                    )
+                };
                 let body = match row.content {
                     Content::Comment(c) => {
                         let (body, italic) = comment_text(c);
-                        let line = ui::Text::new(text::MD);
-                        let line = if italic {
-                            line.italic(&body, weight::REGULAR, p.text_secondary)
+                        let width =
+                            ui.available_width() - if line.continuation { reserve } else { 0.0 };
+                        let text = ui::Text::new(text::LG).leading(crate::theme::leading::NORMAL);
+                        let text = if italic {
+                            text.italic(&body, weight::REGULAR, p.text_secondary)
                         } else {
-                            line.span(&body, weight::REGULAR, p.text)
+                            text.span(&body, weight::REGULAR, p.text)
                         };
-                        line.wrap(ui.available_width()).show(ui)
+                        text.wrap(width).show(ui)
                     }
                     Content::Suggestion(change) => suggestion_text(ui, change),
                 };
                 select_rect = head.union(body.rect);
-                if let Content::Suggestion(..) = row.content {
+                if line.decisions {
                     ui.add_space(space::S2);
                     suggestion_actions(ui, scope);
                 }
@@ -601,27 +643,24 @@ fn row_tools(ui: &mut Ui, row: &Row<'_>, tools: &RowTools<'_>, scope: &mut RowSc
     }
 }
 
-/// "Insert:", "Delete:" or "Replace: ... with ...", over the suggestion's quoted text.
+/// Match the inline change while keeping the operation legible without color.
 fn suggestion_text(ui: &mut Ui, change: &SuggestionKind) -> Response {
     let p = Palette::current(ui.ctx());
-    let (op, ink, quiet) = (p.text, p.text_secondary, p.text_muted);
-    let opening = |verb: &str, quoted: &str| {
-        ui::Text::new(text::MD)
-            .span(verb, weight::SEMIBOLD, op)
-            .span(" ", weight::REGULAR, ink)
-            .italic(quoted, weight::REGULAR, ink)
-    };
+    let start = ui::Text::new(text::LG).leading(crate::theme::leading::NORMAL);
     let line = match change {
-        SuggestionKind::Addition { text } => opening("Insert:", &quote(text, ADDED_TEXT)),
-        SuggestionKind::Deletion { text } => opening("Delete:", &quote(text, DELETED_TEXT)),
+        SuggestionKind::Addition { text } => start
+            .span("Insert:  ", weight::REGULAR, p.text_secondary)
+            .change(&quote(text, ADDED_TEXT), false, p),
+        SuggestionKind::Deletion { text } => start
+            .span("Delete:  ", weight::REGULAR, p.text_secondary)
+            .change(&quote(text, DELETED_TEXT), true, p),
         SuggestionKind::Substitution {
             original_text,
             replacement_text,
-        } => opening("Replace:", &quote(original_text, ORIGINAL_TEXT))
-            .span(" ", weight::REGULAR, ink)
-            .span("with", weight::REGULAR, quiet)
-            .span(" ", weight::REGULAR, ink)
-            .italic(&quote(replacement_text, CHANGED_TEXT), weight::REGULAR, ink),
+        } => start
+            .change(&quote(original_text, ORIGINAL_TEXT), true, p)
+            .span("  →  ", weight::REGULAR, p.text_secondary)
+            .change(&quote(replacement_text, CHANGED_TEXT), false, p),
     };
     line.wrap(ui.available_width()).show(ui)
 }

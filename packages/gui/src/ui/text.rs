@@ -61,6 +61,31 @@ impl Text {
         self.push(text, weight, true, color)
     }
 
+    /// The same straight underline or strike and fill used for inline changes.
+    pub(crate) fn change(mut self, text: &str, deleted: bool, p: &Palette) -> Self {
+        let (color, background) = if deleted {
+            (p.tone(Tone::Danger).ink, p.deletion_fill)
+        } else {
+            (p.tone(Tone::Success).ink, p.addition_fill)
+        };
+        let (font_id, coords) = face(self.font, self.size, weight::MEDIUM, false);
+        let rule = Stroke::new(stroke::HAIRLINE, color);
+        self.job.append(
+            text,
+            0.0,
+            TextFormat {
+                font_id,
+                coords,
+                color,
+                background,
+                strikethrough: if deleted { rule } else { Stroke::NONE },
+                underline: if deleted { Stroke::NONE } else { rule },
+                ..Default::default()
+            },
+        );
+        self
+    }
+
     fn push(mut self, text: &str, weight: u16, italic: bool, color: Color32) -> Self {
         let (font_id, coords) = face(self.font, self.size, weight, italic);
         let format = TextFormat {
@@ -131,6 +156,12 @@ pub(crate) fn text_field(
             .desired_width(width)
             .min_size(vec2(width, CONTROL)),
     );
+    field_edge(ui, &response, invalid);
+    response
+}
+
+/// Focus and validation for both single-line fields and multiline drafts.
+pub(crate) fn field_edge(ui: &Ui, response: &Response, invalid: bool) {
     if invalid || response.has_focus() {
         let p = Palette::current(ui.ctx());
         let edge = if invalid {
@@ -150,7 +181,6 @@ pub(crate) fn text_field(
             StrokeKind::Inside,
         );
     }
-    response
 }
 
 /// A dialog's or a popover's title.
@@ -244,18 +274,27 @@ pub(crate) fn kbd(ui: &mut Ui, keys: &str) -> Response {
     response
 }
 
-/// A small label, tinted for a status or outlined for a neutral tag.
+/// Keep a status dot and its label together when a heading wraps.
 pub(crate) fn tag(ui: &mut Ui, label: &str, tone: Option<Tone>) -> Response {
     let p = Palette::current(ui.ctx());
     let tone = tone.map(|t| p.tone(t));
-    let ink = tone.map_or(p.text_secondary, |t| t.ink);
-    let g = Text::of(label, text::XS, weight::SEMIBOLD, ink).galley(ui);
-    let (rect, response) = ui.allocate_exact_size(
-        vec2(g.size().x + 2.0 * space::S2, TAG_HEIGHT),
-        Sense::hover(),
-    );
-    if let Some(t) = tone {
-        ui.painter().rect_filled(rect, TAG_HEIGHT / 2.0, t.tint);
+    let (prefix, ink, size, weight) = match tone {
+        Some(t) => (space::S3, t.ink, text::SM, weight::MEDIUM),
+        None => (0.0, p.text_secondary, text::XS, weight::SEMIBOLD),
+    };
+    let g = Text::of(label, size, weight, ink).galley(ui);
+    let padding = if tone.is_some() {
+        prefix + space::S2
+    } else {
+        2.0 * space::S2
+    };
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(g.size().x + padding, TAG_HEIGHT), Sense::hover());
+    let at = if let Some(t) = tone {
+        let radius = prefix / 2.0;
+        ui.painter()
+            .circle_filled(rect.left_center() + vec2(radius, 0.0), radius, t.tone);
+        rect.right_center() - vec2(g.size().x, g.size().y / 2.0)
     } else {
         ui.painter().rect_stroke(
             rect,
@@ -263,8 +302,9 @@ pub(crate) fn tag(ui: &mut Ui, label: &str, tone: Option<Tone>) -> Response {
             Stroke::new(stroke::HAIRLINE, p.border_muted),
             StrokeKind::Inside,
         );
-    }
-    ui.painter().galley(rect.center() - g.size() / 2.0, g, ink);
+        rect.center() - g.size() / 2.0
+    };
+    ui.painter().galley(at, g, ink);
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, label));
     response
 }

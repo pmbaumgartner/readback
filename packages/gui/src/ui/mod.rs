@@ -2,17 +2,19 @@
 //! segmented choice, menu, list and navigation rows, key caps and tags, and the overlays
 //! they open. Nothing else hand-builds these.
 mod button;
+mod marks;
 mod overlay;
 mod rows;
 mod text;
 
-pub(crate) use button::{Button, Variant, segmented, well};
+pub(crate) use button::{Button, Variant, segmented, segments, well};
+pub(crate) use marks::{Bracket, note_connector};
 pub(crate) use overlay::{
     Anchored, ModalKind, Overlay, bar, confirmation, dialog, hold_focus, is_open, key_tooltip,
     menu, overlay_frame, toggle, tooltip, track_tooltip_input,
 };
 pub(crate) use rows::{Select, menu_item, nav_row, switch_row};
-pub(crate) use text::{Text, alert, kbd, paragraph, tag, text_field, title};
+pub(crate) use text::{Text, alert, field_edge, kbd, paragraph, tag, text_field, title};
 
 use crate::theme::{COPIED_HOLD, DISABLED_OPACITY, Palette, WAITING_BUBBLE, radius, stroke};
 use egui::{

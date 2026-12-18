@@ -55,11 +55,13 @@ pub mod stroke {
     pub const MARK: f32 = 2.0;
 }
 
-/// Corners of key caps, controls and panels. Document marks stay square.
+/// Corner radii in points. Inline highlights still follow the text exactly.
 pub mod radius {
+    pub const MARK: u8 = 2;
     pub const SMALL: u8 = 3;
     pub const CONTROL: u8 = 4;
     pub const PANEL: u8 = 6;
+    pub const NOTE: u8 = 8;
 }
 
 /// Control heights and layout widths.
@@ -77,10 +79,12 @@ pub const SIDEBAR_DOCK_WIDTH: f32 = 1440.0;
 pub const HEADER_NAME_WIDTH: f32 = 280.0;
 pub const HEADER_NAME_NARROW: f32 = 96.0;
 /// The review rail beside the document, and the gap before it.
-pub const RAIL_WIDTH: f32 = 288.0;
+pub const RAIL_WIDTH: f32 = 320.0;
+pub const RAIL_GAP: f32 = 48.0;
+/// From a note's top edge to the center of its first line.
+pub const NOTE_HEAD: f32 = stroke::HAIRLINE + space::S5 + CONTROL_SM / 2.0;
 /// A text field in a panel, such as find's query.
 pub const FIELD_WIDTH: f32 = 200.0;
-pub const RAIL_GAP: f32 = 32.0;
 /// Space either side of the document column.
 pub const WORKSPACE_PADDING: f32 = 48.0;
 /// Edit's line-number margin, and the narrowest it wraps its lines.
@@ -94,8 +98,8 @@ pub const SELECTION_MENU_GAP: f32 = 14.0;
 pub const RETURN_TAB_WIDTH: f32 = 44.0;
 /// A context menu's width.
 pub const MENU_WIDTH: f32 = 200.0;
-/// A comment author's square in the rail, and its icon.
-pub const AVATAR: f32 = 20.0;
+/// A comment author's avatar in the rail, and its icon.
+pub const AVATAR: f32 = 22.0;
 pub const AVATAR_ICON: f32 = ICON;
 /// Animation durations in seconds.
 pub const MOTION_FAST: f32 = 0.12;
@@ -108,10 +112,10 @@ pub const MOTION_NUDGE: f32 = 0.18;
 pub const MOTION_NUDGE_REDUCED: f32 = 0.24;
 /// The current-block bracket: its width, its stroke (thicker as the reduced-motion
 /// boundary cue) and its distance left of the document column.
-pub const BRACKET: f32 = 5.0;
-pub const BRACKET_STROKE: f32 = 2.0;
+pub const BRACKET: f32 = 6.0;
+pub const BRACKET_STROKE: f32 = stroke::MARK;
 pub const BRACKET_STROKE_CUE: f32 = 3.0;
-pub const BRACKET_OFFSET: f32 = 17.0;
+pub const BRACKET_OFFSET: f32 = BRACKET + space::S5;
 /// The opacity reading focus leaves on blocks around the current one.
 pub const READING_FOCUS_DIM: f32 = 0.35;
 /// The body of the speech bubble beside a waiting count.

@@ -12,9 +12,10 @@ use std::path::Path;
 // work from a fresh window, so a single shot skips every unrelated interaction.
 const GROUPS: &[&[&str]] = &[
     &["welcome", "tour"],
-    &["keyboard-focus"],
+    &["keyboard-focus", "heading-search"],
     &["filtered-help"],
     &["comment-saved"],
+    &["comment-box"],
     &["review", "selection-menu", "focus"],
     &["edit", "edit-find"],
     &["invalid-pattern"],
@@ -126,7 +127,22 @@ fn capture(h: &mut Harness, doc: &Path, screen: &str, path: &Path) {
         "keyboard-focus" => {
             h.get_by_role_and_label(Role::Button, "Next block").focus();
         }
+        "heading-search" => {
+            command(h, Key::P);
+            type_text(h, "the");
+            press(h, Key::ArrowDown);
+        }
         "selection-menu" => select(h, "interactive guide"),
+        "comment-box" => {
+            let view = crate::common::view(h);
+            if !view.contains(crate::common::pos(h, "south gate")) {
+                scroll_to(h, "south gate", view.top() + 48.0);
+            }
+            select(h, "south gate");
+            press(h, Key::C);
+            type_text(h, "Which gate should we use if the boardwalk is closed?");
+            assert!(view.contains_rect(h.get_by_role(Role::MultilineTextInput).rect()));
+        }
         "comment-saved" => {
             select(h, "interactive guide");
             press(h, Key::C);
