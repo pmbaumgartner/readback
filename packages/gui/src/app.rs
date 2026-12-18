@@ -439,7 +439,7 @@ impl App {
         self.sidebar_sheet(ui.ctx(), p);
         crate::outline::picker(ui.ctx(), self.open_documents.active_mut());
         self.recent_dialog();
-        if crate::shortcuts::help(ui.ctx(), self.open_documents.active()) {
+        if crate::shortcuts::help(ui.ctx(), self.open_documents.active().map(Tab::mode)) {
             self.open_tour();
         }
         if let Some(tab) = self.open_documents.active()
@@ -473,9 +473,10 @@ impl App {
         }
         if let Some(tab) = self.open_documents.active()
             && !self.distraction_free
+            && tab.view().is_none()
             && crate::shortcuts::hints_enabled(ui.ctx())
         {
-            crate::shortcuts::strip(ui, tab);
+            crate::shortcuts::strip(ui, tab.mode());
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(p.surface))

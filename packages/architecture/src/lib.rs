@@ -76,10 +76,13 @@ fn production_dependencies() {
             .modules(any_of(["readback_gui::**"]).except(["readback_gui::platform::**"]))
             .must_not_use(any_of(["rfd"]))
             .because("use the injectable Picker so platform code controls the dialog thread"),
-        rule("shortcut help stays independent of the window")
+        rule("shortcut help stays independent of the window and tabs")
             .modules(any_of(["readback_gui::shortcuts::**"]))
-            .must_not_use(any_of(["readback_gui::app"]))
-            .because("keep action labels in shortcuts and let App handle requests"),
+            .must_not_use(any_of([
+                "readback_gui::app",
+                "readback_gui::open_documents",
+            ]))
+            .because("pass the active Mode to shortcuts and let App handle requests"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))
             .must_only_use(any_of([

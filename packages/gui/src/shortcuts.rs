@@ -1,7 +1,7 @@
 //! The shortcut strip at the window's foot, shortcut help (?) and key hints.
 use crate::{
+    Mode,
     icons::Icon,
-    open_documents::{Mode, Tab},
     theme::{
         HELP_KEYS_WIDTH, KEY_HINTS_ONE_ROW, Palette, STATUS_BAR, panel_scroll, space, text, weight,
     },
@@ -390,13 +390,13 @@ pub fn button(ui: &mut Ui) {
 
 /// `?` opens and closes shortcut help in Review, outside text fields and other dialogs;
 /// then the dialog, which closes with the last document. True when help asks for the tour.
-pub fn help(ctx: &Context, tab: Option<&Tab>) -> bool {
+pub fn help(ctx: &Context, mode: Option<Mode>) -> bool {
     let mut tour = false;
     let open = ui::is_open(ctx, help_id());
     let typing = ctx.text_edit_focused() && !open;
     let other_dialog = !open && ctx.memory(|m| m.top_modal_layer()).is_some();
     // `?` takes Shift on most layouts.
-    if tab.is_some_and(|t| t.mode() == Mode::Review)
+    if mode == Some(Mode::Review)
         && !typing
         && !other_dialog
         && ctx.input_mut(|i| i.consume_shortcut(&HELP_KEY))
@@ -406,7 +406,7 @@ pub fn help(ctx: &Context, tab: Option<&Tab>) -> bool {
     ui::dialog(
         ctx,
         help_id(),
-        tab.is_some() && ui::is_open(ctx, help_id()),
+        mode.is_some() && ui::is_open(ctx, help_id()),
         (ui::ModalKind::ShortcutHelp, HELP_TITLE),
         |ui, overlay| help_body(ui, overlay, &mut tour),
     );
@@ -568,12 +568,11 @@ fn help_row(ui: &mut Ui, p: &Palette, keys: &[Vec<String>], action: &str) {
 }
 
 /// The strip of the current mode's main shortcuts, shown while key hints are on.
-pub fn strip(ui: &mut Ui, tab: &Tab) {
+pub fn strip(ui: &mut Ui, mode: Mode) {
     let p = Palette::current(ui.ctx());
-    let groups = match tab.kind() {
-        crate::open_documents::SurfaceKind::Review => REVIEW_STRIP,
-        crate::open_documents::SurfaceKind::Edit => EDIT_STRIP,
-        crate::open_documents::SurfaceKind::Preview(_) => return,
+    let groups = match mode {
+        Mode::Review => REVIEW_STRIP,
+        Mode::Edit => EDIT_STRIP,
     };
     let per_row = if ui.available_width() < KEY_HINTS_ONE_ROW {
         4

@@ -1,5 +1,6 @@
 //! The window's open documents. Each tab owns its file, its surface and the state of its
 //! Review and Edit surfaces, so switching tabs restores where the reviewer was.
+pub use crate::Mode;
 use crate::{
     document::{Document, Origin, SaveState, Write},
     edit::SourceEditor,
@@ -13,12 +14,6 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, mpsc},
 };
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Mode {
-    Review,
-    Edit,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceKind {

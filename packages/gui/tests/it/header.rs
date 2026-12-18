@@ -410,6 +410,25 @@ fn hints_strip(harness: &Harness) -> bool {
 }
 
 #[test]
+fn suggestion_previews_keep_shortcut_help_but_hide_the_key_hints() {
+    let mut h = open("preview.md", "Use {~~old~>new~~} wording.\n");
+    press(&mut h, Key::Questionmark);
+    click(&mut h, Role::Switch, "Show key hints");
+    press(&mut h, Key::Escape);
+    assert!(hints_strip(&h));
+
+    choose_view(&mut h, "Changes", "Original");
+    assert!(!hints_strip(&h));
+    press(&mut h, Key::Questionmark);
+    h.get_by_role_and_label(Role::Dialog, "Review keyboard shortcuts");
+    press(&mut h, Key::Escape);
+    assert!(previewing(&h, "Original"));
+
+    choose_view(&mut h, "Original", "Changes");
+    assert!(hints_strip(&h));
+}
+
+#[test]
 fn key_hints_and_shortcut_help_are_remembered_and_write_nothing() {
     let source = "# Heading\n\nA paragraph.\n\n## Next\n\nMore text.\n";
     let mut harness = open("hints.md", source);

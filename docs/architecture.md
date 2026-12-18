@@ -36,7 +36,7 @@ delimiter, it gets it from `marker` so it can run independently of the grammar.
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
 | Opening files | GUI's `platform::picker` | Only `platform` uses `rfd`. The app supplies a channel to its injectable `Picker` and opens the returned paths. AppKit runs on the calling thread and Linux waits for the portal on a worker. |
-| Shortcut help | GUI's `shortcuts` | Help owns its labels and reports requests to the window. It can offer the tour without importing `app`. |
+| Shortcut help | GUI's `shortcuts` | The window passes the active `Mode` and handles tour requests. Help and hints are independent of `app` and `open_documents`. Previews keep Review help but hide the hint strip. |
 | Reusable controls | GUI's `ui` | Controls can use Rust's standard libraries, egui, icons, theme and other controls. The view decides what an action does. |
 | Mermaid execution | GUI's diagram engine | Pele packages the bytecode. The engine owns QuickJS and its time and memory limits. Layout calls `diagrams::render`. |
 
@@ -67,7 +67,7 @@ implements methods on `App`. Keep these methods together with the window
 when evaluating a cycle rule. Start with the following independent changes.
 
 1. **Separate key bindings from shortcut help.** The editor and macOS menu
-   import key definitions from `shortcuts`, which also reads the active tab.
+   import key definitions from `shortcuts`, which also draws the help dialog.
    Move the definitions, matching and label formatting into a module that
    depends only on egui and the standard library. Re-export the public names
    from `shortcuts`. Check menu equivalents, editor undo and help search
