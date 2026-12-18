@@ -266,10 +266,7 @@ impl Feedback<'_> {
                                     ui.ctx().accesskit_node_builder(r.id, |node| {
                                         node.set_description(&tip)
                                     });
-                                    if r.has_focus() {
-                                        r.show_tooltip_text(&tip);
-                                    }
-                                    let r = r.on_hover_text(tip);
+                                    let r = ui::tooltip(r, &tip);
                                     ids.push(r.id);
                                     if r.clicked() {
                                         action = Some(Action::Label(n));
@@ -285,7 +282,7 @@ impl Feedback<'_> {
                             } else {
                                 comment
                             });
-                            let r = ui::tooltip(r, "Write a comment (c)");
+                            let r = ui::key_tooltip(r, "Write a comment", "c");
                             ids.push(r.id);
                             if r.clicked() {
                                 action = Some(Action::Comment);
@@ -372,9 +369,10 @@ fn return_tab(ui: &mut Ui, offscreen: Offscreen) -> Response {
         Offscreen::Above => Icon::ChevronUp,
         Offscreen::Below => Icon::ChevronDown,
     };
-    ui.add(
+    let button = ui.add(
         Button::icon_only(icon, &name)
             .variant(Variant::Default)
             .min_width(RETURN_TAB_WIDTH),
-    )
+    );
+    ui::tooltip(button, &name)
 }

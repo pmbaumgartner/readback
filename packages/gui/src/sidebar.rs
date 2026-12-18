@@ -49,7 +49,10 @@ impl Sidebar {
                 .icon(Icon::PanelLeft)
                 .variant(ui::Variant::Ghost)
         };
-        let response = ui.add(button.open(self.sheet));
+        let mut response = ui.add(button.open(self.sheet));
+        if icon_only {
+            response = ui::tooltip(response, "Documents");
+        }
         if response.clicked() {
             if !self.sheet {
                 response.request_focus();
@@ -116,7 +119,7 @@ impl App {
                     if let Some(sheet) = sheet {
                         let dismiss =
                             Button::icon_only(Icon::PanelLeftClose, "Hide documents").small();
-                        if ui.add(dismiss).clicked() {
+                        if ui::tooltip(ui.add(dismiss), "Hide documents").clicked() {
                             sheet.close = true;
                         }
                     }

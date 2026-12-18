@@ -3,8 +3,8 @@
 use super::Text;
 use crate::icons::Icon;
 use crate::theme::{
-    DIALOG_HEIGHT, DIALOG_WIDTH, ICON, MENU_WIDTH, POPOVER_WIDTH, Palette, SCRIM, SIDEBAR_WIDTH,
-    Tone, inside, margin, radius, space, stroke, text, weight,
+    DIALOG_HEIGHT, DIALOG_WIDTH, HELP_WIDTH, ICON, MENU_WIDTH, POPOVER_WIDTH, Palette, SCRIM,
+    SIDEBAR_WIDTH, Tone, inside, margin, radius, space, stroke, text, weight,
 };
 use egui::{
     Align2, Color32, Context, Frame, Id, InnerResponse, Key, Modifiers, Pos2, Response, Role,
@@ -295,6 +295,7 @@ pub(crate) fn menu<R>(
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ModalKind {
     Dialog,
+    ShortcutHelp,
     Alert,
     Sheet,
 }
@@ -340,6 +341,7 @@ pub(crate) fn dialog<R>(
             (DIALOG_WIDTH, space::S6)
         }
         ModalKind::Dialog => (DIALOG_WIDTH, space::S6),
+        ModalKind::ShortcutHelp => (HELP_WIDTH, space::S6),
     };
     let width = width.min(screen.width() - 2.0 * space::S8);
     let modal = egui::Modal::new(id)
@@ -365,13 +367,87 @@ pub(crate) fn dialog<R>(
     })
 }
 
-/// A hover tooltip on the shared overlay surface.
+#[derive(Clone, Copy, Default)]
+enum TipSource {
+    #[default]
+    Pointer,
+    Focus,
+    Dismissed,
+}
+
+fn tip_source_id() -> Id {
+    Id::NULL.with("tooltip-source")
+}
+
+/// A stationary pointer can still be over a different button after Tab. Give
+/// the last input device the tooltip, and hide it on activation or Escape.
+pub(crate) fn track_tooltip_input(ctx: &Context) {
+    use egui::Event;
+    let source = ctx.input(|i| {
+        i.events.iter().rev().find_map(|event| match event {
+            Event::Key {
+                key: Key::Escape | Key::Enter | Key::Space,
+                pressed: true,
+                ..
+            } => Some(TipSource::Dismissed),
+            // Shortcuts can move focus directly to a menu item, just like Tab.
+            Event::Key { pressed: true, .. } => Some(TipSource::Focus),
+            Event::AccessKitActionRequest(request)
+                if request.action == egui::accesskit::Action::Focus =>
+            {
+                Some(TipSource::Focus)
+            }
+            Event::AccessKitActionRequest(_) => Some(TipSource::Dismissed),
+            Event::PointerMoved(_) | Event::PointerButton { .. } | Event::MouseWheel { .. } => {
+                Some(TipSource::Pointer)
+            }
+            _ => None,
+        })
+    });
+    if let Some(source) = source {
+        ctx.data_mut(|d| d.insert_temp(tip_source_id(), source));
+    }
+}
+
+/// A tooltip for pointer hover or keyboard focus.
 pub(crate) fn tooltip(response: Response, text: &str) -> Response {
-    let p = Palette::current(&response.ctx);
-    response.on_hover_ui(|ui| {
+    control_tip(response, text, None)
+}
+
+/// Announce the same shortcut we display next to the action.
+pub(crate) fn key_tooltip(response: Response, text: &str, key: &str) -> Response {
+    response
+        .ctx
+        .accesskit_node_builder(response.id, |node| node.set_keyboard_shortcut(key));
+    control_tip(response, text, Some(key))
+}
+
+fn control_tip(response: Response, text: &str, key: Option<&str>) -> Response {
+    let source = response
+        .ctx
+        .data(|d| d.get_temp::<TipSource>(tip_source_id()).unwrap_or_default());
+    let tip = match source {
+        TipSource::Pointer => egui::Tooltip::for_enabled(&response),
+        TipSource::Focus if response.has_focus() && response.enabled() => {
+            egui::Tooltip::for_widget(&response)
+        }
+        _ => return response,
+    };
+    tip.gap(space::S3).show(|ui| {
+        let p = Palette::current(ui.ctx());
         ui.spacing_mut().item_spacing = vec2(space::S3, 0.0);
-        Text::of(text, text::SM, weight::REGULAR, p.text_secondary).show(ui);
-    })
+        if let Some(key) = key {
+            ui.horizontal(|ui| {
+                Text::of(text, text::MD, weight::MEDIUM, p.text).show(ui);
+                super::kbd(ui, key);
+            });
+        } else {
+            Text::of(text, text::SM, weight::REGULAR, p.text_secondary)
+                .wrap(ui.available_width())
+                .show(ui);
+        }
+    });
+    response
 }
 
 /// A passive status over the foot of the document. It takes no space in the

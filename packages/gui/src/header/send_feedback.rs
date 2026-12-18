@@ -8,7 +8,7 @@ use crate::{
     review::navigation::Command,
     theme::{
         CONTROL, FontKind, Palette, SEND_FEEDBACK_PREVIEW_HEIGHT, SEND_FEEDBACK_WIDTH, Tone, face,
-        inside, margin, space, stroke, text, weight,
+        inside, margin, panel_scroll, radius, space, stroke, text, weight,
     },
     ui::{self, Button, Variant},
 };
@@ -539,10 +539,12 @@ fn message(ui: &mut Ui, body: &str, p: &Palette) {
     let room = ui.available_height() - CONTROL - ui.spacing().item_spacing.y;
     let height = inside(room, space::S3).clamp(CONTROL, SEND_FEEDBACK_PREVIEW_HEIGHT);
     egui::Frame::new()
-        .fill(p.surface_subtle)
-        .stroke(egui::Stroke::new(stroke::HAIRLINE, p.border))
+        .fill(p.surface)
+        .corner_radius(radius::CONTROL)
+        .stroke(egui::Stroke::new(stroke::HAIRLINE, p.border_muted))
         .inner_margin(margin(space::S4, space::S3))
         .show(ui, |ui| {
+            ui.spacing_mut().scroll = panel_scroll();
             egui::ScrollArea::vertical()
                 .min_scrolled_height(CONTROL)
                 .max_height(height)

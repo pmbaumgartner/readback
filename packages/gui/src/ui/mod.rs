@@ -8,11 +8,11 @@ mod text;
 
 pub(crate) use button::{Button, Variant, segmented, well};
 pub(crate) use overlay::{
-    Anchored, ModalKind, Overlay, bar, confirmation, dialog, hold_focus, is_open, menu,
-    overlay_frame, toggle, tooltip,
+    Anchored, ModalKind, Overlay, bar, confirmation, dialog, hold_focus, is_open, key_tooltip,
+    menu, overlay_frame, toggle, tooltip, track_tooltip_input,
 };
 pub(crate) use rows::{Select, menu_item, nav_row, switch_row};
-pub(crate) use text::{Text, alert, kbd, paragraph, tag, title};
+pub(crate) use text::{Text, alert, kbd, paragraph, tag, text_field, title};
 
 use crate::theme::{COPIED_HOLD, DISABLED_OPACITY, Palette, WAITING_BUBBLE, radius, stroke};
 use egui::{

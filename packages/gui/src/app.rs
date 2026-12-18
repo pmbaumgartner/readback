@@ -427,6 +427,7 @@ impl App {
 
     /// The whole window, for eframe and for kittest.
     pub fn show(&mut self, ui: &mut Ui) {
+        ui::track_tooltip_input(ui.ctx());
         self.poll_inputs();
         self.receive_dropped(ui);
         self.shortcuts();
@@ -486,7 +487,8 @@ impl App {
                     let row = egui::vec2(ui.available_width(), theme::CONTROL);
                     let end = egui::Layout::right_to_left(egui::Align::Center);
                     ui.allocate_ui_with_layout(row, end, |ui| {
-                        if ui.add(Button::icon_only(Icon::X, "Dismiss")).clicked() {
+                        let dismiss = ui.add(Button::icon_only(Icon::X, "Dismiss"));
+                        if ui::tooltip(dismiss, "Dismiss").clicked() {
                             self.notice = None;
                         }
                         let start = egui::Layout::left_to_right(egui::Align::Center);

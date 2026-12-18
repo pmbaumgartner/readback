@@ -2,7 +2,9 @@
 use crate::{
     icons::Icon,
     open_documents::{Mode, Tab},
-    theme::{HELP_KEYS_WIDTH, KEY_HINTS_ONE_ROW, Palette, STATUS_BAR, space, text, weight},
+    theme::{
+        HELP_KEYS_WIDTH, KEY_HINTS_ONE_ROW, Palette, STATUS_BAR, panel_scroll, space, text, weight,
+    },
     ui::{self, Button},
 };
 use egui::{
@@ -378,7 +380,7 @@ pub fn hints_enabled(ctx: &Context) -> bool {
 pub fn button(ui: &mut Ui) {
     let open = ui::is_open(ui.ctx(), help_id());
     let trigger = ui.add(Button::icon_only(Icon::Keyboard, "Keyboard shortcuts").open(open));
-    if ui::tooltip(trigger, "Keyboard shortcuts (?)").clicked() {
+    if ui::key_tooltip(trigger, "Keyboard shortcuts", &label(&HELP_KEY)).clicked() {
         ui::toggle(ui.ctx(), help_id());
     }
 }
@@ -402,7 +404,7 @@ pub fn help(ctx: &Context, tab: Option<&Tab>) -> bool {
         ctx,
         help_id(),
         tab.is_some() && ui::is_open(ctx, help_id()),
-        (ui::ModalKind::Dialog, HELP_TITLE),
+        (ui::ModalKind::ShortcutHelp, HELP_TITLE),
         |ui, overlay| help_body(ui, overlay, &mut tour),
     );
     tour
@@ -414,10 +416,7 @@ fn help_body(ui: &mut Ui, overlay: &mut ui::Overlay, tour: &mut bool) {
         ui::title(ui, HELP_TITLE);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let close = ui.add(Button::icon_only(Icon::X, "Close").small());
-            if overlay.opened {
-                close.request_focus();
-            }
-            if close.clicked() {
+            if ui::key_tooltip(close, "Close", "Esc").clicked() {
                 overlay.close = true;
             }
             if ui.add(Button::new(crate::app::TOUR).small()).clicked() {
@@ -432,61 +431,128 @@ fn help_body(ui: &mut Ui, overlay: &mut ui::Overlay, tour: &mut bool) {
         crate::preferences::update(ui.ctx(), |p| p.key_hints = !on);
     }
     ui.add_space(space::S2);
-    egui::ScrollArea::vertical()
-        .auto_shrink([false, true])
-        .show(ui, |ui| {
-            ui::paragraph(ui, HELP_DESCRIPTION, p.text_secondary);
-            for (scope, rows) in HELP {
-                ui.add_space(space::S6);
-                ui::Text::of(scope, text::SM, weight::SEMIBOLD, p.text_secondary).show(ui);
-                ui.add_space(space::S2);
-                let width = ui.available_width();
-                ui::rule(ui, width, p.border);
-                for (keys, action) in *rows {
-                    help_row(ui, p, &keys.caps(), action);
-                }
-            }
-        });
+    let (filter, reset) = help_search(ui, overlay.opened);
+    ui.add_space(space::S4);
+    ui.spacing_mut().scroll = panel_scroll();
+    let mut list = egui::ScrollArea::vertical().auto_shrink([false, false]);
+    if reset {
+        list = list.vertical_scroll_offset(0.0);
+    }
+    list.show(ui, |ui| help_results(ui, p, &filter));
 }
 
-/// One shortcut: its alternatives as caps, each a sequence of keys, then what it does,
-/// over a quiet rule. Assistive technology reads alternatives "a / b" and a sequence
-/// "a, then b".
+/// The filter belongs to this opening of the dialog. Changing it also resets the list.
+fn help_search(ui: &mut Ui, opened: bool) -> (String, bool) {
+    let id = help_id().with("search");
+    let mut query = ui
+        .data_mut(|d| d.remove_temp::<String>(id))
+        .unwrap_or_default();
+    if opened {
+        query.clear();
+    }
+    // Escape clears a filter first. An empty filter leaves Escape to the dialog.
+    let clear = !query.is_empty() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+    if clear {
+        query.clear();
+    }
+    let edit = egui::TextEdit::singleline(&mut query)
+        .id(id)
+        .hint_text("Search by action or key");
+    let field = ui::text_field(ui, edit, ui.available_width(), false);
+    ui.ctx()
+        .accesskit_node_builder(field.id, |node| node.set_label("Search shortcuts"));
+    if opened || clear {
+        field.request_focus();
+    }
+    let filter = query.trim().to_lowercase();
+    ui.data_mut(|d| d.insert_temp(id, query));
+    (filter, opened || clear || field.changed())
+}
+
+fn help_results(ui: &mut Ui, p: &Palette, filter: &str) {
+    if filter.is_empty() {
+        ui::paragraph(ui, HELP_DESCRIPTION, p.text_secondary);
+    }
+    let chord = searchable_key(filter);
+    let mut found = false;
+    for (scope, rows) in HELP {
+        let mut heading = true;
+        for (keys, action) in *rows {
+            let caps = keys.caps();
+            let matches = filter.is_empty()
+                || action.to_lowercase().contains(filter)
+                || (!chord.is_empty()
+                    && caps
+                        .iter()
+                        .any(|sequence| searchable_key(&sequence.join(" ")).contains(&chord)));
+            if !matches {
+                continue;
+            }
+            if heading {
+                ui.add_space(space::S5);
+                ui::Text::of(scope, text::MD, weight::SEMIBOLD, p.text).show(ui);
+                ui.add_space(space::S2);
+                ui::rule(ui, ui.available_width(), p.border_muted);
+                heading = false;
+            }
+            help_row(ui, p, &caps, action);
+            found = true;
+        }
+    }
+    if !found {
+        ui::Text::body("No matching shortcuts", p.text_muted)
+            .role(Role::Status)
+            .show(ui);
+    }
+}
+
+/// Match a typed chord against its displayed symbols or its modifier names.
+fn searchable_key(keys: &str) -> String {
+    keys.to_lowercase()
+        .replace('⌘', "cmd")
+        .replace("command", "cmd")
+        .replace('⌃', "ctrl")
+        .replace("control", "ctrl")
+        .replace('⌥', "alt")
+        .replace("option", "alt")
+        .replace('⇧', "shift")
+        .replace('↵', "enter")
+        .replace("escape", "esc")
+        .replace([' ', '+'], "")
+}
+
+/// Action on the left and key caps on the right. Assistive technology reads
+/// alternatives "a / b" and a sequence "a, then b".
 fn help_row(ui: &mut Ui, p: &Palette, keys: &[Vec<String>], action: &str) {
-    let width = ui.available_width() - HELP_KEYS_WIDTH;
+    let width = ui.available_width() - HELP_KEYS_WIDTH - space::S4;
     let action_galley = ui::Text::body(action, p.text_secondary)
         .wrap(width)
         .galley(ui);
     ui.add_space(space::S2);
     let row = ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        let caps = ui
-            .allocate_ui_with_layout(
-                vec2(HELP_KEYS_WIDTH, 0.0),
-                egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true),
-                |ui| {
-                    ui.set_width(HELP_KEYS_WIDTH);
-                    ui.spacing_mut().item_spacing = vec2(space::S2, space::S2);
-                    for (i, alternative) in keys.iter().enumerate() {
-                        if i > 0 {
-                            ui::Text::of("/", text::SM, weight::REGULAR, p.text_muted).show(ui);
-                        }
-                        for (j, key) in alternative.iter().enumerate() {
-                            if j > 0 {
-                                ui::Text::of("then", text::SM, weight::REGULAR, p.text_muted)
-                                    .show(ui);
-                            }
-                            ui::kbd(ui, key);
-                        }
-                    }
-                },
-            )
-            .response
-            .rect;
-        let (rect, _) = ui.allocate_exact_size(action_galley.size(), Sense::hover());
+        ui.spacing_mut().item_spacing = vec2(space::S4, 0.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(width, action_galley.size().y), Sense::hover());
         ui.painter()
             .galley(rect.min, action_galley, p.text_secondary);
-        caps.height().max(rect.height())
+        ui.allocate_ui_with_layout(
+            vec2(HELP_KEYS_WIDTH, 0.0),
+            egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true),
+            |ui| {
+                ui.set_width(HELP_KEYS_WIDTH);
+                ui.spacing_mut().item_spacing = vec2(space::S2, space::S2);
+                for (i, alternative) in keys.iter().rev().enumerate() {
+                    if i > 0 {
+                        ui::Text::of("/", text::SM, weight::REGULAR, p.text_muted).show(ui);
+                    }
+                    for (j, key) in alternative.iter().rev().enumerate() {
+                        if j > 0 {
+                            ui::Text::of("then", text::SM, weight::REGULAR, p.text_muted).show(ui);
+                        }
+                        ui::kbd(ui, key);
+                    }
+                }
+            },
+        );
     });
     let keys: Vec<String> = keys
         .iter()
@@ -495,9 +561,6 @@ fn help_row(ui: &mut Ui, p: &Palette, keys: &[Vec<String>], action: &str) {
     let label = format!("{}: {action}", keys.join(" / "));
     row.response
         .widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
-    ui.add_space(space::S2);
-    let width = ui.available_width();
-    ui::rule(ui, width, p.border_muted);
     ui.add_space(space::S2);
 }
 
@@ -550,6 +613,18 @@ fn hint_row(ui: &mut Ui, p: &Palette, row: &[(&str, &[KeyboardShortcut])]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcut_search_accepts_symbols_and_modifier_names() {
+        for (shown, typed) in [
+            ("Ctrl+Shift+Tab", "control shift tab"),
+            ("⌘↵", "Command + Enter"),
+            ("⌥⌘F", "Option Cmd F"),
+            ("Esc", "Escape"),
+        ] {
+            assert_eq!(searchable_key(shown), searchable_key(typed));
+        }
+    }
 
     #[test]
     fn labels_write_this_platforms_modifiers_and_bare_keys_as_typed() {

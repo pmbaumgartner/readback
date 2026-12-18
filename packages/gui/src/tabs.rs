@@ -73,10 +73,8 @@ pub(crate) fn list(ui: &mut Ui, open_documents: &OpenDocuments, p: &Palette) -> 
         paint_row(ui, p, tab, (tab_rect, ink, shared));
         let mut close = ui.new_child(egui::UiBuilder::new().max_rect(close_rect));
         let name = format!("Close {label}");
-        if close
-            .add(Button::icon_only(Icon::X, &name).small())
-            .clicked()
-        {
+        let button = close.add(Button::icon_only(Icon::X, &name).small());
+        if ui::tooltip(button, &name).clicked() {
             action = Some(TabAction::Close(i));
         }
     }

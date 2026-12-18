@@ -12,6 +12,8 @@ use std::path::Path;
 // work from a fresh window, so a single shot skips every unrelated interaction.
 const GROUPS: &[&[&str]] = &[
     &["welcome", "tour"],
+    &["keyboard-focus"],
+    &["filtered-help"],
     &["comment-saved"],
     &["review", "selection-menu", "focus"],
     &["edit", "edit-find"],
@@ -121,6 +123,9 @@ fn capture(h: &mut Harness, doc: &Path, screen: &str, path: &Path) {
     match screen {
         "welcome" | "review" => {}
         "tour" => click(h, Role::Button, "Take the tour"),
+        "keyboard-focus" => {
+            h.get_by_role_and_label(Role::Button, "Next block").focus();
+        }
         "selection-menu" => select(h, "interactive guide"),
         "comment-saved" => {
             select(h, "interactive guide");
@@ -160,11 +165,14 @@ fn capture(h: &mut Harness, doc: &Path, screen: &str, path: &Path) {
                 click(h, Role::Button, "Documents");
             }
         }
-        "shortcut-help" => {
+        "shortcut-help" | "filtered-help" => {
             click(h, Role::Button, "Keyboard shortcuts");
             click(h, Role::Switch, "Show key hints");
             press(h, Key::Escape);
             press(h, Key::Questionmark);
+            if screen == "filtered-help" {
+                type_text(h, "comment");
+            }
         }
         "lists" => scroll_to(h, "## Packing list", 260.0),
         "tables" => scroll_to(h, "## Survey sites", 260.0),

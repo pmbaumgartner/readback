@@ -48,29 +48,22 @@ pub(super) fn position_controls(ui: &mut Ui, review: &mut Review, enabled: bool,
                     .widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
                 ui.add_space(space::S1);
             }
-            for (icon, name, tip, keys, direction) in [
+            for (icon, name, key, direction) in [
                 (
                     Icon::ChevronUp,
                     "Previous block",
-                    "Previous block (k)",
-                    "k",
+                    crate::shortcuts::PREVIOUS_BLOCK,
                     Direction::Back,
                 ),
                 (
                     Icon::ChevronDown,
                     "Next block",
-                    "Next block (j)",
-                    "j",
+                    crate::shortcuts::NEXT_BLOCK,
                     Direction::Forward,
                 ),
             ] {
-                let r = ui
-                    .add(Button::icon_only(icon, name).small().enabled(enabled))
-                    .on_hover_text(tip);
-                ui.ctx().accesskit_node_builder(r.id, |node| {
-                    node.set_keyboard_shortcut(keys);
-                });
-                if r.clicked() {
+                let button = Button::icon_only(icon, name).small().enabled(enabled);
+                if ui::key_tooltip(ui.add(button), name, &crate::shortcuts::label(&key)).clicked() {
                     review.nav.request(Command::Block(direction));
                 }
             }
@@ -104,7 +97,7 @@ pub(super) fn waiting_controls(ui: &mut Ui, review: &mut Review, short: bool, co
             ),
         ] {
             let button = Button::icon_only(icon, name).small().tone(Tone::Comment);
-            if ui.add(button).on_hover_text(name).clicked() {
+            if ui::tooltip(ui.add(button), name).clicked() {
                 clicked = Some(direction);
             }
         }
@@ -155,7 +148,7 @@ fn status(
 pub(super) fn document_comment_button(ui: &mut Ui, review: &mut Review, enabled: bool) {
     const NAME: &str = "Add document comment";
     let button = Button::icon_only(Icon::MessageSquarePlus, NAME).enabled(enabled);
-    if ui.add(button).on_hover_text(NAME).clicked() {
+    if ui::tooltip(ui.add(button), NAME).clicked() {
         review.start_document_comment();
     }
 }

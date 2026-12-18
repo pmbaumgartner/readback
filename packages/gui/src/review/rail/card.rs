@@ -593,11 +593,8 @@ fn row_tools(ui: &mut Ui, row: &Row<'_>, tools: &RowTools<'_>, scope: &mut RowSc
                 .max_rect(tool_rect(slot)),
         );
         let (icon, name) = tool.look();
-        let response = scope.add(
-            child
-                .add(Button::icon_only(icon, name).small())
-                .on_hover_text(name),
-        );
+        let button = child.add(Button::icon_only(icon, name).small());
+        let response = scope.add(ui::tooltip(button, name));
         if response.clicked() {
             scope.push(tool.action(scope.item, row.id, response.id));
         }

@@ -4,16 +4,13 @@ use crate::{
     Direction,
     change::Change,
     icons::Icon,
-    shortcuts::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE},
-    theme::{
-        CONTROL, FIELD_WIDTH, FontKind, Palette, Tone, face, margin, radius, space, stroke, text,
-        weight,
-    },
+    shortcuts::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, label},
+    theme::{CONTROL, CONTROL_SM, FIELD_WIDTH, Palette, Tone, margin, space, stroke, text, weight},
     ui::{self, Button},
     words::is_whole,
 };
 use egui::{
-    Context, Id, Key, Modifiers, Response, Stroke, StrokeKind, TextEdit, Ui,
+    Context, Id, Key, Modifiers, Response, TextEdit, Ui,
     text::{CCursor, CCursorRange},
     vec2,
 };
@@ -332,32 +329,81 @@ impl Find {
         })
     }
 
-    /// Keep both fields still as the count changes, including when the query
-    /// has an error. Reserve the label, two column gaps, six buttons and status.
+    /// Reserve space for both ways a result can read, before and after stepping.
+    fn count_width(ui: &Ui, n: usize) -> f32 {
+        [
+            format!("{n} matches"),
+            format!("{n} of {n}"),
+            "No matches".to_owned(),
+        ]
+        .iter()
+        .map(|s| {
+            ui::Text::of(s, text::SM, weight::MEDIUM, egui::Color32::PLACEHOLDER)
+                .galley(ui)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max)
+    }
+
+    /// Reserve the widest count even when the query is empty or invalid so the
+    /// fields stay still. Four full-size buttons follow the navigation well.
     fn field_width(&self, ui: &Ui, p: &Palette) -> f32 {
         let label = if self.replace { "Replace" } else { "Find" };
         let label = ui::Text::body(label, p.text_secondary).galley(ui).size().x;
-        let widest = format!("{MAX_MATCHES} of {MAX_MATCHES}");
-        let status = ui::Text::of(&widest, text::SM, weight::REGULAR, p.text_secondary)
-            .galley(ui)
-            .size()
-            .x;
-        let controls = 6.0 * (CONTROL + space::S2);
-        (ui.available_width() - label - 2.0 * space::S3 - controls - status)
-            .clamp(CONTROL, FIELD_WIDTH)
+        let well = Self::count_width(ui, MAX_MATCHES)
+            + 2.0 * CONTROL_SM
+            + space::S3
+            + space::S2
+            + stroke::HAIRLINE
+            + 5.0 * space::S1;
+        let controls = well + 4.0 * (CONTROL + space::S2);
+        (ui.available_width() - label - 2.0 * space::S3 - controls).clamp(CONTROL, FIELD_WIDTH)
     }
 
     fn controls(&mut self, ui: &mut Ui, p: &Palette) -> Option<Action> {
         let mut action = None;
-        for (icon, name, direction) in [
-            (Icon::ChevronUp, "Previous match", Direction::Back),
-            (Icon::ChevronDown, "Next match", Direction::Forward),
-        ] {
-            let button = Button::icon_only(icon, name).enabled(!self.matches.is_empty());
-            if ui::tooltip(ui.add(button), name).clicked() {
-                action = Some(Action::Step(direction));
-            }
-        }
+        ui::well(ui, |ui| {
+            ui.horizontal_centered(|ui| {
+                ui.set_height(CONTROL);
+                if let Some(count) = self.count() {
+                    ui.add_space(space::S3);
+                    let size = vec2(Self::count_width(ui, self.matches.len()), CONTROL);
+                    ui.allocate_ui_with_layout(
+                        size,
+                        egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+                        |ui| {
+                            ui::Text::of(&count, text::SM, weight::MEDIUM, p.text)
+                                .role(egui::Role::Status)
+                                .show(ui);
+                        },
+                    );
+                    ui.add_space(space::S2);
+                    ui::rule(ui, space::S6, p.border_muted);
+                }
+                for (icon, name, key, direction) in [
+                    (
+                        Icon::ChevronUp,
+                        "Previous match",
+                        FIND_PREVIOUS,
+                        Direction::Back,
+                    ),
+                    (
+                        Icon::ChevronDown,
+                        "Next match",
+                        FIND_NEXT,
+                        Direction::Forward,
+                    ),
+                ] {
+                    let button = Button::icon_only(icon, name)
+                        .small()
+                        .enabled(!self.matches.is_empty());
+                    if ui::key_tooltip(ui.add(button), name, &label(&key)).clicked() {
+                        action = Some(Action::Step(direction));
+                    }
+                }
+            });
+        });
         for (option, icon, name) in [
             (&mut self.options.case, Icon::CaseSensitive, "Match case"),
             (&mut self.options.word, Icon::WholeWord, "Whole word"),
@@ -368,14 +414,9 @@ impl Find {
                 *option = !*option;
             }
         }
-        if let Some(count) = self.count() {
-            ui::Text::of(&count, text::SM, weight::REGULAR, p.text_secondary)
-                .role(egui::Role::Status)
-                .show(ui);
-        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let close = ui.add(Button::icon_only(Icon::X, "Close find"));
-            if ui::tooltip(close, "Close find (Esc)").clicked() {
+            if ui::key_tooltip(close, "Close find", "Esc").clicked() {
                 action = Some(Action::Close);
             }
         });
@@ -410,17 +451,13 @@ impl Find {
                     .num_columns(3)
                     .spacing(vec2(space::S3, space::S2))
                     .show(ui, |ui| {
-                        let find =
-                            field(ui, width, "Find", &mut self.query, self.id.0.with("query"));
-                        if self.error.is_some() {
-                            let danger = Stroke::new(stroke::HAIRLINE, p.tone(Tone::Danger).tone);
-                            ui.painter().rect_stroke(
-                                find.rect,
-                                radius::CONTROL,
-                                danger,
-                                StrokeKind::Inside,
-                            );
-                        }
+                        let find = field(
+                            ui,
+                            width,
+                            "Find",
+                            TextEdit::singleline(&mut self.query).id(self.id.0.with("query")),
+                            self.error.is_some(),
+                        );
                         if entered(ui, &find, &self.query, &mut self.focus) {
                             let direction = if ui.input(|i| i.modifiers.shift) {
                                 Direction::Back
@@ -440,8 +477,9 @@ impl Find {
                             ui,
                             width,
                             "Replace",
-                            &mut self.replacement,
-                            self.id.0.with("replacement"),
+                            TextEdit::singleline(&mut self.replacement)
+                                .id(self.id.0.with("replacement")),
+                            false,
                         );
                         if entered(ui, &replace, &self.replacement, &mut self.focus) {
                             action = Some(Action::Replace);
@@ -493,17 +531,10 @@ fn pattern_error(ui: &mut Ui, p: &Palette, error: &regex::Error) {
 }
 
 /// A labelled single-line field of the panel.
-fn field(ui: &mut Ui, width: f32, name: &str, text: &mut String, id: Id) -> Response {
+fn field(ui: &mut Ui, width: f32, name: &str, edit: TextEdit<'_>, invalid: bool) -> Response {
     let p = Palette::current(ui.ctx());
     let label = ui::Text::of(name, text::MD, weight::REGULAR, p.text_secondary).show(ui);
-    ui.add(
-        TextEdit::singleline(text)
-            .id(id)
-            .font(face(FontKind::Sans, text::MD, weight::REGULAR, false).0)
-            .desired_width(width)
-            .min_size(vec2(width, CONTROL)),
-    )
-    .labelled_by(label.id)
+    ui::text_field(ui, edit, width, invalid).labelled_by(label.id)
 }
 
 /// Take focus with the text selected when `focus` asks for this field; whether Enter

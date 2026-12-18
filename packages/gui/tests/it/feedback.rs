@@ -343,6 +343,8 @@ fn l_labels_the_current_block_and_escape_returns_to_the_document() {
     click_text(&mut h, "Second block");
     press(&mut h, Key::L);
     assert!(menu(&h).is_some());
+    assert!(button(&h, "Needs evidence").is_focused());
+    h.get_by_label_contains("Saves a comment in the file.");
     press(&mut h, Key::Escape);
     assert!(menu(&h).is_none() && !focused(&h));
     assert_eq!(h.file(), source);

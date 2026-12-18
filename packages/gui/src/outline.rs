@@ -139,8 +139,7 @@ fn list(
                             .name("Go to heading")
                             .variant(ui::Variant::Ghost)
                             .small();
-                        if ui::tooltip(ui.add(button), &format!("Go to heading ({key})")).clicked()
-                        {
+                        if ui::key_tooltip(ui.add(button), "Go to heading", &key).clicked() {
                             open_picker(ui.ctx());
                         }
                     });
@@ -308,7 +307,6 @@ impl Picker {
         sections: Option<&[ReviewSection]>,
         opened: bool,
     ) -> Option<usize> {
-        use crate::theme::{FontKind, face};
         use egui::{Modifiers, TextEdit};
         let p = Palette::current(ui.ctx());
         let id = picker_id().with("query");
@@ -320,17 +318,10 @@ impl Picker {
         // Keep the search field still as the result list shrinks.
         ui.set_height(ui.available_height().min(CONTROL * 12.0));
         let title = ui::Text::of("Go to heading", text::MD, weight::SEMIBOLD, p.text).show(ui);
-        let width = ui.available_width();
-        let field = ui
-            .add(
-                TextEdit::singleline(&mut self.query)
-                    .id(id)
-                    .font(face(FontKind::Sans, text::MD, weight::REGULAR, false).0)
-                    .desired_width(width)
-                    .min_size(vec2(width, CONTROL))
-                    .hint_text("Search headings"),
-            )
-            .labelled_by(title.id);
+        let edit = TextEdit::singleline(&mut self.query)
+            .id(id)
+            .hint_text("Search headings");
+        let field = ui::text_field(ui, edit, ui.available_width(), false).labelled_by(title.id);
         if opened {
             field.request_focus();
         }

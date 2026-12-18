@@ -111,6 +111,26 @@ fn choosing_a_view_saves_the_draft_first() {
 }
 
 #[test]
+fn a_long_feedback_message_scrolls_without_moving_the_copy_button() {
+    let source = format!("A point. {{>>{}<<}}\n", "Detailed feedback. ".repeat(150));
+    let mut h = open_sized("feedback.md", &source, WINDOW_MIN);
+    click(&mut h, Role::Button, "Send feedback");
+    let preview = h.get_by_role_and_label(Role::MultilineTextInput, "Message to agent");
+    let message = preview.value().unwrap();
+    let top = preview.rect().min;
+    let button = h.get_by_role_and_label(Role::Button, "Copy message").rect();
+    assert!(h.ctx.content_rect().contains_rect(button));
+
+    scroll_by(&mut h, top + egui::vec2(10.0, 10.0), 90.0);
+    let preview = h.get_by_role_and_label(Role::MultilineTextInput, "Message to agent");
+    assert!(preview.rect().top() < top.y);
+    let copy = h.get_by_role_and_label(Role::Button, "Copy message");
+    assert_eq!(copy.rect(), button);
+    copy.click();
+    assert_eq!(copied(&mut h), [message]);
+}
+
+#[test]
 fn a_stale_message_preview_must_be_refreshed_before_copying() {
     let mut harness = open("stale.md", "# Stale\n\nFeedback {>>First.<<}\n");
     let doc = harness.path.clone();
@@ -463,6 +483,67 @@ fn key_hints_and_shortcut_help_are_remembered_and_write_nothing() {
     let harness = harness.relaunch();
     assert!(!hints_strip(&harness));
     assert_eq!(harness.file(), source);
+}
+
+#[test]
+fn shortcut_search_filters_actions_and_keys_and_escape_clears_before_closing() {
+    let mut h = open_sized("keys.md", "Unchanged.\n", WINDOW_MIN);
+    press(&mut h, Key::Questionmark);
+    let input = h.get_by_role_and_label(Role::TextInput, "Search shortcuts");
+    assert!(input.is_focused());
+    let field = input.rect();
+    assert!(h.ctx.content_rect().contains_rect(field));
+    type_text(&mut h, "RePLy");
+    h.get_by_label_contains("Reply to the focused comment thread");
+    assert!(h.query_by_label("Edit source").is_none());
+    type_text(&mut h, "xyz");
+    h.get_by_role_and_label(Role::Status, "No matching shortcuts");
+    assert_eq!(
+        h.get_by_role_and_label(Role::TextInput, "Search shortcuts")
+            .rect(),
+        field
+    );
+    press(&mut h, Key::Escape);
+    assert!(
+        h.get_by_role_and_label(Role::TextInput, "Search shortcuts")
+            .is_focused()
+    );
+    h.get_by_label("Edit source");
+    type_text(&mut h, &label(&SWITCH_MODE));
+    h.get_by_label_contains("Switch between Review and Edit");
+    assert!(h.query_by_label("Review document").is_none());
+    press(&mut h, Key::Escape);
+    press(&mut h, Key::Escape);
+    assert!(h.query_by_role(Role::Dialog).is_none());
+    assert_eq!(h.file(), "Unchanged.\n");
+}
+
+#[test]
+fn focused_navigation_shows_one_tip_and_its_key_until_escape() {
+    let mut h = open("arrows.md", "First.\n\nSecond.\n");
+    let previous = h.get_by_role_and_label(Role::Button, "Previous block");
+    let parked = previous.rect().center();
+    h.hover_at(parked);
+    h.get_by_role_and_label(Role::Button, "Previous block")
+        .focus();
+    settle(&mut h);
+    h.get_by_role_and_label(Role::Label, "Previous block");
+    press(&mut h, Key::Tab);
+    h.get_by_role_and_label(Role::Label, "Next block");
+    h.get_by_role_and_label(Role::Label, "j");
+    assert!(
+        h.query_by_role_and_label(Role::Label, "Previous block")
+            .is_none()
+    );
+    press(&mut h, Key::Escape);
+    assert!(
+        h.query_by_role_and_label(Role::Label, "Next block")
+            .is_none()
+    );
+    assert!(
+        h.query_by_role_and_label(Role::Label, "Previous block")
+            .is_none()
+    );
 }
 
 #[test]

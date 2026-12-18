@@ -78,6 +78,38 @@ fn regex_replace_all_writes_the_file() {
 }
 
 #[test]
+fn find_groups_the_count_and_arrows_without_moving_the_fields() {
+    let mut h = open_sized(
+        "matches.md",
+        "match ".repeat(12).as_str(),
+        readback_gui::theme::WINDOW_MIN,
+    );
+    command(&mut h, Key::F);
+    let input = field(&h, "Find").rect();
+    type_text(&mut h, "match");
+    let count = h.get_by_role_and_label(Role::Status, "12 matches").rect();
+    let previous = h
+        .get_by_role_and_label(Role::Button, "Previous match")
+        .rect();
+    let next = h.get_by_role_and_label(Role::Button, "Next match").rect();
+    let case = h.get_by_role_and_label(Role::Button, "Match case").rect();
+    assert!(input.right() <= count.left() && count.right() <= previous.left());
+    assert!(previous.right() <= next.left() && next.right() <= case.left());
+    command(&mut h, Key::G);
+    h.get_by_role_and_label(Role::Status, "1 of 12");
+    assert_eq!(
+        h.get_by_role_and_label(Role::Button, "Next match").rect(),
+        next
+    );
+    assert_eq!(field(&h, "Find").rect(), input);
+    assert!(
+        h.ctx
+            .content_rect()
+            .contains_rect(h.get_by_role_and_label(Role::Button, "Close find").rect())
+    );
+}
+
+#[test]
 fn replace_keeps_the_next_regex_match_across_lines() {
     let mut s = open("doc.md", "a\nb a\nb\n");
     edit_at(&mut s, 0);

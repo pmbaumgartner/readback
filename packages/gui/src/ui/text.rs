@@ -1,7 +1,7 @@
 //! Text in the chrome's faces, and the small shapes that carry it: key caps and tags.
 use crate::theme::{
-    FontKind, KEYCAP_EDGE_OPACITY, Palette, TAG_HEIGHT, Tone, face, leading, radius, space, stroke,
-    text, weight,
+    CONTROL, FontKind, KEYCAP_EDGE_OPACITY, Palette, TAG_HEIGHT, Tone, face, leading, radius,
+    space, stroke, text, weight,
 };
 use egui::{
     Color32, Galley, Pos2, Rect, Response, Role, Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2,
@@ -117,6 +117,40 @@ impl Text {
         response.widget_info(|| WidgetInfo::labeled(role, true, &name));
         response
     }
+}
+
+/// A single-line field. Invalid input keeps its error color while focused.
+pub(crate) fn text_field(
+    ui: &mut Ui,
+    edit: egui::TextEdit<'_>,
+    width: f32,
+    invalid: bool,
+) -> Response {
+    let response = ui.add(
+        edit.font(face(FontKind::Sans, text::MD, weight::REGULAR, false).0)
+            .desired_width(width)
+            .min_size(vec2(width, CONTROL)),
+    );
+    if invalid || response.has_focus() {
+        let p = Palette::current(ui.ctx());
+        let edge = if invalid {
+            p.tone(Tone::Danger).tone
+        } else {
+            p.focus
+        };
+        let thickness = if response.has_focus() {
+            stroke::MARK
+        } else {
+            stroke::HAIRLINE
+        };
+        ui.painter().rect_stroke(
+            response.rect,
+            radius::CONTROL,
+            Stroke::new(thickness, edge),
+            StrokeKind::Inside,
+        );
+    }
+    response
 }
 
 /// A dialog's or a popover's title.

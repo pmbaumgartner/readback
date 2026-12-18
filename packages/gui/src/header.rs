@@ -565,9 +565,10 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                     let smaller = Button::icon_only(Icon::Minus, "Smaller text")
                         .enabled(prose.size > PROSE_SIZE_MIN);
                     let smaller = ui.add(smaller);
-                    if ui::tooltip(
+                    if ui::key_tooltip(
                         smaller,
-                        &format!("Smaller ({})", keys(&crate::shortcuts::TEXT_SMALLER)),
+                        "Smaller text",
+                        &keys(&crate::shortcuts::TEXT_SMALLER),
                     )
                     .clicked()
                     {
@@ -582,9 +583,10 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                     let larger = Button::icon_only(Icon::Plus, "Larger text")
                         .enabled(prose.size < PROSE_SIZE_MAX);
                     let larger = ui.add(larger);
-                    if ui::tooltip(
+                    if ui::key_tooltip(
                         larger,
-                        &format!("Larger ({})", keys(&crate::shortcuts::TEXT_BIGGER[0])),
+                        "Larger text",
+                        &keys(&crate::shortcuts::TEXT_BIGGER[0]),
                     )
                     .clicked()
                     {
@@ -596,9 +598,10 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                         .small()
                         .enabled(!default);
                     let reset = ui.add(reset);
-                    if ui::tooltip(
+                    if ui::key_tooltip(
                         reset,
-                        &format!("Default size ({})", keys(&crate::shortcuts::TEXT_DEFAULT)),
+                        "Default size",
+                        &keys(&crate::shortcuts::TEXT_DEFAULT),
                     )
                     .clicked()
                     {

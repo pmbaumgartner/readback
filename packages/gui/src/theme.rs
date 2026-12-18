@@ -124,6 +124,8 @@ pub const TAG_HEIGHT: f32 = 18.0;
 pub const PREVIEW_RULE: f32 = 3.0;
 /// Shortcut help's column of key caps.
 pub const HELP_KEYS_WIDTH: f32 = 168.0;
+/// Leave room for action descriptions alongside the shortcuts.
+pub const HELP_WIDTH: f32 = 660.0;
 /// How far beyond the view the rail still draws its cards, so one gliding in is drawn
 /// before it shows.
 pub const RAIL_OVERDRAW: f32 = 400.0;
@@ -165,6 +167,14 @@ pub const SWITCH_THUMB: f32 = 12.0;
     reason = "theme.rs is where colors are defined"
 )]
 pub const SCRIM: Color32 = Color32::from_black_alpha(102);
+
+/// Keep a scroll thumb visible while a panel has content beyond its bounds.
+pub fn panel_scroll() -> egui::style::ScrollStyle {
+    let mut scroll = egui::style::ScrollStyle::thin();
+    scroll.foreground_color = true;
+    scroll.fade.strength = 0.0;
+    scroll
+}
 
 /// Only floating menus, popovers and tooltips cast a shadow.
 #[expect(
