@@ -1,6 +1,12 @@
 //! One replaced range of a text: what Edit's undo, find and replace, and Review's undo
 //! record and step through.
-use crate::document::HistoryStep;
+
+/// Which way a history step goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HistoryStep {
+    Undo,
+    Redo,
+}
 
 /// One edit: at byte at, removed was replaced by inserted.
 #[derive(Clone, Debug, PartialEq, Eq)]

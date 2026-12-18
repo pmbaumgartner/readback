@@ -1,10 +1,7 @@
 //! Undo that merges typing into one step and leaves another program's change to the file
 //! out of its history: an outside change is not an entry, and entries before it are
 //! rebased over it.
-use crate::{
-    change::{Change, Changes},
-    document::HistoryStep,
-};
+use crate::change::{Change, Changes, HistoryStep};
 
 #[derive(Default)]
 pub(super) struct History {

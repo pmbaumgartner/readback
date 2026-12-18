@@ -26,6 +26,7 @@ flowchart TD
 | Markdown parsing | Core's `mdast` | Only this module translates pulldown-cmark events into a tree. Rendering and review logic share its byte spans. |
 | Waiting for a review | Backend's `reviews` | The registry calls the broker. Both use `id::Id` so the broker can identify a waiter independently of file watching. Dependencies between top-level backend modules must stay acyclic. |
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
+| Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
 | Reusable controls | GUI's `ui` | Controls can use Rust's standard libraries, egui, icons, theme and other controls. The view decides what an action does. |
 | Mermaid execution | GUI's diagram engine | Pele packages the bytecode. The engine owns QuickJS and its time and memory limits. Layout calls `diagrams::render`. |
 
@@ -54,21 +55,16 @@ These are opportunities when working in the relevant code. Each can land
 independently. Remove the corresponding entry once its rule and behavior
 tests pass.
 
-1. **Separate undo from document I/O.** `document` uses `change::Changes`, but
-   `change` imports `document::HistoryStep` for the undo and redo directions.
-   Move `HistoryStep` into `change` and re-export it from `document` to keep
-   the public path. Forbid `change → document` and run the undo tests with
-   external edits.
-2. **Keep shortcut help independent of the window.** `app` uses `shortcuts`,
+1. **Keep shortcut help independent of the window.** `app` uses `shortcuts`,
    which reaches back for `app::TOUR`. Pass the label into help or move it
    beside the action. Forbid `shortcuts → app` once both the empty window
    and shortcut help still open the tour.
-3. **Separate diagnostics from review assembly.** The cycle
+2. **Separate diagnostics from review assembly.** The cycle
    `error → review → grammar → error` includes `EditError::Diagnostic`.
    Move `Diagnostic`, `DiagnosticCode` and `Severity` into a shared module,
    preserve Core's public exports and forbid `error → review`. Check that
    malformed markup still reports the same codes and source locations.
-4. **Give the platform module the file picker.** Move `app::system_picker`
+3. **Give the platform module the file picker.** Move `app::system_picker`
    behind `platform` while keeping the injectable `Picker`. Restrict `rfd`
    in the GUI to `platform`. Verify that macOS opens the panel on the main
    thread and Linux keeps drawing while the chooser is open.

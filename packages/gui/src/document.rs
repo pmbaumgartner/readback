@@ -1,6 +1,7 @@
 //! One open file: its draft, the snapshot on disk it was based on, and the rules for
 //! saving it. Autosave waits for a pause in typing, writes only if the file is still
 //! the version the draft came from, and stops when the disk changes underneath it.
+pub use crate::change::HistoryStep;
 use crate::change::{Change, Changes};
 use anyhow::{Context, Result, anyhow, bail};
 use readback_backend::{
@@ -67,13 +68,6 @@ pub enum Write {
 pub enum Origin {
     Review,
     History,
-}
-
-/// Which way a history step goes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HistoryStep {
-    Undo,
-    Redo,
 }
 
 pub struct Document {

@@ -10,8 +10,7 @@ mod spell;
 
 use crate::{
     Direction,
-    change::Change,
-    document::HistoryStep,
+    change::{Change, HistoryStep},
     find::{self, Find},
     prose::Prose,
     rects,

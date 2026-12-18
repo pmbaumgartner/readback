@@ -25,6 +25,13 @@ fn production_dependencies() {
             .modules(any_of(["readback_backend::**"]))
             .must_be_acyclic_between(any_of(["readback_backend::*"]))
             .because("keep shared types below the services that use them"),
+        rule("editing and undo work independently of Document")
+            .modules(any_of([
+                "readback_gui::change::**",
+                "readback_gui::edit::**",
+            ]))
+            .must_not_use(any_of(["readback_gui::document"]))
+            .because("use change::HistoryStep to step through edits on text alone"),
         rule("GUI saves go through Document")
             .modules(any_of(["readback_gui::**"]))
             .must_not_use(any_of([
