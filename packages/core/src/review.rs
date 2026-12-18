@@ -1,6 +1,7 @@
 use crate::mdast::Node;
 use crate::{
-    Diagnostic, DiagnosticCode, Lines, Severity, SourceRange,
+    CleanRange, CleanText, Diagnostic, DiagnosticCode, Lines, Mark, MarkKind, Severity,
+    SourceRange,
     grammar::{
         Markup, MarkupPart, MarkupSpan, ParsedComment, ReviewMarkupItem, is_agent_handle, scan,
     },
@@ -203,54 +204,7 @@ fn block_anchor(lines: &Lines<'_>, block: &ReviewBlock) -> BlockAnchor {
         excerpt: excerpt.chars().take(80).collect(),
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MarkKind {
-    Highlight,
-    Addition,
-    Deletion,
-    SubstitutionOriginal,
-    SubstitutionReplacement,
-}
-/// A half-open byte range in markup-stripped clean text, not source Markdown.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CleanRange {
-    pub from: usize,
-    pub to: usize,
-}
-/// A highlight or suggestion payload kept in the clean text.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Mark {
-    pub kind: MarkKind,
-    pub range: CleanRange,
-    /// The review item it belongs to, in `ReviewDocument::items`; None for a bare
-    /// highlight.
-    pub item: Option<usize>,
-}
-/// The source with review markup removed: highlight and suggestion payloads stay
-/// as marks, while delimiters, attribution and threads disappear.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CleanText {
-    pub text: String,
-    /// The source offset of each clean byte, then the source end.
-    pub to_source: Vec<usize>,
-    pub marks: Vec<Mark>,
-}
-impl CleanText {
-    /// The source range of the clean bytes `from..to`: from its first byte to just past
-    /// its last.
-    pub fn source_range(&self, range: CleanRange) -> SourceRange {
-        let CleanRange { from, to } = range;
-        let start = self.to_source[from];
-        SourceRange {
-            from: start,
-            to: if to > from {
-                self.to_source[to - 1] + 1
-            } else {
-                start
-            },
-        }
-    }
-}
+
 struct Stripper<'a> {
     source: &'a str,
     out: CleanText,

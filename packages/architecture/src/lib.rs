@@ -13,10 +13,16 @@ fn production_dependencies() {
             .modules(any_of(["readback_core::**"]))
             .must_not_use(any_of(["std::fs", "std::env", "std::net", "std::process"]))
             .because("the CLI and app should get the same review for the same input"),
-        rule("edit errors are independent of review assembly")
-            .modules(any_of(["readback_core::error::**"]))
+        rule("parsing, section indexing and edit errors are independent of review assembly")
+            .modules(any_of([
+                "readback_core::grammar::**",
+                "readback_core::sections::**",
+                "readback_core::error::**",
+            ]))
             .must_not_use(any_of(["readback_core::review"]))
-            .because("report a rejected edit with the shared Diagnostic type"),
+            .because(
+                "use the shared mark, clean text and diagnostic types before building a review",
+            ),
         rule("diagnostics are independent of parsing and review assembly")
             .modules(any_of(["readback_core::diagnostics::**"]))
             .must_not_use(any_of(["readback_core::grammar", "readback_core::review"]))

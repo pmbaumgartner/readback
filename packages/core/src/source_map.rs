@@ -1,6 +1,6 @@
 //! Where each drawn character of a literal node came from.
 use crate::mdast::{Node, value};
-use crate::{CleanRange, SourceRange, review::CleanText};
+use crate::{CleanRange, CleanText, SourceRange};
 
 /// Where one drawn character came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

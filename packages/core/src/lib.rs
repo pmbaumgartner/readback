@@ -1,6 +1,7 @@
 //! Readback's review format. Public source offsets are UTF-8 byte offsets; lines and
 //! columns are one-based, and columns count characters.
 mod anchors;
+mod clean;
 mod diagnostics;
 mod edits;
 mod error;
@@ -17,6 +18,7 @@ mod sections;
 pub mod source_map;
 mod structure;
 
+pub use clean::{CleanRange, CleanText, Mark, MarkKind};
 pub use diagnostics::{Diagnostic, DiagnosticCode, Severity};
 pub use edits::{
     CommentOn, CommentTarget, ReviewSourceEdit, SuggestionDecision, accept_with_edits, add_comment,
@@ -29,8 +31,8 @@ pub use projection::{Projected, Projection, project_markdown};
 pub use protocol::AGENT_REVIEW_PROTOCOL;
 pub use question::{is_question, mark_question};
 pub use review::{
-    ApprovalBlocker, BlockAnchor, CleanRange, CleanText, Mark, MarkKind, ReviewDocument, ReviewId,
-    ReviewItem, ReviewSummary, WaitsOn, review_document,
+    ApprovalBlocker, BlockAnchor, ReviewDocument, ReviewId, ReviewItem, ReviewSummary, WaitsOn,
+    review_document,
 };
 pub use sections::{BlockKind, ReviewBlock, ReviewSection, SectionKey};
 

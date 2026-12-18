@@ -1,8 +1,7 @@
 //! The sections and blocks Review navigates.
 use crate::{
-    SourceRange,
+    CleanText, SourceRange,
     mdast::{Kind, Node, takes_block_thread, text},
-    review::CleanText,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
