@@ -1,6 +1,7 @@
 //! Lossless review operations on the source.
 use crate::anchors::{self, AnchorPlan};
 use crate::grammar::*;
+use crate::marker::Marker;
 use crate::{
     EditError, Lines, Projection, Severity, SourceRange,
     review::{ReviewDocument, ReviewId, review_ids},

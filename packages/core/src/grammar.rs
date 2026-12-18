@@ -1,3 +1,4 @@
+use crate::marker::Marker;
 use crate::mdast::Node;
 use crate::{
     Diagnostic, DiagnosticCode, EditError, Lines, MarkKind, Severity, SourceRange,
@@ -142,7 +143,7 @@ impl ReviewMarkupItem {
                     visit(
                         MarkKind::SubstitutionReplacement,
                         SourceRange {
-                            from: separator + Marker::SEPARATOR_WIDTH,
+                            from: separator + Marker::SEPARATOR.len(),
                             to,
                         },
                     );
@@ -214,53 +215,7 @@ impl MarkupSpan {
                 || (range.from == self.offset && range.to == self.marker_end_offset))
     }
 }
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Marker {
-    Comment,
-    Highlight,
-    Addition,
-    Deletion,
-    Substitution,
-}
-impl Marker {
-    pub(crate) const OPEN_WIDTH: usize = 3;
-    pub(crate) const CLOSE_WIDTH: usize = 3;
-    pub(crate) const SEPARATOR_WIDTH: usize = 2;
-    const ALL: [Self; 5] = [
-        Self::Comment,
-        Self::Highlight,
-        Self::Addition,
-        Self::Deletion,
-        Self::Substitution,
-    ];
-    fn unclosed(self) -> DiagnosticCode {
-        match self {
-            Self::Comment => DiagnosticCode::UnclosedComment,
-            Self::Highlight => DiagnosticCode::UnclosedHighlight,
-            Self::Addition => DiagnosticCode::UnclosedAddition,
-            Self::Deletion => DiagnosticCode::UnclosedDeletion,
-            Self::Substitution => DiagnosticCode::UnclosedSubstitution,
-        }
-    }
-    fn open(self) -> &'static str {
-        match self {
-            Self::Comment => "{>>",
-            Self::Highlight => "{==",
-            Self::Addition => "{++",
-            Self::Deletion => "{--",
-            Self::Substitution => "{~~",
-        }
-    }
-    fn close(self) -> &'static str {
-        match self {
-            Self::Comment => "<<}",
-            Self::Highlight => "==}",
-            Self::Addition => "++}",
-            Self::Deletion => "--}",
-            Self::Substitution => "~~}",
-        }
-    }
-}
+
 /// The length of the handle that starts `text`, if one does. A *handle* is the `@name`
 /// or `@name:subname` token that opens an attributed comment; the *author* is who it
 /// names. Each segment is non-empty ASCII `[A-Za-z0-9._-]+`.
@@ -374,7 +329,7 @@ fn region(
         let open_end = p + Marker::OPEN_WIDTH;
         let finish = delimiter(&s[..end], close, open_end, l);
         let sep = if marker == Marker::Substitution {
-            delimiter(&s[..end], "~>", open_end, l)
+            delimiter(&s[..end], Marker::SEPARATOR, open_end, l)
         } else {
             None
         };
@@ -407,7 +362,7 @@ fn region(
                     let sep = sep.filter(|&sep| sep <= q)?;
                     suggestion(SuggestionKind::Substitution {
                         original_text: s[open_end..sep].into(),
-                        replacement_text: s[sep + Marker::SEPARATOR_WIDTH..q].into(),
+                        replacement_text: s[sep + Marker::SEPARATOR.len()..q].into(),
                     })
                 }
             };
@@ -415,11 +370,12 @@ fn region(
         });
         let Some((q, markup)) = closed else {
             let message = match marker {
-                Marker::Comment => "Comment marker is missing closing `<<}`.".into(),
-                Marker::Highlight => "Highlight marker is missing closing `==}`.".into(),
-                Marker::Substitution => {
-                    format!("Suggestion marker is missing `~>` or closing `{close}`.")
-                }
+                Marker::Comment => format!("Comment marker is missing closing `{close}`."),
+                Marker::Highlight => format!("Highlight marker is missing closing `{close}`."),
+                Marker::Substitution => format!(
+                    "Suggestion marker is missing `{}` or closing `{close}`.",
+                    Marker::SEPARATOR
+                ),
                 _ => format!("Suggestion marker is missing closing `{close}`."),
             };
             diags.push(diagnostic(lines, marker.unclosed(), message, p));
@@ -555,7 +511,7 @@ pub(crate) fn scan(lines: &Lines<'_>) -> Scanned {
 }
 
 pub(crate) fn check_comment_body_text(s: &str) -> Result<(), EditError> {
-    if s.contains("<<}") {
+    if s.contains(Marker::Comment.close()) {
         Err(EditError::CommentDelimiter)
     } else {
         Ok(())

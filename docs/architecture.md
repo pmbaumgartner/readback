@@ -20,13 +20,19 @@ flowchart TD
 
 ## Boundaries we enforce
 
+Within Core and within the backend, dependencies between top-level modules
+must stay acyclic. Submodules count toward their parent. For example, the
+grammar uses `structure` to skip literal Markdown. If `structure` needs a
+delimiter, it gets it from `marker` so it can run independently of the grammar.
+
 | Change | Owner | What the rule protects |
 | --- | --- | --- |
 | Review syntax, edits and projections | Core | Callers supply the input. Keep direct uses of `std::fs`, `std::env`, `std::net` and `std::process` out of Core so the GUI and CLI agree. |
 | Markdown parsing | Core's `mdast` | Only this module translates pulldown-cmark events into a tree. Rendering and review logic share its byte spans. |
+| Review delimiters | Core's `marker` | The block scanner and grammar recognize the same comment boundaries. Edits use the same byte widths to remove markup. |
 | Clean text and source offsets | Core's `clean` | Grammar classifies marks and sections map clean text back to source bytes. Both can run before the review document exists. |
 | Reporting markup problems | Core's `diagnostics` | Parsing, review assembly and edit errors share diagnostic codes, severity and source locations. Neither diagnostics nor edit errors need a review document. |
-| Waiting for a review | Backend's `reviews` | The registry calls the broker. Both use `id::Id` so the broker can identify a waiter independently of file watching. Dependencies between top-level backend modules must stay acyclic. |
+| Waiting for a review | Backend's `reviews` | The registry calls the broker. Both use `id::Id` so the broker can identify a waiter independently of file watching. |
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
 | Opening files | GUI's `platform::picker` | Only `platform` uses `rfd`. The app supplies a channel to its injectable `Picker` and opens the returned paths. AppKit runs on the calling thread and Linux waits for the portal on a worker. |
@@ -55,13 +61,22 @@ for conflicts, undo and external edits.
 
 ## Incremental improvements
 
-These are opportunities when working in the relevant code. Each can land
-independently. Remove the corresponding entry once its rule and behavior
-tests pass.
+The GUI still has cycles. Some come from splitting the implementation of
+`App` across files. For example, `app` holds a `close::Guard` and `close`
+implements methods on `App`. Keep these methods together with the window
+when evaluating a cycle rule. Start with the following independent changes.
 
-1. **Share comment delimiters.** Structure needs the comment delimiters and
-   their lengths from the grammar. Give both modules a common definition and
-   test comments containing code and HTML.
+1. **Separate key bindings from shortcut help.** The editor and macOS menu
+   import key definitions from `shortcuts`, which also reads the active tab.
+   Move the definitions, matching and label formatting into a module that
+   depends only on egui and the standard library. Re-export the public names
+   from `shortcuts`. Check menu equivalents, editor undo and help search
+   before restricting the new module's dependencies.
+2. **Keep tab state independent of the header.** A `Tab` stores `WordCounts`
+   and `SendFeedback` from `header`, whose controls in turn take a `Tab`.
+   Move the cached counts and feedback state beside the tab, leaving the
+   controls in `header`. Check counts across views and feedback delivery
+   when switching tabs. Then forbid `open_documents → header`.
 
 ### Adding the next rule
 
@@ -70,9 +85,8 @@ Explain the alternative in `.because(...)` and try one forbidden import to
 confirm the test fails. For a necessary exception, use `.ignoring_use(...)`
 on the narrowest module and target. Record why it exists here.
 
-Core and the GUI still have other module cycles. Use
-`must_be_acyclic_between` on one group at a time after removing its reverse
-dependencies. A workspace-wide ban today would tie unrelated refactors
-together. If protecting the build graph becomes important, check manifest
-dependencies separately with `reading_dependencies()` and filter to direct
-dependencies. This keeps transitive packages out of the source rules.
+Use `must_be_acyclic_between` on one GUI group at a time after removing its
+reverse dependencies. If protecting the build graph becomes important,
+check manifest dependencies separately with `reading_dependencies()` and
+filter to direct dependencies. This keeps transitive packages out of the
+source rules.

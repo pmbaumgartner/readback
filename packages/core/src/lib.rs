@@ -8,6 +8,7 @@ mod error;
 mod feedback;
 mod grammar;
 pub mod line;
+mod marker;
 pub mod mdast;
 mod projection;
 mod protocol;

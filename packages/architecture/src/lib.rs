@@ -27,6 +27,12 @@ fn production_dependencies() {
             .modules(any_of(["readback_core::diagnostics::**"]))
             .must_not_use(any_of(["readback_core::grammar", "readback_core::review"]))
             .because("diagnostics describe a problem before a review document exists"),
+        rule("core modules form no cycles")
+            .modules(any_of(["readback_core::**"]))
+            .must_be_acyclic_between(any_of(["readback_core::*"]))
+            .because(
+                "share delimiters and clean text without importing the code that consumes them",
+            ),
         rule("only mdast uses pulldown-cmark")
             .modules(all_except(["readback_core::mdast::**"]))
             .must_not_use(any_of(["pulldown_cmark"]))

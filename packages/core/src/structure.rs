@@ -1,7 +1,7 @@
 //! Markdown syntax that is opaque to the review grammar. All offsets are UTF-8 bytes.
 use crate::SourceRange;
-use crate::grammar::Marker;
 use crate::line::{backtick_run, code_end, line_break};
+use crate::marker::Marker;
 use crate::mdast::{self, Kind, Node};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -76,7 +76,9 @@ fn find_comment_close(text: &str, from: usize) -> Option<usize> {
                 let run = backtick_run(b, i);
                 i = code_end(b, i + run, run).unwrap_or(i + run);
             }
-            b'<' if b[i..].starts_with(b"<<}") => return Some(i + Marker::CLOSE_WIDTH),
+            b'<' if b[i..].starts_with(Marker::Comment.close().as_bytes()) => {
+                return Some(i + Marker::CLOSE_WIDTH);
+            }
             b'<' => i = html_end(b, i).unwrap_or(i + 1),
             _ => i += 1,
         }
@@ -165,13 +167,13 @@ fn html_end(b: &[u8], at: usize) -> Option<usize> {
 // This is deliberately a block-boundary extension, not a global marker scan.
 // In particular it must not interrupt a paragraph or a multiline code span.
 fn comment_end(text: &str) -> Option<usize> {
-    if !text.starts_with("{>>") {
+    if !text.starts_with(Marker::Comment.open()) {
         return None;
     }
     let mut end = 0;
     loop {
         end = find_comment_close(text, end + Marker::OPEN_WIDTH)?;
-        if !text[end..].starts_with("{>>") {
+        if !text[end..].starts_with(Marker::Comment.open()) {
             break;
         }
     }
@@ -345,6 +347,16 @@ impl Inline<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn consecutive_comments_must_end_at_a_block_boundary() {
+        let thread = "{>>one<<}{>>two<<}";
+        for after in ["", "\nAfter", "\r\nAfter", "\rAfter"] {
+            assert_eq!(comment_end(&format!("{thread}{after}")), Some(thread.len()));
+        }
+        assert_eq!(comment_end(&format!("{thread} more")), None);
+        assert_eq!(comment_end("{>>one<<}{>>unfinished"), None);
+    }
 
     #[test]
     fn block_comments_skip_literal_closing_markers() {
