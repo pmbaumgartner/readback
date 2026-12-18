@@ -1,6 +1,6 @@
 //! Keys: caret motion, deletion, the Markdown keys, and the clipboard.
 use super::{Selection, SourceEditor, keys};
-use crate::shortcuts::{INDENT, OUTDENT, SELECT_ALL, exactly};
+use crate::bindings::{INDENT, OUTDENT, SELECT_ALL, exactly};
 use crate::{change::Change, find, theme::Palette};
 use egui::{Context, Event, ImeEvent, Key, Modifiers, vec2};
 

@@ -1,5 +1,5 @@
 //! The open documents: the sidebar's list, and the keys that move between and close tabs.
-use crate::shortcuts::{CLOSE_TAB, GO_TO_TAB, NEXT_TAB, PREVIOUS_TAB, consume_exact};
+use crate::bindings::{CLOSE_TAB, GO_TO_TAB, NEXT_TAB, PREVIOUS_TAB, consume_exact};
 use crate::{
     document::SaveState,
     icons::Icon,

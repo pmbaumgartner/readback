@@ -36,6 +36,7 @@ delimiter, it gets it from `marker` so it can run independently of the grammar.
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
 | Opening files | GUI's `platform::picker` | Only `platform` uses `rfd`. The app supplies a channel to its injectable `Picker` and opens the returned paths. AppKit runs on the calling thread and Linux waits for the portal on a worker. |
+| Key bindings | GUI's `bindings` | Key definitions, matching and label formatting need only egui and Rust's standard libraries. The editor and native menu use them directly. `shortcuts` re-exports the public names. |
 | Shortcut help | GUI's `shortcuts` | The window passes the active `Mode` and handles tour requests. Help and hints are independent of `app` and `open_documents`. Previews keep Review help but hide the hint strip. |
 | Links to other documents | GUI's `review` | Review uses `ui::file_name` for tooltips and asks the window to open the target. It never needs to look up open tabs. |
 | Word counts and feedback | GUI's `open_documents` | Each tab owns its counts and saved feedback preview. The header draws the controls. A tab can validate and deliver feedback without importing the header. |
@@ -64,15 +65,8 @@ for conflicts, undo and external edits.
 
 ## Incremental improvements
 
-1. **Group the window implementation.** `app`, `close`, `header` and
-   `sidebar` all implement methods on `App`. Treat them as one window
-   when checking for cycles between GUI modules.
-2. **Separate key bindings from shortcut help.** The editor and macOS menu
-   import key definitions from `shortcuts`, which also draws the help dialog.
-   Move the definitions, matching and label formatting into a module that
-   depends only on egui and the standard library. Re-export the public names
-   from `shortcuts`. Check menu equivalents, editor undo and help search
-   before restricting the new module's dependencies.
+`app`, `close`, `header` and `sidebar` all implement methods on `App`.
+Treat them as one window when checking for cycles between GUI modules.
 
 ### Adding the next rule
 

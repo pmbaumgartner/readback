@@ -110,7 +110,7 @@ pub(super) fn button(ui: &mut Ui, tab: &mut Tab, icon_only: bool) -> Option<Stri
                 }
             });
         ui.add_space(space::S4);
-        let keys = crate::shortcuts::label(&crate::shortcuts::COPY_CLEAN);
+        let keys = crate::bindings::label(&crate::bindings::COPY_CLEAN);
         if ui::menu_item(ui, "Copy clean Markdown", Some(&keys)).clicked() {
             super::copy_clean(ui.ctx(), tab);
             overlay.close = true;

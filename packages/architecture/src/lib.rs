@@ -76,6 +76,23 @@ fn production_dependencies() {
             .modules(any_of(["readback_gui::**"]).except(["readback_gui::platform::**"]))
             .must_not_use(any_of(["rfd"]))
             .because("use the injectable Picker so platform code controls the dialog thread"),
+        rule("key bindings are independent of app features")
+            .modules(any_of(["readback_gui::bindings::**"]))
+            .must_only_use(any_of([
+                "std",
+                "core",
+                "alloc",
+                "egui",
+                "readback_gui::bindings",
+            ]))
+            .because("share key definitions, matching and labels with every input handler"),
+        rule("editor and native menu are independent of shortcut help")
+            .modules(any_of([
+                "readback_gui::edit::**",
+                "readback_gui::platform::menu::**",
+            ]))
+            .must_not_use(any_of(["readback_gui::shortcuts"]))
+            .because("use bindings directly for editor commands and menu equivalents"),
         rule("shortcut help stays independent of the window and tabs")
             .modules(any_of(["readback_gui::shortcuts::**"]))
             .must_not_use(any_of([

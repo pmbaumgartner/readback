@@ -1,11 +1,11 @@
 //! Shared composer field UI (text box, shortcut hint, Save/Cancel and the Question toggle)
 //! used by new-comment, reply, and edit composers in the rail.
 use crate::{
+    bindings::{SAVE_COMMENT, label},
     review::{
         action::Action,
         draft::{Draft, Target},
     },
-    shortcuts::{SAVE_COMMENT, label},
     theme::{FontKind, Palette, face, margin, space, text, weight},
     ui::{self, Button, Variant},
 };

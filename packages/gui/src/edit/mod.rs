@@ -291,7 +291,7 @@ impl SourceEditor {
 
     /// Our history and find replace egui's, so their keys are taken before anything sees them.
     fn commands(&mut self, ctx: &Context, focused: bool) {
-        use crate::shortcuts::{REDO, UNDO};
+        use crate::bindings::{REDO, UNDO};
         let can_undo = focused || !ctx.text_edit_focused();
         let (redo, undo) = ctx.input_mut(|i| {
             (

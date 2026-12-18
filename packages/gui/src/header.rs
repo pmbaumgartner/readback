@@ -168,7 +168,7 @@ impl App {
             Overwrite,
         }
         if let Some(reason) = tab.doc.failure() {
-            let retry = crate::shortcuts::label(&crate::shortcuts::SAVE);
+            let retry = crate::bindings::label(&crate::bindings::SAVE);
             ui::alert(
                 ui,
                 &format!("Your edits are still open. Press {retry} to retry. {reason}"),
@@ -561,14 +561,14 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                 ui::Text::of("Size", text::MD, weight::REGULAR, p.text_secondary).show(ui);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = space::S2;
-                    let keys = |s| crate::shortcuts::label(s);
+                    let keys = |s| crate::bindings::label(s);
                     let smaller = Button::icon_only(Icon::Minus, "Smaller text")
                         .enabled(prose.size > PROSE_SIZE_MIN);
                     let smaller = ui.add(smaller);
                     if ui::key_tooltip(
                         smaller,
                         "Smaller text",
-                        &keys(&crate::shortcuts::TEXT_SMALLER),
+                        &keys(&crate::bindings::TEXT_SMALLER),
                     )
                     .clicked()
                     {
@@ -586,7 +586,7 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                     if ui::key_tooltip(
                         larger,
                         "Larger text",
-                        &keys(&crate::shortcuts::TEXT_BIGGER[0]),
+                        &keys(&crate::bindings::TEXT_BIGGER[0]),
                     )
                     .clicked()
                     {
@@ -598,12 +598,8 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                         .small()
                         .enabled(!default);
                     let reset = ui.add(reset);
-                    if ui::key_tooltip(
-                        reset,
-                        "Default size",
-                        &keys(&crate::shortcuts::TEXT_DEFAULT),
-                    )
-                    .clicked()
+                    if ui::key_tooltip(reset, "Default size", &keys(&crate::bindings::TEXT_DEFAULT))
+                        .clicked()
                     {
                         crate::prose::step_size(ui.ctx(), 0);
                     }
@@ -621,7 +617,7 @@ fn appearance_menu(ui: &mut Ui, distraction_free: &mut bool) {
                 ui.end_row();
             });
         ui.add_space(space::S4);
-        let key = crate::shortcuts::label(&crate::shortcuts::DISTRACTION_FREE);
+        let key = crate::bindings::label(&crate::bindings::DISTRACTION_FREE);
         if ui::menu_item(ui, "Distraction-free view", Some(&key)).clicked() {
             *distraction_free = true;
             overlay.close = true;

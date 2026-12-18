@@ -49,18 +49,18 @@ pub(super) fn position_controls(ui: &mut Ui, review: &mut Review, enabled: bool,
                 (
                     Icon::ChevronUp,
                     "Previous block",
-                    crate::shortcuts::PREVIOUS_BLOCK,
+                    crate::bindings::PREVIOUS_BLOCK,
                     Direction::Back,
                 ),
                 (
                     Icon::ChevronDown,
                     "Next block",
-                    crate::shortcuts::NEXT_BLOCK,
+                    crate::bindings::NEXT_BLOCK,
                     Direction::Forward,
                 ),
             ] {
                 let button = Button::icon_only(icon, name).small().enabled(enabled);
-                if ui::key_tooltip(ui.add(button), name, &crate::shortcuts::label(&key)).clicked() {
+                if ui::key_tooltip(ui.add(button), name, &crate::bindings::label(&key)).clicked() {
                     review.nav.request(Command::Block(direction));
                 }
             }

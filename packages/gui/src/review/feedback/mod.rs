@@ -7,8 +7,8 @@ use super::{
     DocumentSession, Effect, Review, action::Action, coordinates::Coordinates, draft::Target,
     selection,
 };
+use crate::bindings::{COMMENT, CONTEXT_MENU, LABEL};
 use crate::icons::Icon;
-use crate::shortcuts::{COMMENT, CONTEXT_MENU, LABEL};
 use egui::{Id, Pos2, Rect, Ui};
 use readback_core::{CommentOn, CommentTarget, Markup, ReviewSourceEdit, SourceRange};
 use selection::Selection;

@@ -13,7 +13,7 @@ use super::{
     layout::Layout,
     selection::{self, Point, Selection},
 };
-use crate::shortcuts::{
+use crate::bindings::{
     self, NEXT_BLOCK, NEXT_ITEM, NEXT_SENTENCE, PREVIOUS_BLOCK, PREVIOUS_ITEM, PREVIOUS_SENTENCE,
     READING_FOCUS,
 };
@@ -86,7 +86,7 @@ impl NavState {
                     READING_FOCUS,
                 ]
                 .map(|s| bare && i.consume_shortcut(&s)),
-                [NEXT_SENTENCE, PREVIOUS_SENTENCE].map(|s| shortcuts::consume_exact(i, s)),
+                [NEXT_SENTENCE, PREVIOUS_SENTENCE].map(|s| bindings::consume_exact(i, s)),
             )
         });
         for (pressed, command) in [

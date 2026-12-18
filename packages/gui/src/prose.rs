@@ -1,6 +1,6 @@
 //! Document typography: face, size and preferred line length. Review and Edit both
 //! use these preferences. Edit uses the face's monospace, and chrome keeps its own.
-use crate::shortcuts::{TEXT_BIGGER, TEXT_DEFAULT, TEXT_SMALLER};
+use crate::bindings::{TEXT_BIGGER, TEXT_DEFAULT, TEXT_SMALLER};
 use crate::theme::{
     FontKind, LEADING, MEASURE, MEASURE_NARROW, MEASURE_WIDE, PROSE_SIZE, PROSE_SIZE_MAX,
     PROSE_SIZE_MIN, PROSE_SIZE_STEP,

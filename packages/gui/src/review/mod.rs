@@ -16,10 +16,10 @@ mod show_source;
 mod url;
 
 use crate::{
+    bindings,
     change::Change,
     icons::Icon,
     prose::{Column, Prose},
-    shortcuts,
     theme::{
         Palette, RAIL_GAP, RAIL_WIDTH, Tone, WORKSPACE_PADDING,
         reading::{AUTOSCROLL_EDGE, AUTOSCROLL_STEP, END_ROOM},
@@ -496,7 +496,7 @@ impl Review {
         let (copy, copy_markdown) = ui.input_mut(|i| {
             (
                 i.events.iter().any(|e| matches!(e, Event::Copy)),
-                shortcuts::consume_exact(i, shortcuts::COPY_MARKDOWN),
+                bindings::consume_exact(i, bindings::COPY_MARKDOWN),
             )
         });
         let (Some(sel), Some(layout)) = (

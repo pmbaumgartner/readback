@@ -98,7 +98,7 @@ fn list(
                 ui::Text::of("Outline", text::SM, weight::SEMIBOLD, p.text_secondary).show(ui);
                 if sections.iter().any(|s| s.level > 0) {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let key = crate::shortcuts::label(&crate::shortcuts::GO_TO_HEADING);
+                        let key = crate::bindings::label(&crate::bindings::GO_TO_HEADING);
                         let button = ui::Button::new("Go to…")
                             .name("Go to heading")
                             .variant(ui::Variant::Ghost)

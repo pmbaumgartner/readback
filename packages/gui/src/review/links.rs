@@ -10,8 +10,8 @@ use super::{
     url::{decode, is_scheme},
 };
 use crate::{
+    bindings::{self, BACK},
     icons::Icon,
-    shortcuts::{self, BACK},
     theme::Palette,
     ui::{self, Button},
 };
@@ -42,7 +42,7 @@ impl Target {
         match self {
             Self::Web(url) => url.clone(),
             Self::Block(_, what) => {
-                format!("Go to {what}; {} comes back", shortcuts::label(&BACK))
+                format!("Go to {what}; {} comes back", bindings::label(&BACK))
             }
             Self::Document(path, heading) => {
                 let name = ui::file_name(path);
@@ -228,7 +228,7 @@ impl Review {
             return;
         };
         let clip = ui.clip_rect();
-        let tip = format!("Back to the reference ({})", shortcuts::label(&BACK));
+        let tip = format!("Back to the reference ({})", bindings::label(&BACK));
         let mut chosen = None;
         for note in &layout.notes {
             let rect = self.origin.screen_rect(note.back);

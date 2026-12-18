@@ -1,4 +1,5 @@
 pub mod app;
+mod bindings;
 pub(crate) mod change;
 pub mod close;
 pub mod document;

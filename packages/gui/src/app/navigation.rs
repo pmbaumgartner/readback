@@ -3,9 +3,9 @@
 use super::App;
 use crate::{
     Direction,
+    bindings::{self, BACK, FORWARD, GO_TO_HEADING, REOPEN_TAB, consume_exact},
     open_documents::{Mode, OpenDocuments, SurfaceKind, Tab},
     review::navigation::Bookmark,
-    shortcuts::{self, BACK, FORWARD, GO_TO_HEADING, REOPEN_TAB, consume_exact},
     theme::{CONTROL, Palette, space, text, weight},
     ui::{self, Button, Variant},
 };
@@ -175,7 +175,7 @@ fn recent_id() -> Id {
 
 pub(crate) fn recent_button(ui: &mut Ui) -> bool {
     let button = ui.add(Button::new("Recent").variant(Variant::Ghost).small());
-    let key = shortcuts::label(&REOPEN_TAB);
+    let key = bindings::label(&REOPEN_TAB);
     if ui::tooltip(
         button,
         &format!("Recent documents ({key} reopens the last tab)"),

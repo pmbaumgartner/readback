@@ -2,9 +2,9 @@
 //! source; Review finds in the drawn text, without replace.
 use crate::{
     Direction,
+    bindings::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, label},
     change::Change,
     icons::Icon,
-    shortcuts::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE, label},
     theme::{CONTROL, CONTROL_SM, FIELD_WIDTH, Palette, Tone, margin, space, stroke, text, weight},
     ui::{self, Button},
     words::is_whole,

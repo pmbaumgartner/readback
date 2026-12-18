@@ -471,7 +471,7 @@ impl Rail<'_> {
             self.session.active_item()
         };
         let Some(item) = item else { return };
-        if ui.input_mut(|i| i.consume_shortcut(&crate::shortcuts::REPLY)) {
+        if ui.input_mut(|i| i.consume_shortcut(&crate::bindings::REPLY)) {
             actions.push(Action::Reply {
                 item: self.session.parsed.items[item].id(),
             });

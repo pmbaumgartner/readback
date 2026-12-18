@@ -2,11 +2,11 @@
 //! mode. File and open events arrive from the backend's registry on a channel.
 pub(crate) mod navigation;
 
-pub use crate::shortcuts::TOUR;
-use crate::shortcuts::{
+use crate::bindings::{
     CLOSE_TAB, COPY_CLEAN, DISTRACTION_FREE, OPEN, QUIT, REDO, SAVE, SWITCH_MODE, UNDO,
     consume_exact,
 };
+pub use crate::shortcuts::TOUR;
 use crate::{
     close::Closing,
     document::{HistoryStep, Origin, Write},
@@ -559,11 +559,11 @@ impl App {
     /// quits, Reopen brings back a tab and Open… shows the Open dialog.
     /// Other commands act on documents, so discard them while none is open.
     pub fn chosen_while_hidden(&mut self, event: &egui::Event) {
-        if crate::shortcuts::is(event, QUIT) {
+        if crate::bindings::is(event, QUIT) {
             self.request_close(Closing::App);
-        } else if crate::shortcuts::is(event, OPEN) {
+        } else if crate::bindings::is(event, OPEN) {
             self.open_dialog();
-        } else if crate::shortcuts::is(event, crate::shortcuts::REOPEN_TAB) {
+        } else if crate::bindings::is(event, crate::bindings::REOPEN_TAB) {
             self.reopen_recent(0);
         }
     }
@@ -692,7 +692,7 @@ fn empty_window(ui: &mut Ui, p: &Palette, has_recent: bool) -> Option<Start> {
                 row,
                 egui::Layout::left_to_right(egui::Align::Center),
                 |ui| {
-                    let key = crate::shortcuts::label(&OPEN);
+                    let key = crate::bindings::label(&OPEN);
                     let open = ui.add(
                         Button::new("Open…")
                             .variant(ui::Variant::Default)

@@ -62,7 +62,7 @@ pub use native::Item;
 
 #[cfg(target_os = "macos")]
 mod native {
-    use crate::shortcuts::{
+    use crate::bindings::{
         CLOSE_TAB, COPY, COPY_CLEAN, COPY_MARKDOWN, CUT, DISTRACTION_FREE, GO_TO_HEADING, OPEN,
         PASTE, QUIT, REDO, REOPEN_TAB, SELECT_ALL, SWITCH_MODE, TEXT_BIGGER, TEXT_DEFAULT,
         TEXT_SMALLER, UNDO,

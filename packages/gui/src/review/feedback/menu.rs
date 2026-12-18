@@ -154,7 +154,7 @@ impl Feedback<'_> {
         }
         let number = ui.input_mut(|i| {
             i.modifiers.is_none().then(|| {
-                crate::shortcuts::LABEL_NUMBERS
+                crate::bindings::LABEL_NUMBERS
                     .iter()
                     .position(|s| i.consume_shortcut(s))
             })?
