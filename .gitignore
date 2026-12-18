@@ -1,0 +1,8 @@
+dist
+.DS_Store
+.codex/
+.claude/
+.agents/
+.context/
+
+/target/

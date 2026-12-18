@@ -1,0 +1,4 @@
+[default]
+locale = "en-us"
+# A test fixture that inserts text inside a word.
+extend-ignore-re = ["LiINSERTne"]
