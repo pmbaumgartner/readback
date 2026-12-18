@@ -271,7 +271,9 @@ fn removal(s: &str, body: usize, i: &ReviewMarkupItem) -> Vec<SourceSplice> {
     let start = s[..from].rfind('\n').map_or(0, |p| p + 1);
     let end = s[to..].find('\n').map_or(s.len(), |p| to + p);
     if s[start..from].trim().is_empty() && s[to..end].trim().is_empty() {
-        if s[body..from].trim().is_empty() {
+        // A thread spanning the entire body owns the blank line before it.
+        let whole_body = from == body && to == s.len();
+        if !whole_body && s[body..from].trim().is_empty() {
             if s[to..].starts_with("\r\n\r\n") {
                 to += 4;
             } else if s[to..].starts_with("\n\n") {
@@ -368,18 +370,14 @@ pub fn accept_with_edits(
 pub fn add_document_comment(s: &str, content: &str) -> Result<ReviewSourceEdit, EditError> {
     let before = scanned(s);
     let p = crate::mdast::body_start(&before.mdast);
-    let prefix = if p > 0 && !s[..p].ends_with('\n') {
-        nl(s).repeat(2)
-    } else {
-        String::new()
-    };
-    let text = format!("{prefix}{}{}{}", markup(s, content)?, nl(s), nl(s));
-    edit_from(
-        s,
-        &before,
-        vec![splice(p, p, text)],
-        comment_at(p + prefix.len()),
-    )
+    // If the closing fence ends the file, keep it without a final newline.
+    // Put the separator before the thread so removal can restore the original.
+    if p == s.len() && s.ends_with("---") {
+        return add_block_comment(s, &before, None, p, content);
+    }
+    let newline = nl(s);
+    let text = format!("{}{newline}{newline}", markup(s, content)?);
+    edit_from(s, &before, vec![splice(p, p, text)], comment_at(p))
 }
 
 /// What a reviewer comments on: a selected source range, or a whole block of
@@ -625,6 +623,64 @@ mod tests {
             to: s.find(b).unwrap() + b.len(),
         }
     }
+    #[test]
+    fn document_comments_preserve_existing_separators() {
+        for nl in ["\n", "\r\n"] {
+            let frontmatter = format!("---{nl}title: T{nl}---");
+            for source in [
+                String::new(),
+                format!("Title{nl}body"),
+                format!("Body{nl}{nl}---"),
+                frontmatter.clone(),
+                format!("{frontmatter}{nl}"),
+                format!("{frontmatter}{nl}{nl}"),
+                format!("{frontmatter}{nl}{nl}Body{nl}"),
+                format!("{nl}leading blank{nl}{nl}"),
+            ] {
+                let added = add_document_comment(&source, "note").unwrap();
+                if source == frontmatter {
+                    assert_eq!(
+                        added.markdown(),
+                        format!("{frontmatter}{nl}{nl}{{>>note<<}}")
+                    );
+                }
+                let removed = delete_comment(added.markdown(), c(1)).unwrap();
+                assert_eq!(removed.markdown(), source);
+            }
+            // A hand-written thread after leading blank lines leaves them intact.
+            let s = format!("{nl}{nl}{{>>note<<}}");
+            assert_eq!(delete_comment(&s, c(1)).unwrap().markdown(), nl.repeat(2));
+        }
+    }
+    #[test]
+    fn mapping_offsets_across_a_replaced_comment() {
+        let s = "é {>>old<<} tail";
+        let edit = edit_comment(s, c(1), "longer 😀").unwrap();
+        let start = s.find("old").unwrap();
+        assert_eq!(edit.map_offset(start - 1), start - 1);
+        assert_eq!(edit.map_offset(start + 1), start);
+        assert_eq!(edit.map_offset(start + 3), start + "longer 😀".len());
+        assert_eq!(edit.map_offset(s.len()), edit.markdown().len());
+    }
+    #[test]
+    fn preview_only_unquoted_block_selections() {
+        let s = "Intro\n\n| A | B |\n| - | - |\n| cost | tax |";
+        let d = crate::review_document(s);
+        assert_eq!(d.comment_block(s, range(s, "cost", "tax")), Some(1));
+        assert_eq!(d.comment_block(s, range(s, "cost", "cost")), None);
+        assert_eq!(d.comment_block(s, range(s, "Intro", "Intro")), None);
+        let empty = SourceRange { from: 1, to: 1 };
+        assert_eq!(d.comment_block(s, empty), None);
+        assert_eq!(
+            d.comment_target(s, CommentOn::Selection(empty)),
+            Err(EditError::InvalidRange)
+        );
+        assert_eq!(
+            d.comment_target(s, CommentOn::Block(d.blocks.len())),
+            Err(EditError::InvalidRange)
+        );
+    }
+
     #[test]
     fn unicode_crlf_roundtrip_and_thread_operations() {
         let s = "---\r\ntitle: 😀\r\n---\r\n\r\n😀 first **bold** last\r\n";

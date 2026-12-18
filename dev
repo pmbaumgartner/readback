@@ -6,6 +6,7 @@ usage() {
     cat <<'EOF'
 Usage
   ./dev test [filter]                  Run GUI tests matching a module or test name
+  ./dev mutate [gamma run options]      Mutation-test readback-core (requires cargo-gamma 0.9.2)
   ./dev shot list                      List screenshot names
   ./dev shot SCREEN [THEME] [WxH]      Render a screen (light, dark or both, 1280x860)
   ./dev shot all                       Render the full gallery in both themes
@@ -39,6 +40,15 @@ case "$command" in
             fi
         fi
         exec cargo test --locked -p readback-gui --test it -- --quiet "$@"
+        ;;
+    mutate)
+        cd "$root"
+        command -v cargo-gamma >/dev/null || fail "Install with cargo install --locked --version '=0.9.2' cargo-gamma"
+        # Give each mutant the same generated examples. Mutant failures are artificial.
+        export PROPTEST_RNG_SEED="${PROPTEST_RNG_SEED:-42}" PROPTEST_DISABLE_FAILURE_PERSISTENCE=1
+        # A deleted loop increment can hang the parser. Scale the timeout with the baseline.
+        exec cargo gamma run -p readback-core --cargo-arg=--locked \
+            --minimum-test-timeout 2 --test-timeout-multiplier 2 "$@"
         ;;
     shot)
         [ "$#" -ge 1 ] && [ "$#" -le 3 ] || fail "Usage: ./dev shot SCREEN [light|dark|both] [WIDTHxHEIGHT]"

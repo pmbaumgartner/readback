@@ -132,6 +132,26 @@ mod tests {
     use super::*;
     use crate::review::review_document;
     #[test]
+    fn report_errors_before_readable_feedback_and_warnings_after() {
+        let s = "| A | B |\n| - | - |\n| {==a==}{>>x | y<<} | b |\n\n😀 {++incomplete";
+        let doc = review_document(s);
+        let msg = feedback_message(&doc, Path::new("doc.md"));
+        let (errors, remaining) = msg.split_once("1 item for the agent").unwrap();
+        let (items, warnings) = remaining.split_once("Markup warnings:").unwrap();
+        assert!(errors.contains("could not read all feedback"));
+        assert!(errors.contains("5:3  "));
+        assert!(items.contains("x | y"));
+        assert!(warnings.contains("3:3  "));
+        assert_eq!(msg.matches("5:3  ").count(), 1);
+        assert_eq!(msg.matches("3:3  ").count(), 1);
+        let broken = review_document("{>>unfinished");
+        assert!(
+            feedback_message(&broken, Path::new("doc.md"))
+                .contains("No readable items are waiting on the agent.")
+        );
+    }
+
+    #[test]
     fn empty_review_reports_no_pending_items() {
         let index = review_document("");
         let message = feedback_message(&index, Path::new("draft"));

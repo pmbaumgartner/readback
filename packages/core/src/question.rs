@@ -88,6 +88,7 @@ mod tests {
             assert_eq!(mark_question(marked, false), content);
             assert_eq!(mark_question(marked, true), marked);
         }
+        assert_eq!(mark_question("`x`   why?", true), "`x`: Question: why?");
         // A bare quote gains its `: `.
         for quote in ["`x`", "`x`:"] {
             assert_eq!(mark_question(quote, true), "`x`: Question: ");

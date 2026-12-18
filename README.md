@@ -75,3 +75,22 @@ readback show draft.md > clean.md
 
 The [architecture guide](docs/architecture.md) explains where changes belong,
 which boundaries the tests enforce and how to tighten them incrementally.
+
+### Mutation testing
+
+Use [cargo-gamma](https://github.com/microsoft/ox-tools/tree/main/crates/cargo-gamma)
+to check whether the tests in `readback-core` catch small changes in behavior.
+Start with one file from the workspace root.
+
+```sh
+cargo install --locked --version '=0.9.2' cargo-gamma
+./dev mutate --file packages/core/src/question.rs
+```
+
+Open `target/cargo-gamma/gamma-report.html` to review surviving mutations.
+After improving a test, run `./dev mutate --only-survivors` to retry the survivors
+from the last report. Run `./dev mutate` for all of core.
+
+The **Core mutation testing** workflow checks changed core lines on pull requests
+and uploads the reports as the `core-mutations` artifact. Survivors are advisory.
+For test-only changes, run the workflow manually to check all of core.

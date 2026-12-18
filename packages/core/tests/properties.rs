@@ -123,10 +123,22 @@ fn assert_in_bounds(doc: &ReviewDocument, s: &str) {
         let Some(value) = mdast::value(n) else {
             continue;
         };
-        let spans = map_text(n, &doc.clean).spans;
-        assert_eq!(spans.len(), value.chars().count(), "the spans of {value:?}");
-        for span in spans.iter().filter_map(|s| s.range()) {
-            range("a drawn char's source", span.from, span.to);
+        let map = map_text(n, &doc.clean);
+        assert_eq!(
+            map.spans.len(),
+            value.chars().count(),
+            "the spans of {value:?}"
+        );
+        assert_eq!(map.clean.len(), map.spans.len());
+        for (span, at) in map.spans.iter().zip(&map.clean) {
+            if let Some(span) = span.range() {
+                range("a drawn char's source", span.from, span.to);
+                let at = at.expect("source-backed character");
+                assert!(doc.clean.text.is_char_boundary(at));
+                assert_eq!(doc.clean.to_source[at], span.from);
+            } else {
+                assert_eq!(*at, None);
+            }
         }
     }
     let all = doc.clean.source_range(CleanRange {

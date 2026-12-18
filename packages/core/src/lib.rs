@@ -48,7 +48,7 @@ impl SourceRange {
 
     /// Whether the two ranges share a byte.
     pub fn intersects(self, other: SourceRange) -> bool {
-        self.from < other.to && other.from < self.to
+        self.from.max(other.from) < self.to.min(other.to)
     }
 }
 
@@ -61,7 +61,13 @@ pub(crate) struct Lines<'a> {
 impl<'a> Lines<'a> {
     pub(crate) fn new(source: &'a str) -> Self {
         let starts = std::iter::once(0)
-            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+            .chain(
+                source
+                    .match_indices(['\r', '\n'])
+                    // For CRLF, start the next line after the LF.
+                    .filter(|&(i, c)| c != "\r" || !source[i + 1..].starts_with('\n'))
+                    .map(|(i, _)| i + 1),
+            )
             .collect();
         Self { source, starts }
     }
@@ -82,5 +88,23 @@ impl<'a> Lines<'a> {
     pub(crate) fn location(&self, byte: usize) -> (usize, usize) {
         let i = self.index(byte);
         (i + 1, self.source[self.starts[i]..byte].chars().count() + 1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn intersection_requires_at_least_one_shared_byte() {
+        let a = SourceRange { from: 1, to: 4 };
+        for b in [
+            SourceRange { from: 4, to: 5 },
+            SourceRange { from: 2, to: 2 },
+        ] {
+            assert!(!a.intersects(b));
+            assert!(!b.intersects(a));
+        }
+        assert!(a.intersects(SourceRange { from: 3, to: 5 }));
     }
 }

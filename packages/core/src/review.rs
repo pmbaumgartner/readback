@@ -623,6 +623,16 @@ mod tests {
         assert_eq!(r.summary().comment_threads, 2);
     }
     #[test]
+    fn locations_count_line_breaks_and_unicode_characters() {
+        for nl in ["\n", "\r\n", "\r"] {
+            let doc = review_document(&format!("one{nl}é {{>>two<<}}{nl}😀 {{++broken"));
+            let item = &doc.items[0];
+            let error = &doc.diagnostics[0];
+            assert_eq!((item.line, item.column), (2, 3), "{nl:?}");
+            assert_eq!((error.line, error.column), (3, 3), "{nl:?}");
+        }
+    }
+    #[test]
     fn frontmatter_locations_and_long_lines() {
         let i = review_document("---\r\ntitle: \"{++metadata++}\"\r\n---\r\n\r\n{++prose++}\r\n");
         assert_eq!(i.items.len(), 1);

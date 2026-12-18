@@ -341,3 +341,25 @@ impl Inline<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn block_comments_skip_literal_closing_markers() {
+        for literal in [
+            r#"<a data-x='a' title = "<<}" />"#,
+            "<!-- <<} -->",
+            "<?p <<} ?>",
+            "<![CDATA[ <<} ]]>",
+            "<!DOCTYPE <<}>",
+            "`<<}`",
+            r"\<<}",
+        ] {
+            let comment = format!("{{>>é {literal} more<<}}");
+            let text = format!("{comment}\nAfter");
+            assert_eq!(comment_end(&text), Some(comment.len()), "{literal}");
+        }
+    }
+}
