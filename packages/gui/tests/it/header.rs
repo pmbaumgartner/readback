@@ -1,9 +1,9 @@
 //! The header: suggestion views, Send feedback, the Copy and keyboard menus, shortcut
 //! help and key hints, and Save from any state.
 use crate::common::{
-    Harness, choose_view, click, click_text, command, copied, edit_at, mode, name, offset, open,
-    open_sized, pos_at, press, press_with, scroll_by, select, settle, type_text, until,
-    until_shows, wait_for_review, word_count_name,
+    Fixture, Harness, choose_view, click, click_text, command, copied, edit_at, mode, name, offset,
+    open, open_sized, pos_at, press, press_with, scroll_by, select, settle, type_text, until,
+    until_shows, wait_for_review, window, word_count_name,
 };
 use egui::{Key, Modifiers, Rect, accesskit::Role};
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -161,6 +161,41 @@ fn a_stale_message_preview_must_be_refreshed_before_copying() {
 }
 
 const SEND: &str = "Send to waiting session";
+
+#[test]
+fn word_counts_and_feedback_follow_the_active_tab() {
+    let fixture = Fixture::new();
+    let docs = [
+        fixture.doc("one.md", "One. {>>Check the date.<<}\n"),
+        fixture.doc("two.md", "Two words. {>>Verify the cost.<<}\n"),
+    ];
+    let mut h = window(&fixture, &docs);
+    let first = wait_for_review(&mut h, &docs[0]);
+    let second = wait_for_review(&mut h, &docs[1]);
+
+    // Both tabs have the same revision number, but their counts and previews differ.
+    for (key, count, comment, review) in [
+        (Key::Num1, "Word count: 1 word", "Check the date.", &first),
+        (
+            Key::Num2,
+            "Word count: 2 words",
+            "Verify the cost.",
+            &second,
+        ),
+    ] {
+        command(&mut h, key);
+        until(&mut h, count, |h| word_count_name(h) == count);
+        click(&mut h, Role::Button, "Send feedback");
+        let message = h.get_by_role_and_label(Role::MultilineTextInput, "Message to agent");
+        assert!(message.value().unwrap().contains(comment));
+        click(&mut h, Role::Button, SEND);
+        assert_eq!(
+            review.recv_timeout(std::time::Duration::ZERO),
+            Ok(ReviewOutcome::Sent)
+        );
+        press(&mut h, Key::Escape);
+    }
+}
 
 /// Opening the dialog commits a comment draft. Its saved message must be
 /// offered for sending even if the file was approvable one frame earlier.

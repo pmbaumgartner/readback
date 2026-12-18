@@ -5,8 +5,8 @@
 //! failed saves and changes on disk.
 mod changes;
 mod review_controls;
-pub(crate) mod send_feedback;
-pub(crate) mod word_count;
+mod send_feedback;
+mod word_count;
 
 use crate::{
     App,

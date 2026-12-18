@@ -83,6 +83,10 @@ fn production_dependencies() {
                 "readback_gui::open_documents",
             ]))
             .because("pass the active Mode to shortcuts and let App handle requests"),
+        rule("tab state is independent of the header")
+            .modules(any_of(["readback_gui::open_documents::**"]))
+            .must_not_use(any_of(["readback_gui::header"]))
+            .because("keep word counts and feedback on the tab and draw the controls in header"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))
             .must_only_use(any_of([

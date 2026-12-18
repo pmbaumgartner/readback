@@ -1,5 +1,8 @@
 //! The window's open documents. Each tab owns its file, its surface and the state of its
 //! Review and Edit surfaces, so switching tabs restores where the reviewer was.
+pub(crate) mod feedback;
+mod word_count;
+
 pub use crate::Mode;
 use crate::{
     document::{Document, Origin, SaveState, Write},
@@ -50,8 +53,8 @@ pub struct Tab {
     confirmation: Option<SaveConfirmation>,
     pub(crate) copied_path: Option<crate::ui::Copied>,
     pub(crate) copied_clean: Option<crate::ui::Copied>,
-    pub(crate) word_counts: crate::header::word_count::WordCounts,
-    pub(crate) send_feedback: crate::header::send_feedback::SendFeedback,
+    word_counts: word_count::WordCounts,
+    pub(crate) send_feedback: feedback::SendFeedback,
     pub(crate) round: Option<Round>,
     pub doc: Document,
     pub(crate) surface: Surface,

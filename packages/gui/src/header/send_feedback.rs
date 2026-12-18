@@ -2,9 +2,11 @@
 //! message, and Send to waiting session and Approve while a `readback review` waits on the
 //! document.
 use crate::{
-    document::{SaveState, Write},
     icons::Icon,
-    open_documents::{Surface, Tab},
+    open_documents::{
+        Surface, Tab,
+        feedback::{Action, Phase, SendFeedback},
+    },
     review::navigation::Command,
     theme::{
         CONTROL, FontKind, Palette, SEND_FEEDBACK_PREVIEW_HEIGHT, SEND_FEEDBACK_WIDTH, Tone, face,
@@ -12,13 +14,8 @@ use crate::{
     },
     ui::{self, Button, Variant},
 };
-use anyhow::Context;
 use egui::{Id, Role, Ui};
-use readback_backend::{
-    events::Registry,
-    files::{self, Feedback},
-    reviews::ReviewOutcome,
-};
+use readback_backend::events::Registry;
 use readback_core::{ApprovalBlocker, Markup, WaitsOn};
 use std::time::{Duration, SystemTime};
 
@@ -46,169 +43,7 @@ const NO_SESSION: &str = "The session stopped waiting. Copy the message and past
 /// How often an open popover looks again for a waiting session and its age.
 const WAITING_POLL: Duration = Duration::from_secs(1);
 
-enum Action {
-    Copy,
-    Send,
-    Approve,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Phase {
-    #[default]
-    Idle,
-    /// The message is on the clipboard.
-    Copied,
-    /// The waiting session received the feedback.
-    Sent,
-    /// The waiting session received the approval.
-    Approved,
-    CopyFailed,
-    SendFailed,
-    /// The session stopped waiting before the send.
-    NoSession,
-}
-
-/// What the document looked like when the message preview was taken; any change makes it stale.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Seen {
-    revision: u64,
-    state: SaveState,
-}
-
-impl Seen {
-    fn of(tab: &Tab) -> Self {
-        Self {
-            revision: tab.doc.revision(),
-            state: tab.doc.state(),
-        }
-    }
-}
-
-/// The message preview, and the document as it was when the preview was taken.
-#[derive(Debug, Default)]
-enum Load {
-    #[default]
-    Empty,
-    Ready {
-        feedback: Feedback,
-        /// The version on disk the message is for.
-        version: String,
-        seen: Seen,
-    },
-    Error {
-        error: anyhow::Error,
-        seen: Seen,
-    },
-}
-
-impl Load {
-    /// Save the draft, then take the message for the version it saved as.
-    fn of(tab: &mut Tab) -> Self {
-        if !tab.doc.can_save() {
-            return Self::Empty;
-        }
-        let ready = tab
-            .save(Write::IfUnchanged)
-            .context("Could not save the document before preparing feedback")
-            .and_then(|()| {
-                let version = tab.doc.version().to_owned();
-                let feedback = feedback(tab, &version)?;
-                Ok((feedback, version))
-            });
-        let seen = Seen::of(tab);
-        match ready {
-            Ok((feedback, version)) => Self::Ready {
-                feedback,
-                version,
-                seen,
-            },
-            Err(error) => Self::Error { error, seen },
-        }
-    }
-
-    fn seen(&self) -> Option<Seen> {
-        match self {
-            Self::Empty => None,
-            Self::Ready { seen, .. } | Self::Error { seen, .. } => Some(*seen),
-        }
-    }
-}
-
-/// The popover's state for one document.
-#[derive(Debug, Default)]
-pub(crate) struct SendFeedback {
-    load: Load,
-    phase: Phase,
-}
-
-/// The feedback for the document as it is at `version`.
-fn feedback(tab: &Tab, version: &str) -> anyhow::Result<Feedback> {
-    files::review_feedback(tab.doc.path(), version)?
-        .ok_or_else(|| anyhow::anyhow!("Markdown file changed on disk."))
-}
-
 impl SendFeedback {
-    fn is_ready(&self) -> bool {
-        matches!(self.load, Load::Ready { .. })
-    }
-
-    /// Save Review's comment draft, then the feedback, if that left the document as the
-    /// message preview showed it and the file still holds its version; otherwise the
-    /// message preview is dropped until it is refreshed.
-    fn current(&mut self, tab: &mut Tab) -> Option<Feedback> {
-        let Load::Ready { version, seen, .. } = &self.load else {
-            return None;
-        };
-        let current = tab
-            .save(Write::IfUnchanged)
-            .ok()
-            .filter(|()| Seen::of(tab) == *seen)
-            .and_then(|()| feedback(tab, version).ok());
-        if current.is_none() {
-            // Phase::CopyFailed / Phase::SendFailed already instructs the reviewer to refresh.
-            self.load = Load::Empty;
-        }
-        current
-    }
-
-    /// Every delivery revalidates the same saved preview. Only a successful
-    /// handoff replaces the comparison. A failed delivery leaves it intact.
-    fn deliver(&mut self, ui: &Ui, tab: &mut Tab, registry: &Registry, action: Action) {
-        let Some(feedback) = self.current(tab) else {
-            self.phase = match action {
-                Action::Copy => Phase::CopyFailed,
-                Action::Send | Action::Approve => Phase::SendFailed,
-            };
-            return;
-        };
-        let resolve = |outcome, success| {
-            if registry.reviews().resolve(tab.doc.path(), outcome) {
-                success
-            } else {
-                Phase::NoSession
-            }
-        };
-        self.phase = match action {
-            Action::Copy => {
-                ui.ctx().copy_text(feedback.message);
-                Phase::Copied
-            }
-            Action::Send if feedback.pending > 0 => resolve(ReviewOutcome::Sent, Phase::Sent),
-            Action::Approve if feedback.approval_blocker.is_none() => resolve(
-                ReviewOutcome::Approved {
-                    unanswered_questions: feedback.unanswered_questions,
-                },
-                Phase::Approved,
-            ),
-            Action::Send | Action::Approve => Phase::SendFailed,
-        };
-        match self.phase {
-            Phase::Copied | Phase::Sent => tab.start_round(),
-            Phase::Approved => tab.round = None,
-            _ => {}
-        }
-    }
-
     /// The session, what approval would mean, and the last action's outcome.
     fn status(&self, ui: &mut Ui, waited: Option<Duration>) {
         let p = Palette::current(ui.ctx());
@@ -218,7 +53,7 @@ impl SendFeedback {
                 .wrap(ui.available_width())
                 .show(ui);
         }
-        if let Load::Ready { feedback, .. } = &self.load {
+        if let Some(feedback) = self.preview() {
             match feedback.approval_blocker {
                 Some(ApprovalBlocker::MarkupError { line }) => ui::alert(
                     ui,
@@ -227,7 +62,7 @@ impl SendFeedback {
                     ),
                 ),
                 _ if waited.is_none() => {
-                    if self.phase == Phase::Idle {
+                    if self.phase() == Phase::Idle {
                         ui::paragraph(ui, NOTE, p.text_secondary);
                     }
                 }
@@ -263,18 +98,20 @@ impl SendFeedback {
                 .wrap(ui.available_width())
                 .show(ui);
         };
-        match self.phase {
+        match self.phase() {
             Phase::Copied => status(ui, COPIED),
             Phase::Sent => status(ui, SENT),
             Phase::Approved => status(ui, APPROVED),
             Phase::CopyFailed => ui::alert(ui, COPY_FAILED),
             Phase::SendFailed => ui::alert(ui, SEND_FAILED),
             Phase::NoSession => ui::alert(ui, NO_SESSION),
-            Phase::Idle => match &self.load {
-                Load::Error { error, .. } => ui::alert(ui, &format!("{error:#}")),
-                Load::Empty => ui::paragraph(ui, STALE, p.text_secondary),
-                Load::Ready { .. } => {}
-            },
+            Phase::Idle => {
+                if let Some(error) = self.error() {
+                    ui::alert(ui, &format!("{error:#}"));
+                } else if self.preview().is_none() {
+                    ui::paragraph(ui, STALE, p.text_secondary);
+                }
+            }
         }
     }
 
@@ -285,7 +122,7 @@ impl SendFeedback {
             let scope = egui::UiBuilder::new().scope_id(ui.scope_id().with(name));
             ui.scope_builder(scope, |ui| ui.add(button)).inner
         };
-        let fresh = self.is_ready();
+        let fresh = self.preview().is_some();
         let send = waiting.then(|| {
             action(
                 SEND,
@@ -337,25 +174,24 @@ impl SendFeedback {
         ui.horizontal(|ui| {
             ui.set_min_height(crate::theme::CONTROL_SM);
             ui::title(ui, offer.title());
-            if !self.is_ready() {
+            if self.preview().is_none() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let refresh = Button::new("Refresh")
                         .variant(Variant::Ghost)
                         .small()
                         .enabled(tab.doc.can_save());
                     if ui.add(refresh).clicked() {
-                        self.phase = Phase::Idle;
-                        self.load = Load::of(tab);
+                        *self = Self::prepare(tab);
                     }
                 });
             }
         });
         self.status(ui, waited);
-        if self.phase == Phase::Approved {
+        if self.phase() == Phase::Approved {
             overlay.close = ui.add(Button::new("Done")).clicked();
             return None;
         }
-        if let Load::Ready { feedback, .. } = &self.load {
+        if let Some(feedback) = self.preview() {
             if waited.is_some() && feedback.pending == 0 {
                 return ui
                     .horizontal(|ui| Self::finish(ui, overlay, tab, feedback.approval_blocker))
@@ -501,18 +337,15 @@ pub(super) fn buttons(
     let trigger = offer.trigger(ui, tab, changes > 0, compact);
     let mut state = std::mem::take(&mut tab.send_feedback);
     if trigger.clicked() && !open {
-        state = SendFeedback {
-            load: Load::of(tab),
-            phase: Phase::Idle,
-        };
-    } else if state.load.seen().is_some_and(|s| s != Seen::of(tab)) {
+        state = SendFeedback::prepare(tab);
+    } else if state.is_stale(tab) {
         state = SendFeedback::default();
     }
     ui::Anchored::popover(id, offer.title())
         .width(SEND_FEEDBACK_WIDTH)
         .show(&trigger, |ui, overlay| {
             if let Some(action) = state.popover(ui, overlay, tab, &offer) {
-                state.deliver(ui, tab, registry, action);
+                state.deliver(ui.ctx(), tab, registry, action);
             }
         });
     tab.send_feedback = state;

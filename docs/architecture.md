@@ -37,6 +37,7 @@ delimiter, it gets it from `marker` so it can run independently of the grammar.
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
 | Opening files | GUI's `platform::picker` | Only `platform` uses `rfd`. The app supplies a channel to its injectable `Picker` and opens the returned paths. AppKit runs on the calling thread and Linux waits for the portal on a worker. |
 | Shortcut help | GUI's `shortcuts` | The window passes the active `Mode` and handles tour requests. Help and hints are independent of `app` and `open_documents`. Previews keep Review help but hide the hint strip. |
+| Word counts and feedback | GUI's `open_documents` | Each tab owns its counts and saved feedback preview. The header draws the controls. A tab can validate and deliver feedback without importing the header. |
 | Reusable controls | GUI's `ui` | Controls can use Rust's standard libraries, egui, icons, theme and other controls. The view decides what an action does. |
 | Mermaid execution | GUI's diagram engine | Pele packages the bytecode. The engine owns QuickJS and its time and memory limits. Layout calls `diagrams::render`. |
 
@@ -61,22 +62,26 @@ for conflicts, undo and external edits.
 
 ## Incremental improvements
 
-The GUI still has cycles. Some come from splitting the implementation of
-`App` across files. For example, `app` holds a `close::Guard` and `close`
-implements methods on `App`. Keep these methods together with the window
-when evaluating a cycle rule. Start with the following independent changes.
+The GUI has two groups of modules with cycles. The window group spans
+`app`, `close`, `header` and `sidebar`. All four implement methods on
+`App`. Treat them as one window when evaluating dependencies. The other
+group spans `open_documents`, `review`, `preview` and `outline`.
 
-1. **Separate key bindings from shortcut help.** The editor and macOS menu
+1. **Share file name formatting.** Link tooltips in `review` reach into
+   `open_documents` for `file_name`. Move that helper into `ui`, check
+   sibling links and duplicate tab names, then forbid
+   `review → open_documents`.
+2. **Keep outline state on the tab.** The outline reads the active tab, which
+   stores `outline::State` and uses `outline::INLINE_INDEX`. Keep the picker
+   state and parse threshold with the tab and the controls in `outline`.
+   Check heading navigation and editor focus before forbidding
+   `open_documents → outline`.
+3. **Separate key bindings from shortcut help.** The editor and macOS menu
    import key definitions from `shortcuts`, which also draws the help dialog.
    Move the definitions, matching and label formatting into a module that
    depends only on egui and the standard library. Re-export the public names
    from `shortcuts`. Check menu equivalents, editor undo and help search
    before restricting the new module's dependencies.
-2. **Keep tab state independent of the header.** A `Tab` stores `WordCounts`
-   and `SendFeedback` from `header`, whose controls in turn take a `Tab`.
-   Move the cached counts and feedback state beside the tab, leaving the
-   controls in `header`. Check counts across views and feedback delivery
-   when switching tabs. Then forbid `open_documents → header`.
 
 ### Adding the next rule
 

@@ -473,7 +473,7 @@ impl App {
         }
         if let Some(tab) = self.open_documents.active()
             && !self.distraction_free
-            && tab.view().is_none()
+            && !tab.previewing()
             && crate::shortcuts::hints_enabled(ui.ctx())
         {
             crate::shortcuts::strip(ui, tab.mode());
