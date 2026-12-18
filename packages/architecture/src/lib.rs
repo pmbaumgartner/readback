@@ -60,6 +60,10 @@ fn production_dependencies() {
                 any_of(["std::fs::metadata"]),
             )
             .because("Document owns conflict handling. Load image bytes through read_asset"),
+        rule("only the GUI platform module uses the native file dialog")
+            .modules(any_of(["readback_gui::**"]).except(["readback_gui::platform::**"]))
+            .must_not_use(any_of(["rfd"]))
+            .because("use the injectable Picker so platform code controls the dialog thread"),
         rule("shortcut help stays independent of the window")
             .modules(any_of(["readback_gui::shortcuts::**"]))
             .must_not_use(any_of(["readback_gui::app"]))

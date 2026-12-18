@@ -28,6 +28,7 @@ flowchart TD
 | Waiting for a review | Backend's `reviews` | The registry calls the broker. Both use `id::Id` so the broker can identify a waiter independently of file watching. Dependencies between top-level backend modules must stay acyclic. |
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
+| Opening files | GUI's `platform::picker` | Only `platform` uses `rfd`. The app supplies a channel to its injectable `Picker` and opens the returned paths. AppKit runs on the calling thread and Linux waits for the portal on a worker. |
 | Shortcut help | GUI's `shortcuts` | Help owns its labels and reports requests to the window. It can offer the tour without importing `app`. |
 | Reusable controls | GUI's `ui` | Controls can use Rust's standard libraries, egui, icons, theme and other controls. The view decides what an action does. |
 | Mermaid execution | GUI's diagram engine | Pele packages the bytecode. The engine owns QuickJS and its time and memory limits. Layout calls `diagrams::render`. |
@@ -57,14 +58,10 @@ These are opportunities when working in the relevant code. Each can land
 independently. Remove the corresponding entry once its rule and behavior
 tests pass.
 
-1. **Give the platform module the file picker.** Move `app::system_picker`
-   behind `platform` while keeping the injectable `Picker`. Restrict `rfd`
-   in the GUI to `platform`. Verify that macOS opens the panel on the main
-   thread and Linux keeps drawing while the chooser is open.
-2. **Separate parsing from review assembly.** Grammar still imports `MarkKind`
+1. **Separate parsing from review assembly.** Grammar still imports `MarkKind`
    from `review`. Move it alongside the clean text representation shared by
    grammar, review and section indexing. Check source offsets and projections.
-3. **Share comment delimiters.** Structure needs the comment delimiters and
+2. **Share comment delimiters.** Structure needs the comment delimiters and
    their lengths from the grammar. Give both modules a common definition and
    test comments containing code and HTML.
 

@@ -30,29 +30,6 @@ use std::{
 /// Asks the reviewer for documents to open and sends back those chosen, none if cancelled.
 pub type Picker = Box<dyn Fn(&Context, mpsc::Sender<Vec<PathBuf>>) + Send>;
 
-/// The system's Open dialog for Markdown files. AppKit's panel runs on the main thread;
-/// the XDG portal's chooser belongs to another process, so the window keeps drawing.
-fn system_picker(ctx: &Context, chosen: mpsc::Sender<Vec<PathBuf>>) {
-    let ctx = ctx.clone();
-    let pick = move || {
-        let paths = rfd::FileDialog::new()
-            .add_filter("Markdown", &["md", "markdown"])
-            .pick_files()
-            .unwrap_or_default();
-        if chosen.send(paths).is_ok() {
-            ctx.request_repaint();
-        }
-    };
-    if cfg!(target_os = "macos") {
-        pick();
-    } else if let Err(e) = std::thread::Builder::new()
-        .name("readback-open".into())
-        .spawn(pick)
-    {
-        log::error!("The Open dialog could not start: {e}");
-    }
-}
-
 pub struct App {
     pub(crate) ctx: Context,
     /// Open tabs and preferences, remembered across launches.
@@ -161,7 +138,7 @@ impl App {
             closing: crate::close::Guard::default(),
             sidebar: crate::sidebar::Sidebar::default(),
             distraction_free: false,
-            picker: Box::new(system_picker),
+            picker: Box::new(crate::platform::picker::open),
             picking: None,
             hides_on_close: cfg!(target_os = "macos"),
             visibility: WindowVisibility::Visible,
