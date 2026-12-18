@@ -275,6 +275,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "archrules"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "58cec5e8a658c952a397625256de87a33aff65648b753247519721063b79602c"
+dependencies = [
+ "archrules-core",
+ "proc-macro2",
+ "syn 3.0.9",
+]
+
+[[package]]
+name = "archrules-core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cc86379d6884c4ee11a4f04bd5d6989ee1106efcf767422565a1a073b9c2155"
+
+[[package]]
 name = "arrayref"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3529,6 +3546,13 @@ dependencies = [
  "once_cell",
  "smallvec",
  "yoke",
+]
+
+[[package]]
+name = "readback-architecture"
+version = "0.9.1"
+dependencies = [
+ "archrules",
 ]
 
 [[package]]

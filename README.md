@@ -70,3 +70,8 @@ You can also export from the terminal. Replace `draft.md` with your filename and
 ```sh
 readback show draft.md > clean.md
 ```
+
+## Development
+
+The [architecture guide](docs/architecture.md) explains where changes belong,
+which boundaries the tests enforce and how to tighten them incrementally.

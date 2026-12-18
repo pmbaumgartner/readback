@@ -1,5 +1,13 @@
 [workspace]
-members = ["packages/cli", "packages/core", "packages/backend", "packages/gui", "packages/bundle", "packages/pele"]
+members = [
+    "packages/cli",
+    "packages/core",
+    "packages/backend",
+    "packages/gui",
+    "packages/bundle",
+    "packages/pele",
+    "packages/architecture",
+]
 resolver = "3"
 
 [workspace.package]

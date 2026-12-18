@@ -1,0 +1,69 @@
+//! The source boundaries described in docs/architecture.md.
+#![cfg(test)]
+
+use archrules::{Workspace, all_except, any_of, rule, rules};
+
+#[test]
+fn production_dependencies() {
+    let code = Workspace::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .expect("read the Readback workspace");
+
+    let boundaries = [
+        rule("core takes its input from callers")
+            .modules(any_of(["readback_core::**"]))
+            .must_not_use(any_of(["std::fs", "std::env", "std::net", "std::process"]))
+            .because("the CLI and app should get the same review for the same input"),
+        rule("only mdast uses pulldown-cmark")
+            .modules(all_except(["readback_core::mdast::**"]))
+            .must_not_use(any_of(["pulldown_cmark"]))
+            .because("use the shared Markdown tree and its source spans"),
+        rule("the review broker stays independent of file watching")
+            .modules(any_of(["readback_backend::reviews::**"]))
+            .must_not_use(any_of(["readback_backend::events"]))
+            .ignoring_use(
+                any_of(["readback_backend::reviews"]),
+                any_of(["readback_backend::events::Id"]),
+            )
+            .because("the registry calls the broker. They share only an ID generator"),
+        rule("GUI saves go through Document")
+            .modules(any_of(["readback_gui::**"]))
+            .must_not_use(any_of([
+                "readback_backend::files::write_document",
+                "readback_backend::files::write_atomic",
+                "std::fs",
+            ]))
+            .ignoring_use(
+                any_of(["readback_gui::document"]),
+                any_of(["readback_backend::files::write_document"]),
+            )
+            .ignoring_use(
+                any_of(["readback_gui::platform::log_file"]),
+                any_of(["std::fs"]),
+            )
+            .ignoring_use(
+                any_of(["readback_gui::review::layout::images"]),
+                any_of(["std::fs::metadata"]),
+            )
+            .because("Document owns conflict handling. Load image bytes through read_asset"),
+        rule("shared controls are independent of app features")
+            .modules(any_of(["readback_gui::ui::**"]))
+            .must_only_use(any_of([
+                "std",
+                "core",
+                "alloc",
+                "egui",
+                "readback_gui::ui",
+                "readback_gui::theme",
+                "readback_gui::icons",
+            ]))
+            .because("pass display values and actions into controls so any view can reuse them"),
+        rule("only the diagram engine runs Pele")
+            .modules(all_except([
+                "readback_gui::review::diagrams::engine::**",
+                "readback_pele::**",
+            ]))
+            .must_not_use(any_of(["rquickjs", "readback_pele"]))
+            .because("use diagrams::render so one engine owns the time and memory limits"),
+    ];
+    rules("Readback", boundaries.map(|r| r.except_in_test_code())).check(&code);
+}
