@@ -682,6 +682,15 @@ mod tests {
         assert!(v[0].thread().is_empty() && !v[1].is_review());
     }
     #[test]
+    fn parse_failure_explains_the_fallback_at_the_start_of_the_document() {
+        let d = unparsed(&Lines::new("A draft\n"));
+        assert_eq!(d.code, DiagnosticCode::UnparsedMarkdown);
+        assert_eq!(d.severity, Severity::Error);
+        assert_eq!((d.offset, d.line, d.column), (0, 1, 1));
+        assert!(d.message.contains("plain text"));
+    }
+
+    #[test]
     fn diagnostics_and_literal_ranges() {
         for (s, code) in [
             ("{++unfinished", DiagnosticCode::UnclosedAddition),

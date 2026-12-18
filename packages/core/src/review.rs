@@ -750,6 +750,7 @@ mod tests {
         let d = &r.diagnostics[0];
         assert_eq!(d.severity, Severity::Error);
         assert_eq!(d.code, DiagnosticCode::UnclosedSubstitution);
+        assert!(d.message.contains("~>") && d.message.contains("~~}"));
         assert_eq!((d.offset, d.line, d.column), (8, 2, 3));
     }
     #[test]
