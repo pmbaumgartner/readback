@@ -3533,7 +3533,7 @@ dependencies = [
 
 [[package]]
 name = "readback-backend"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "log",
@@ -3550,7 +3550,7 @@ dependencies = [
 
 [[package]]
 name = "readback-bundle"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "libc",
@@ -3565,7 +3565,7 @@ dependencies = [
 
 [[package]]
 name = "readback-cli"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -3581,7 +3581,7 @@ dependencies = [
 
 [[package]]
 name = "readback-core"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "proptest",
  "pulldown-cmark",
@@ -3591,7 +3591,7 @@ dependencies = [
 
 [[package]]
 name = "readback-gui"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3628,7 +3628,7 @@ dependencies = [
 
 [[package]]
 name = "readback-pele"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "rquickjs",
 ]

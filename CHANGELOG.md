@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.9.1
+
+- **Follow a note back to its passage.** Rounded brackets and a single connector link the active note to the text. Nearby notes move only as far as needed to avoid overlap.
+- **Review tables and code.** Saved notes highlight the quoted text when it appears once in a table or fenced code block. If the text is repeated or missing, the note points to the whole block.
+- **Preview what you selected.** Comment drafts show rendered text across paragraphs in block quotes and alerts. Selections across table cells are labeled **Whole table**.
+- **Find keyboard shortcuts faster.** Search by action or key. Press Escape to clear the search before closing the shortcuts window.
+
 ## 0.9.0
 
 Readback's first public release runs on Apple silicon Macs with macOS 14 or later and on x86_64 Linux with glibc 2.35 or later.
