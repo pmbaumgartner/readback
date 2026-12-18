@@ -1,16 +1,12 @@
 use crate::mdast::Node;
 use crate::{
-    Lines, SourceRange,
+    Diagnostic, DiagnosticCode, Lines, Severity, SourceRange,
     grammar::{
         Markup, MarkupPart, MarkupSpan, ParsedComment, ReviewMarkupItem, is_agent_handle, scan,
     },
     sections::{BlockKind, ReviewBlock, ReviewSection, block_at, document_index},
 };
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Severity {
-    Error,
-    Warning,
-}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaitsOn {
     Agent,
@@ -23,27 +19,7 @@ pub enum ApprovalBlocker {
     UndecidedSuggestions,
     WaitingOnAgent,
 }
-/// What a diagnostic reports.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiagnosticCode {
-    UnclosedComment,
-    UnclosedHighlight,
-    UnclosedAddition,
-    UnclosedDeletion,
-    UnclosedSubstitution,
-    NestedReview,
-    UnsafeTableRowThread,
-    UnparsedMarkdown,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Diagnostic {
-    pub severity: Severity,
-    pub code: DiagnosticCode,
-    pub message: String,
-    pub offset: usize,
-    pub line: usize,
-    pub column: usize,
-}
+
 /// The block a comment without a highlight is on, as feedback describes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockAnchor {

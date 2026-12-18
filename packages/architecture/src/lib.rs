@@ -13,6 +13,14 @@ fn production_dependencies() {
             .modules(any_of(["readback_core::**"]))
             .must_not_use(any_of(["std::fs", "std::env", "std::net", "std::process"]))
             .because("the CLI and app should get the same review for the same input"),
+        rule("edit errors are independent of review assembly")
+            .modules(any_of(["readback_core::error::**"]))
+            .must_not_use(any_of(["readback_core::review"]))
+            .because("report a rejected edit with the shared Diagnostic type"),
+        rule("diagnostics are independent of parsing and review assembly")
+            .modules(any_of(["readback_core::diagnostics::**"]))
+            .must_not_use(any_of(["readback_core::grammar", "readback_core::review"]))
+            .because("diagnostics describe a problem before a review document exists"),
         rule("only mdast uses pulldown-cmark")
             .modules(all_except(["readback_core::mdast::**"]))
             .must_not_use(any_of(["pulldown_cmark"]))

@@ -1,7 +1,6 @@
 use crate::mdast::Node;
-use crate::review::{Diagnostic, DiagnosticCode, MarkKind, Severity};
 use crate::{
-    EditError, Lines, SourceRange,
+    Diagnostic, DiagnosticCode, EditError, Lines, MarkKind, Severity, SourceRange,
     structure::{SourceStructure, source_structure},
 };
 

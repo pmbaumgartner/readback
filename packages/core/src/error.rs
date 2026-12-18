@@ -1,5 +1,5 @@
 //! Why a review edit was refused.
-use crate::review::Diagnostic;
+use crate::Diagnostic;
 
 /// Why a review edit was refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

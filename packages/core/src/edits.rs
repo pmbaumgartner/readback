@@ -2,8 +2,8 @@
 use crate::anchors::{self, AnchorPlan};
 use crate::grammar::*;
 use crate::{
-    EditError, Lines, Projection, SourceRange,
-    review::{ReviewDocument, ReviewId, Severity, review_ids},
+    EditError, Lines, Projection, Severity, SourceRange,
+    review::{ReviewDocument, ReviewId, review_ids},
 };
 use std::collections::{BTreeMap, HashMap};
 

@@ -24,6 +24,7 @@ flowchart TD
 | --- | --- | --- |
 | Review syntax, edits and projections | Core | Callers supply the input. Keep direct uses of `std::fs`, `std::env`, `std::net` and `std::process` out of Core so the GUI and CLI agree. |
 | Markdown parsing | Core's `mdast` | Only this module translates pulldown-cmark events into a tree. Rendering and review logic share its byte spans. |
+| Reporting markup problems | Core's `diagnostics` | Parsing, review assembly and edit errors share diagnostic codes, severity and source locations. Neither diagnostics nor edit errors need a review document. |
 | Waiting for a review | Backend's `reviews` | The registry calls the broker. Both use `id::Id` so the broker can identify a waiter independently of file watching. Dependencies between top-level backend modules must stay acyclic. |
 | Saving an open document | GUI's `Document` and backend's `files` | Only `document` in the GUI calls `write_document`. It chooses a version check or explicit overwrite. Calling `write_atomic` directly would bypass conflict handling. |
 | Undo and redo | GUI's `change` | `change` and `edit` work on text without depending on `document`. The editor and the document use the same `HistoryStep` for undo and redo. |
@@ -56,15 +57,16 @@ These are opportunities when working in the relevant code. Each can land
 independently. Remove the corresponding entry once its rule and behavior
 tests pass.
 
-1. **Separate diagnostics from review assembly.** The cycle
-   `error → review → grammar → error` includes `EditError::Diagnostic`.
-   Move `Diagnostic`, `DiagnosticCode` and `Severity` into a shared module,
-   preserve Core's public exports and forbid `error → review`. Check that
-   malformed markup still reports the same codes and source locations.
-2. **Give the platform module the file picker.** Move `app::system_picker`
+1. **Give the platform module the file picker.** Move `app::system_picker`
    behind `platform` while keeping the injectable `Picker`. Restrict `rfd`
    in the GUI to `platform`. Verify that macOS opens the panel on the main
    thread and Linux keeps drawing while the chooser is open.
+2. **Separate parsing from review assembly.** Grammar still imports `MarkKind`
+   from `review`. Move it alongside the clean text representation shared by
+   grammar, review and section indexing. Check source offsets and projections.
+3. **Share comment delimiters.** Structure needs the comment delimiters and
+   their lengths from the grammar. Give both modules a common definition and
+   test comments containing code and HTML.
 
 ### Adding the next rule
 

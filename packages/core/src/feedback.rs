@@ -1,6 +1,7 @@
 use crate::{
+    Severity,
     grammar::{Markup, SuggestionKind},
-    review::{ReviewDocument, ReviewItem, Severity, WaitsOn},
+    review::{ReviewDocument, ReviewItem, WaitsOn},
 };
 use std::path::Path;
 fn quote(value: &str) -> String {
