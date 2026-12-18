@@ -455,6 +455,21 @@ impl ReviewDocument {
         }
         Ok(target)
     }
+
+    /// The block to preview for a new comment that will have neither an
+    /// inline highlight nor a quoted passage, e.g. a selection across cells.
+    pub fn comment_block(&self, s: &str, range: SourceRange) -> Option<usize> {
+        let tree = self.source_tree();
+        let CommentPlan::Anchor(AnchorPlan::Block { after }) =
+            plan_comment(s, tree, &self.source_markup, range).ok()?
+        else {
+            return None;
+        };
+        if anchors::block_quote(s, tree, range).is_some() {
+            return None;
+        }
+        self.block_at(after)
+    }
 }
 
 /// Start a thread on a source range: highlight it, or, in a block that takes no markers,

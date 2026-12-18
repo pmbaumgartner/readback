@@ -21,6 +21,13 @@ pub(super) enum Target {
 }
 
 impl Target {
+    fn whole_block(self, session: &DocumentSession) -> Option<usize> {
+        match self {
+            Self::Passage(range) => session.parsed.comment_block(&session.source, range),
+            _ => None,
+        }
+    }
+
     /// Whether the draft starts a thread, in a card of its own; a reply or an edit sits in
     /// its thread's card.
     pub(super) fn new_thread(&self) -> bool {
@@ -71,6 +78,8 @@ impl Target {
 
 pub(super) struct Draft {
     pub target: Target,
+    /// Cached while the source is unchanged, so painting never plans edits.
+    pub whole_block: Option<usize>,
     pub text: String,
     pub error: Option<String>,
     /// Take keyboard focus on the next frame.
@@ -146,6 +155,7 @@ impl Review {
         }
         self.session.draft = Some(Draft {
             target,
+            whole_block: target.whole_block(&self.session),
             text,
             error: None,
             focus: true,
@@ -159,13 +169,16 @@ impl Review {
     /// active, or else `keep`'s.
     fn record(&mut self, edit: &ReviewSourceEdit, keep: Option<ReviewId>) {
         let ids = edit.ids();
-        let draft = self.session.draft.take().and_then(|d| {
+        let draft = self.session.draft.take();
+        self.replace_source(edit.markdown().to_owned());
+        let draft = draft.and_then(|d| {
+            let target = d.target.remap(edit)?;
             Some(Draft {
-                target: d.target.remap(edit)?,
+                target,
+                whole_block: target.whole_block(&self.session),
                 ..d
             })
         });
-        self.replace_source(edit.markdown().to_owned());
         let kept: HashSet<&ReviewId> = ids.values().collect();
         let added = self
             .session

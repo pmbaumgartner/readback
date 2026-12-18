@@ -44,12 +44,15 @@ fn leading_span(content: &str) -> Option<(&str, usize)> {
 pub(crate) fn quote_len(content: &str) -> Option<usize> {
     leading_span(content).map(|(_, len)| len)
 }
-/// A comment's text after its quoted selection and the `:` and whitespace that follow
-/// it; all of it when it has no quote.
+/// A quoted selection and the comment following its colon.
+pub(crate) fn split_quote(content: &str) -> Option<(&str, &str)> {
+    let (quote, end) = leading_span(content)?;
+    Some((quote, content[end..].strip_prefix(':')?.trim_start()))
+}
+
+/// A comment's text after its quoted selection, or all of it when it has no quote.
 pub(crate) fn unquoted(content: &str) -> &str {
-    leading_span(content)
-        .and_then(|(_, end)| content[end..].strip_prefix(':'))
-        .map_or(content, str::trim_start)
+    split_quote(content).map_or(content, |(_, body)| body)
 }
 
 #[cfg(test)]

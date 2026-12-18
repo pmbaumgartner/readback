@@ -8,6 +8,7 @@ use crate::{
         action::Action,
         decision_button,
         draft::{Draft, Target},
+        layout::{NoteQuote, QUOTE_LIMIT},
     },
     theme::{
         AVATAR, AVATAR_ICON, CONTROL_SM, Palette, RAIL_WIDTH, Tone, inside, margin, radius, space,
@@ -22,8 +23,6 @@ use readback_core::{
 };
 use std::collections::HashMap;
 
-/// Bound the text laid out for a passage or suggestion preview.
-pub(super) const QUOTE_LIMIT: usize = 140;
 /// Who a thread waits on, as the card's heading names it.
 const WAITING_ON_YOU: &str = "Waiting on you";
 const WAITING_ON_AGENT: &str = "Waiting on agent";
@@ -39,6 +38,7 @@ const CHANGED_TEXT: &str = "Changed text";
 /// What a card shows besides its thread.
 pub(super) struct CardView<'a> {
     pub parsed: &'a ReviewDocument,
+    pub quote: Option<&'a NoteQuote>,
     pub item: usize,
     pub hovered: bool,
     /// The row whose comment is selected, when the card is.
@@ -282,20 +282,24 @@ fn frame(ui: &mut Ui, selected: bool, hovered: bool, content: impl FnOnce(&mut U
     rect
 }
 
+/// A draft's target or the passage quoted by a saved block thread.
+fn passage(ui: &mut Ui, label: &str) {
+    let p = Palette::current(ui.ctx());
+    ui.horizontal(|ui| {
+        ui.set_height(CONTROL_SM);
+        let (bar, _) = ui.allocate_exact_size(vec2(3.0, CONTROL_SM - space::S2), Sense::hover());
+        ui.painter()
+            .rect_filled(bar, radius::MARK, p.tone(Tone::Comment).tone);
+        ui::Text::of(label, text::LG, weight::MEDIUM, p.text_secondary)
+            .truncate(ui.available_width())
+            .show(ui);
+    });
+}
+
 /// The new thread's card.
 pub(super) fn new_comment(ui: &mut Ui, label: &str, draft: &mut Draft, out: &mut Out<'_>) -> Rect {
     frame(ui, true, false, |ui| {
-        let p = Palette::current(ui.ctx());
-        ui.horizontal(|ui| {
-            ui.set_height(CONTROL_SM);
-            let (bar, _) =
-                ui.allocate_exact_size(vec2(3.0, CONTROL_SM - space::S2), Sense::hover());
-            ui.painter()
-                .rect_filled(bar, radius::MARK, p.tone(Tone::Comment).tone);
-            ui::Text::of(label, text::LG, weight::MEDIUM, p.text_secondary)
-                .truncate(ui.available_width())
-                .show(ui);
-        });
+        passage(ui, label);
         let id = Id::NULL.with("rail-new-comment");
         out.actions.extend(draft_editor(
             ui,
@@ -505,6 +509,12 @@ fn row_body(
                 };
                 let body = match row.content {
                     Content::Comment(c) => {
+                        let c = if let Some(quote) = line.view.quote.filter(|_| row.root) {
+                            passage(ui, &quote.label);
+                            &quote.body
+                        } else {
+                            c
+                        };
                         let (body, italic) = comment_text(c);
                         let width =
                             ui.available_width() - if line.continuation { reserve } else { 0.0 };

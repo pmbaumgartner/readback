@@ -892,6 +892,89 @@ fn deciding_in_a_small_window_returns_to_the_passage() {
 }
 
 #[test]
+fn a_selection_across_cells_or_the_comment_delimiter_previews_the_block() {
+    for (source, selected, label) in [
+        (
+            "| Name | Value |\n| --- | --- |\n| cost | tax |\n",
+            "cost | tax",
+            "Whole table",
+        ),
+        ("```\ntext <<} more\n```\n", "<<}", "Code block"),
+    ] {
+        let mut o = open("block.md", source);
+        o.compose(selected);
+        assert!(o.has(label));
+        type_text(&mut o, "Check both");
+        command(&mut o, Key::Enter);
+        assert_eq!(o.file(), format!("{source}\n{{>>Check both<<}}\n"));
+        o.tool("Resolve thread", "Check both", Click);
+        assert_eq!(o.file(), source);
+    }
+}
+
+#[test]
+fn a_note_spanning_quoted_paragraphs_previews_the_rendered_text() {
+    for prefix in ["> ", "> [!NOTE]\n> "] {
+        let selection = "first **line**.\n>\n> The second";
+        let source = format!("{prefix}The {selection} line.\n");
+        let mut o = open("paragraphs.md", &source);
+        o.compose(selection);
+        assert!(o.has("“first line. The second”"));
+        type_text(&mut o, "Keep together");
+        command(&mut o, Key::Enter);
+        assert_eq!(
+            o.file(),
+            source.replace(
+                selection,
+                &format!("{{=={selection}==}}{{>>Keep together<<}}")
+            )
+        );
+        o.card("Keep together", Click);
+        assert_eq!(copy(&mut o), ["first line.\nThe second"]);
+        o.tool("Resolve thread", "Keep together", Click);
+        assert_eq!(o.file(), source);
+    }
+}
+
+#[test]
+fn saved_cell_and_code_notes_select_the_drawn_passage_and_leave_the_block_intact() {
+    for (source, selected, shown) in [
+        (
+            "| Name | Value |\n| --- | --- |\n| cost\\|tax | 3 |\n",
+            "cost\\|tax",
+            "cost|tax",
+        ),
+        (
+            "> | Name | Value |\n> | --- | --- |\n> | café | 3 |\n",
+            "café",
+            "café",
+        ),
+        (
+            "```txt\none\n{++literal++}\n```\n",
+            "{++literal++}",
+            "{++literal++}",
+        ),
+    ] {
+        let mut o = open("quoted.md", source);
+        o.compose(selected);
+        assert!(o.has(&format!("“{shown}”")));
+        type_text(&mut o, "Check this");
+        command(&mut o, Key::Enter);
+        let note = format!("`{selected}`: Check this");
+        assert_eq!(o.file(), format!("{source}\n{{>>{note}<<}}\n"));
+        assert!(o.has(&format!("“{shown}”")));
+        assert!(o.has("Check this"));
+        o.card(&note, Click);
+        assert_eq!(copy(&mut o), [shown]);
+        o.tool("Resolve thread", &note, Click);
+        assert_eq!(o.file(), source);
+        command(&mut o, Key::Z);
+        o.card(&note, Click);
+        assert_eq!(copy(&mut o), [shown]);
+    }
+}
+
+#[test]
 fn the_question_toggle_marks_a_comment_after_its_quote_and_its_card_is_tagged() {
     let source = "# Costs\n\n| Name | Value |\n| --- | --- |\n| total_cost | 3 |\n";
     let mut s = open("questions.md", source);

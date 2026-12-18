@@ -366,6 +366,44 @@ mod tests {
         .clear();
     }
 
+    #[test]
+    fn table_notes_bracket_their_row_and_fall_back_to_the_block_for_repeated_values() {
+        let source = "> | Name | Qty |\n> | --- | ---: |\n> | {==first==}{>>x | y<<} | 5 |\n> | last | 5 |\n\n\
+                      {>>@ai:codex: `last`: Q: keep?<<}{>>Yes<<}\n\n{>>`5`: check count<<}";
+        laid_out(source, |layout, doc| {
+            assert_eq!(
+                doc.diagnostics[0].code,
+                readback_core::DiagnosticCode::UnsafeTableRowThread
+            );
+            assert_eq!(doc.items.len(), 3);
+            let block = layout.blocks[0];
+            for (item, text) in ["first", "last"].into_iter().enumerate() {
+                let (run, chars) = layout.item_spans(item).next().unwrap();
+                let run = &layout.runs[run];
+                assert_eq!(run.chars(chars), text);
+                let rect = layout.anchors[item].unwrap().rect;
+                assert_eq!(rect.right(), layout.size.x);
+                assert!(rect.contains(run.rect().center()));
+                assert!(rect.height() < block.height());
+                assert_eq!(layout.mark_at(run.rect().center()), Some(item));
+            }
+            assert_eq!(layout.anchors[2].unwrap().rect, block);
+            assert!(layout.item_spans(2).next().is_none());
+        });
+    }
+
+    #[test]
+    fn a_quote_cannot_select_only_part_of_an_entity_or_a_link_destination() {
+        let source =
+            "| Name |\n| --- |\n| A &amp; [B](url) |\n\n{>>`amp`: entity<<}\n\n{>>`url`: link<<}";
+        laid_out(source, |layout, _| {
+            for item in 0..2 {
+                assert_eq!(layout.anchors[item].unwrap().rect, layout.blocks[0]);
+                assert!(layout.item_spans(item).next().is_none());
+            }
+        });
+    }
+
     /// A drawn passage whose text appears once in the source, so its source bounds are
     /// known without the source map.
     struct Candidate {

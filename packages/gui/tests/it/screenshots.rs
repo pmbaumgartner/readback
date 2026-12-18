@@ -16,6 +16,9 @@ const GROUPS: &[&[&str]] = &[
     &["filtered-help"],
     &["comment-saved"],
     &["comment-box"],
+    &["table-note"],
+    &["whole-table"],
+    &["quote-note"],
     &["review", "selection-menu", "focus"],
     &["edit", "edit-find"],
     &["invalid-pattern"],
@@ -148,6 +151,31 @@ fn capture(h: &mut Harness, doc: &Path, screen: &str, path: &Path) {
             press(h, Key::C);
             type_text(h, "Explain why this matters.");
             click(h, Role::Button, "Save");
+        }
+        "table-note" | "whole-table" | "quote-note" => {
+            scroll_to(h, "## Survey sites", 130.0);
+            let (passage, prefix, note) = match screen {
+                "table-note" => (
+                    "Old pump",
+                    "`Old pump`: ",
+                    "Is this still the best landmark for new volunteers?",
+                ),
+                "whole-table" => (
+                    "Old pump | Midmorning",
+                    "",
+                    "Could we add a column for walking time?",
+                ),
+                _ => (
+                    "Five egrets",
+                    "",
+                    "Can we identify the species from the survey photos?",
+                ),
+            };
+            select(h, passage);
+            press(h, Key::C);
+            type_text(h, note);
+            command(h, Key::Enter);
+            h.get_by_label(&format!("Select comment: {prefix}{note}"));
         }
         "focus" => {
             for _ in 0..4 {

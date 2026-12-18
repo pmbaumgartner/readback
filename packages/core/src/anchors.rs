@@ -3,7 +3,7 @@
 // code body of its block.
 use crate::mdast::{Kind, Node};
 use crate::quote::quote;
-use crate::{EditError, SourceRange};
+use crate::{CleanRange, EditError, ReviewDocument, SourceRange};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum AnchorPlan {
@@ -69,6 +69,59 @@ fn selection<'a>(tree: &Node, block: &'a str, r: SourceRange) -> Option<&'a str>
 /// fenced code body.
 pub(crate) fn block_quote(s: &str, tree: &Node, r: SourceRange) -> Option<String> {
     selection(tree, s, r).and_then(quote)
+}
+
+impl ReviewDocument {
+    /// Recover a block thread's quoted range and remaining comment for display.
+    /// The quote must identify one uninterrupted occurrence in a cell or
+    /// fenced code body. The thread itself still belongs to the block.
+    pub fn quoted_selection(&self, item: usize) -> Option<(SourceRange, &str)> {
+        let item = self.items.get(item)?;
+        let block = &self.blocks[item.block?];
+        if !item.markup.is_standalone() || item.offset < block.to {
+            return None;
+        }
+        let (needle, body) = crate::quote::split_quote(&item.thread.first()?.content)?;
+        if needle.trim().is_empty() {
+            return None;
+        }
+        let node = block
+            .path
+            .iter()
+            .try_fold(&self.mdast, |n, &i| n.children.get(i))?;
+        let mut found = None;
+        for domain in domains(
+            node,
+            SourceRange {
+                from: node.span.0,
+                to: node.span.1,
+            },
+        ) {
+            let text = self.clean.text.get(domain.from..domain.to)?;
+            let Some(at) = text.find(needle) else {
+                continue;
+            };
+            // Check from both ends to catch overlapping matches too.
+            if found.is_some() || text.rfind(needle) != Some(at) {
+                return None;
+            }
+            let from = domain.from + at;
+            found = Some(self.clean.source_range(CleanRange {
+                from,
+                to: from + needle.len(),
+            }));
+        }
+        // Never turn text inside or across existing markup into a second mark.
+        let r = found?;
+        if self
+            .source_markup
+            .iter()
+            .any(|m| m.offset < r.to && r.from < m.end_offset)
+        {
+            return None;
+        }
+        Some((r, body))
+    }
 }
 
 /// Decide whether a selection anchors inline (`{==...==}{>>...<<}`) or as a block thread
@@ -284,6 +337,40 @@ mod tests {
         assert!(next.contains("{>>``` 😀 {++i;++}"));
         let s = "```\nx <<} y\n```";
         assert!(add(s, "<<}").ends_with("\n\n{>>Please fix.<<}"));
+    }
+    #[test]
+    fn saved_quotes_locate_only_the_original_block_in_source_bytes() {
+        for (s, exact) in [
+            (
+                "{>>intro<<}\n\n> | A | B |\n> | - | - |\n> | 名\\|字 | 42 |\n\n名\\|字",
+                "名\\|字",
+            ),
+            ("```\r\n😀 {++i;++} `a`\r\nnext ``\r\n```", "`a`\r\nnext ``"),
+        ] {
+            let edited = add(s, exact);
+            let doc = crate::review_document(&edited);
+            let (r, body) = doc.quoted_selection(doc.items.len() - 1).unwrap();
+            assert_eq!(body, "Please fix.");
+            assert_eq!(r.from, s.find(exact).unwrap());
+            assert_eq!(&edited[r.from..r.to], exact);
+            assert!(doc.clean.marks.is_empty());
+        }
+    }
+    #[test]
+    fn ambiguous_stale_and_inline_quotes_do_not_claim_a_passage() {
+        for (row, content) in [
+            ("one | one", "`one`: ambiguous"),
+            ("aaa | two", "`aa`: overlapping"),
+            ("one | two", "`gone`: stale"),
+            ("one | two", "`one` is code"),
+            ("one | two", "`one | two`: across cells"),
+            ("{==one==} | two", "`one`: marked"),
+            ("one | two", "` `: blank"),
+        ] {
+            let s = format!("| A | B |\n| - | - |\n| {row} |\n\n{{>>{content}<<}}");
+            let doc = crate::review_document(&s);
+            assert_eq!(doc.quoted_selection(0), None, "{s}");
+        }
     }
     #[test]
     fn block_html_in_a_footnote_takes_a_block_thread() {

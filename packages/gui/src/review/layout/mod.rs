@@ -10,7 +10,7 @@ use super::diagrams::Rendered;
 use crate::{
     icons::Icon,
     prose::Prose,
-    theme::{CONTROL_SM, Palette, space},
+    theme::{CONTROL_SM, NOTE_HEAD, Palette, space},
 };
 use blocks::BlockStyle;
 use egui::{Color32, Context, Galley, Pos2, Rect, Stroke, Vec2, text::CCursor, vec2};
@@ -18,7 +18,7 @@ use mdast::number_footnotes;
 pub(crate) use mdast::reference_key;
 use readback_core::mdast::{Kind, alt};
 use readback_core::source_map::CharSpan;
-use readback_core::{MarkKind, ReviewDocument, SectionKey};
+use readback_core::{MarkKind, ReviewDocument, SectionKey, SourceRange};
 use std::{
     collections::{HashMap, HashSet},
     ops::Range,
@@ -55,6 +55,37 @@ pub struct MarkSpan {
     pub item: Option<usize>,
     pub kind: MarkKind,
     pub chars: Range<usize>,
+}
+
+/// The connector brackets this rectangle. A passage aligns the note's
+/// heading with a line, while a whole block aligns the two top edges.
+#[derive(Clone, Copy)]
+pub(super) struct NoteAnchor {
+    pub rect: Rect,
+    pub card_top: f32,
+}
+
+impl NoteAnchor {
+    pub(super) fn block(rect: Rect) -> Self {
+        Self {
+            rect,
+            card_top: rect.top(),
+        }
+    }
+}
+
+/// A block thread whose quoted selection is visible in the document.
+pub(super) struct NoteQuote {
+    pub label: String,
+    pub body: String,
+}
+
+/// Bound the text laid out for a passage or suggestion preview.
+pub(super) const QUOTE_LIMIT: usize = 140;
+
+pub(super) fn quote_label(text: &str) -> String {
+    let excerpt = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    format!("“{excerpt}”")
 }
 
 /// A link's chars in its run and where it points.
@@ -118,6 +149,21 @@ impl SourceControl {
 }
 
 impl Run {
+    /// A saved quote must start and end on drawn character boundaries.
+    /// A partial escape or a hidden link destination has no such passage.
+    fn quoted_chars(&self, range: SourceRange) -> Option<Range<usize>> {
+        let start = self
+            .spans
+            .iter()
+            .position(|s| s.range().is_some_and(|r| r.from == range.from))?;
+        let end = self
+            .spans
+            .iter()
+            .rposition(|s| s.range().is_some_and(|r| r.to == range.to))?
+            + 1;
+        (start < end).then_some(start..end)
+    }
+
     pub fn rect(&self) -> Rect {
         Rect::from_min_size(self.pos, self.galley.size())
     }
@@ -131,21 +177,24 @@ impl Run {
 
     /// The row containing the marked character. At a soft wrap the insertion
     /// point can be on the preceding line, but the character is on the next.
-    pub(super) fn anchor_line(&self, ch: usize, width: f32) -> Rect {
+    pub(super) fn anchor_line(&self, ch: usize, width: f32) -> NoteAnchor {
         let cursor = CCursor {
             prefer_next_row: true,
             ..CCursor::new(ch)
         };
         let row = self.galley.layout_from_cursor(cursor).row;
         let Some(row) = self.galley.rows.get(row) else {
-            return Rect::from_min_size(self.pos, Vec2::ZERO);
+            return NoteAnchor::block(Rect::from_min_size(self.pos, Vec2::ZERO));
         };
         let mut line = row.rect().translate(self.pos.to_vec2());
         // A narrower run can have more content to its right, e.g. another table cell.
         if self.galley.job.wrap.max_width < width {
             line.max.x = width;
         }
-        line
+        NoteAnchor {
+            rect: line,
+            card_top: line.center().y - NOTE_HEAD,
+        }
     }
 
     /// The text a link draws.
@@ -214,9 +263,10 @@ pub struct Layout {
     pub size: Vec2,
     /// Rect per ReviewDocument block, `Rect::NOTHING` until laid out.
     pub blocks: Vec<Rect>,
-    /// Each item's first marked row, or a zero-height line at its block's top.
+    /// Each item's first marked row, or the whole block out to the margin.
     /// None until laid out, or for an item on no block.
-    pub anchors: Vec<Option<Rect>>,
+    pub(super) anchors: Vec<Option<NoteAnchor>>,
+    pub(super) quotes: HashMap<usize, NoteQuote>,
     /// The footnote definitions laid out so far.
     pub notes: Vec<Note>,
     pub(super) source_controls: Vec<SourceControl>,
@@ -314,6 +364,7 @@ impl Layout {
             size: vec2(key.width, 0.0),
             blocks: vec![Rect::NOTHING; doc.blocks.len()],
             anchors: vec![None; doc.items.len()],
+            quotes: HashMap::new(),
             notes: vec![],
             source_controls: vec![],
             index: Index {
@@ -460,15 +511,56 @@ impl Layout {
                 }
             }
         }
-        for (anchor, item) in self.anchors.iter_mut().zip(&doc.items) {
-            if anchor.is_none() {
-                *anchor = item
-                    .block
-                    .map(|b| self.blocks[b])
-                    .filter(|r| *r != Rect::NOTHING)
-                    .map(|r| Rect::from_min_max(r.min, r.right_top()));
+        for (i, item) in doc.items.iter().enumerate() {
+            let Some(block) = item.block else { continue };
+            if self.anchors[i].is_some() || self.blocks[block] == Rect::NOTHING {
+                continue;
             }
+            self.anchors[i] = self
+                .anchor_quote(doc, i, block, first_run)
+                .or_else(|| self.block_anchor(block));
         }
+    }
+
+    /// A quoted cell or code passage has no inline CriticMarkup. Give it
+    /// the same hit area, selection and connector as a highlight.
+    fn anchor_quote(
+        &mut self,
+        doc: &ReviewDocument,
+        item: usize,
+        block: usize,
+        first_run: usize,
+    ) -> Option<NoteAnchor> {
+        let (range, body) = doc.quoted_selection(item)?;
+        for run in &mut self.runs[first_run..] {
+            if run.block != Some(block) {
+                continue;
+            }
+            let Some(chars) = run.quoted_chars(range) else {
+                continue;
+            };
+            let line = run.anchor_line(chars.start, self.size.x);
+            let excerpt = run.chars(chars.start..chars.end.min(chars.start + QUOTE_LIMIT));
+            self.quotes.insert(
+                item,
+                NoteQuote {
+                    label: quote_label(&excerpt),
+                    body: body.to_owned(),
+                },
+            );
+            run.marks.push(MarkSpan {
+                item: Some(item),
+                kind: MarkKind::Highlight,
+                chars,
+            });
+            return Some(line);
+        }
+        None
+    }
+
+    pub(super) fn block_anchor(&self, block: usize) -> Option<NoteAnchor> {
+        let rect = self.blocks[block];
+        (rect != Rect::NOTHING).then(|| NoteAnchor::block(rect.with_max_x(self.size.x)))
     }
 }
 
@@ -497,9 +589,9 @@ mod tests {
                 links: vec![],
             };
             let second = run.galley.rows[1].rect().translate(run.pos.to_vec2());
-            assert_eq!(run.anchor_line(start, width), second);
+            assert_eq!(run.anchor_line(start, width).rect, second);
             // A table cell occupies only part of the column.
-            assert_eq!(run.anchor_line(start, 400.0).right(), 400.0);
+            assert_eq!(run.anchor_line(start, 400.0).rect.right(), 400.0);
         });
     }
 }

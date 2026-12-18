@@ -64,7 +64,8 @@ impl Bracket {
 /// Any vertical travel stays inside the gutter, clear of both columns.
 pub(crate) fn note_connector(painter: &Painter, line: Rect, note: Rect, p: &Palette) {
     let margin = note.left() - RAIL_GAP;
-    let y = line.center().y;
+    // Meet a line at its center, but keep a whole block's note near its top.
+    let y = line.center().y.min(line.top() + crate::theme::NOTE_HEAD);
     let head = note.top() + crate::theme::NOTE_HEAD;
     let target = if (head - y).abs() < space::S5 {
         y

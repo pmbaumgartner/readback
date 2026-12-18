@@ -5,17 +5,19 @@ mod composer;
 mod confirm;
 
 use super::{
-    Active, DocumentSession, Review, action::Action, coordinates::Coordinates, draft::Target,
-    layout::Layout,
+    Active, DocumentSession, Review,
+    action::Action,
+    coordinates::Coordinates,
+    draft::Target,
+    layout::{Layout, NoteAnchor, QUOTE_LIMIT, quote_label},
 };
 use crate::{
-    theme::{
-        MOTION_MOVE, NOTE_HEAD, Palette, RAIL_GAP, RAIL_OVERDRAW, RAIL_WIDTH, space, text, weight,
-    },
+    theme::{MOTION_MOVE, Palette, RAIL_GAP, RAIL_OVERDRAW, RAIL_WIDTH, space, text, weight},
     ui,
 };
 use card::CardView;
 use egui::{Id, Order, Pos2, Rect, Role, Ui, UiBuilder, WidgetInfo, pos2, vec2};
+use readback_core::{BlockKind, SourceRange};
 use std::collections::HashMap;
 
 /// Space between cards.
@@ -82,14 +84,14 @@ impl Card {
 
 /// A card on the track: where its anchor is, which card it is and how tall it was.
 struct TrackEntry {
-    anchor: Rect,
+    anchor: NoteAnchor,
     card: Card,
     height: f32,
 }
 
 /// The new note's first line in the document and a short, rendered quotation.
 struct ComposerAnchor {
-    line: Rect,
+    line: NoteAnchor,
     label: String,
 }
 
@@ -104,7 +106,7 @@ struct Sink {
 }
 
 /// Card tops for anchors sorted by y: the active card at its anchor, the others pushed
-/// away from it so none overlap, then all moved down if the first starts above `min`.
+/// away from it so none overlap. Stop pushing once there is room again.
 fn place(anchors: &[f32], heights: &[f32], active: Option<usize>, min: f32) -> Vec<f32> {
     let n = anchors.len();
     let mut tops = anchors.to_vec();
@@ -115,14 +117,9 @@ fn place(anchors: &[f32], heights: &[f32], active: Option<usize>, min: f32) -> V
     for i in (0..a).rev() {
         tops[i] = anchors[i].min(tops[i + 1] - CARD_GAP - heights[i]);
     }
-    for i in a + 1..n {
-        tops[i] = anchors[i].max(tops[i - 1] + heights[i - 1] + CARD_GAP);
-    }
-    if tops[0] < min {
-        let shift = min - tops[0];
-        for t in &mut tops {
-            *t += shift;
-        }
+    tops[0] = tops[0].max(min);
+    for i in 1..n {
+        tops[i] = tops[i].max(tops[i - 1] + heights[i - 1] + CARD_GAP);
     }
     tops
 }
@@ -143,45 +140,38 @@ impl Rail<'_> {
             .is_some_and(|d| d.target.new_thread())
     }
 
-    /// Where a new thread's draft card sits: the first drawn character of its passage,
-    /// or else the top of the block it is on, such as a rule or an image, which draw no
-    /// text; the top of the rail for a document comment (even on empty/image-only docs).
+    /// Preview the same passage or whole block the saved thread will point at.
     fn composer_anchor(&self, layout: &Layout) -> Option<ComposerAnchor> {
-        let range = match &self.session.draft.as_ref()?.target {
-            Target::Passage(range) => *range,
+        let draft = self.session.draft.as_ref()?;
+        let range = match draft.target {
+            Target::Passage(range) => range,
             Target::Document => {
                 return Some(ComposerAnchor {
-                    line: Rect::ZERO,
+                    line: NoteAnchor::block(Rect::ZERO),
                     label: "Whole document".into(),
                 });
             }
             Target::Reply(_) | Target::Edit(_) | Target::Wording(_) => return None,
         };
-        let drawn = layout.runs.iter().find_map(|run| {
-            let start = run
-                .spans
-                .iter()
-                .position(|s| s.range().is_some_and(|r| r.intersects(range)))?;
-            let count = run.spans[start..]
-                .iter()
-                .take(card::QUOTE_LIMIT)
-                .take_while(|s| s.range().is_none_or(|r| r.from < range.to))
-                .count();
-            let quote = run.chars(start..start + count);
-            let excerpt = quote.split_whitespace().collect::<Vec<_>>().join(" ");
-            Some(ComposerAnchor {
-                line: run.anchor_line(start, layout.size.x),
-                label: format!("“{excerpt}”"),
-            })
-        });
-        drawn.or_else(|| {
-            let block = self.session.parsed.block_at(range.from)?;
-            Some(layout.blocks[block])
-                .filter(|r| *r != Rect::NOTHING)
-                .map(|r| ComposerAnchor {
-                    line: Rect::from_min_max(r.min, r.right_top()),
-                    label: "Selected block".into(),
-                })
+        let block = if let Some(block) = draft.whole_block {
+            block
+        } else if let Some(passage) = passage_preview(layout, range) {
+            return Some(passage);
+        } else {
+            self.session.parsed.block_at(range.from)?
+        };
+        let label = match self.session.parsed.blocks[block].kind {
+            BlockKind::Table => "Whole table",
+            BlockKind::Code => "Code block",
+            BlockKind::Blockquote => "Block quote",
+            BlockKind::Alert => "Alert",
+            BlockKind::Image => "Image",
+            BlockKind::Hr => "Section break",
+            _ => "Selected block",
+        };
+        Some(ComposerAnchor {
+            line: layout.block_anchor(block)?,
+            label: label.into(),
         })
     }
 
@@ -289,7 +279,7 @@ impl Rail<'_> {
         composer: Option<ComposerAnchor>,
         sink: &mut Sink,
     ) {
-        let entry = |anchor: Rect, card: Card| TrackEntry {
+        let entry = |anchor: NoteAnchor, card: Card| TrackEntry {
             anchor,
             card,
             height: self
@@ -307,7 +297,7 @@ impl Rail<'_> {
         if let Some(anchor) = &composer {
             track.push(entry(anchor.line, Card::Composer));
         }
-        track.sort_by(|a, b| a.anchor.top().total_cmp(&b.anchor.top()));
+        track.sort_by(|a, b| a.anchor.rect.top().total_cmp(&b.anchor.rect.top()));
         let linked = self.linked_card();
         let active = if self.drafting_thread() {
             Some(Card::Composer)
@@ -315,16 +305,7 @@ impl Rail<'_> {
             self.session.active_item().map(Card::Item)
         };
         let active = active.and_then(|a| track.iter().position(|e| e.card == a));
-        let anchors: Vec<f32> = track
-            .iter()
-            .map(|e| {
-                if e.anchor.is_positive() {
-                    e.anchor.center().y - NOTE_HEAD
-                } else {
-                    e.anchor.top()
-                }
-            })
-            .collect();
+        let anchors: Vec<f32> = track.iter().map(|e| e.anchor.card_top).collect();
         let heights: Vec<f32> = track.iter().map(|e| e.height).collect();
         let tops = place(&anchors, &heights, active, start.y);
         let motion = if ui.style().animation_time > 0.0 && !self.snap {
@@ -347,8 +328,8 @@ impl Rail<'_> {
             if !rect.intersects(clip) {
                 continue;
             }
-            let anchor = entry.anchor.top();
-            let line = self.origin.screen_rect(entry.anchor);
+            let anchor = entry.anchor.card_top;
+            let line = self.origin.screen_rect(entry.anchor.rect);
             let connect = Some(entry.card) == linked && line.is_positive();
             let hint = (entry.card != Card::Composer && (top - anchor).abs() > HINT_DISTANCE)
                 .then_some(if top > anchor {
@@ -400,6 +381,11 @@ impl Rail<'_> {
             .map(|a| a.row);
         let view = CardView {
             parsed: &self.session.parsed,
+            quote: self
+                .session
+                .layout
+                .as_ref()
+                .and_then(|l| l.quotes.get(&item)),
             item,
             hovered: self.rail_state.hovered == Some(item) && pressed_row.is_none(),
             pressed_row,
@@ -531,6 +517,42 @@ impl Review {
     }
 }
 
+/// A selection can span several paragraphs, including inside quotes and alerts.
+fn passage_preview(layout: &Layout, range: SourceRange) -> Option<ComposerAnchor> {
+    let mut line = None;
+    let mut excerpt = String::new();
+    let mut remaining = QUOTE_LIMIT;
+    for run in &layout.runs {
+        let Some(start) = run
+            .spans
+            .iter()
+            .position(|s| s.range().is_some_and(|r| r.intersects(range)))
+        else {
+            continue;
+        };
+        line.get_or_insert_with(|| run.anchor_line(start, layout.size.x));
+        let count = run.spans[start..]
+            .iter()
+            .take(remaining)
+            .take_while(|s| s.range().is_none_or(|r| r.from < range.to))
+            .count();
+        excerpt.push_str(&run.chars(start..start + count));
+        remaining -= count;
+        if remaining == 0
+            || run.spans[start + count - 1]
+                .range()
+                .is_some_and(|r| r.to >= range.to)
+        {
+            break;
+        }
+        excerpt.push(' ');
+    }
+    Some(ComposerAnchor {
+        line: line?,
+        label: quote_label(&excerpt),
+    })
+}
+
 /// The pointer, when it is over this surface rather than a popup or another panel.
 fn layout_hover(ui: &Ui) -> Option<Pos2> {
     let pos = ui.input(|i| i.pointer.hover_pos())?;
@@ -550,9 +572,10 @@ mod tests {
         assert!(clear(&tops), "{tops:?}");
         assert_eq!((tops[1], tops[2]), (110.0, 400.0));
         assert!(tops[0] < 100.0);
-        // Cards that would start above the minimum move down together.
-        let tops = place(&[10.0, 20.0], &[50.0, 50.0], Some(1), 30.0);
+        // A crowded start must not move a later note away from its row.
+        let tops = place(&[10.0, 20.0, 400.0], &[50.0; 3], Some(2), 30.0);
         assert!(clear(&tops), "{tops:?}");
         assert_eq!(tops[0], 30.0);
+        assert_eq!(tops[2], 400.0);
     }
 }

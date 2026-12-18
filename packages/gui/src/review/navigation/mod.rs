@@ -465,7 +465,7 @@ impl Review {
         if reading_focus::is_on(ctx) {
             self.scroll_current(ctx);
         } else if let Some(anchor) = self.session.layout().and_then(|l| l.anchors[item]) {
-            let y = anchor.top();
+            let y = anchor.rect.top();
             let line = egui::Rect::from_x_y_ranges(
                 0.0..=0.0,
                 y..=y + crate::prose::Prose::current(ctx).line_height(),
