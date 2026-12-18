@@ -52,6 +52,10 @@ fn production_dependencies() {
                 any_of(["std::fs::metadata"]),
             )
             .because("Document owns conflict handling. Load image bytes through read_asset"),
+        rule("shortcut help stays independent of the window")
+            .modules(any_of(["readback_gui::shortcuts::**"]))
+            .must_not_use(any_of(["readback_gui::app"]))
+            .because("keep action labels in shortcuts and let App handle requests"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))
             .must_only_use(any_of([

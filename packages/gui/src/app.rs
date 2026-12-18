@@ -2,6 +2,7 @@
 //! mode. File and open events arrive from the backend's registry on a channel.
 pub(crate) mod navigation;
 
+pub use crate::shortcuts::TOUR;
 use crate::shortcuts::{
     CLOSE_TAB, COPY_CLEAN, DISTRACTION_FREE, OPEN, QUIT, REDO, SAVE, SWITCH_MODE, UNDO,
     consume_exact,
@@ -25,9 +26,6 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc,
 };
-
-/// The action that opens the tour, in the empty window and shortcut help.
-pub const TOUR: &str = "Take the tour";
 
 /// Asks the reviewer for documents to open and sends back those chosen, none if cancelled.
 pub type Picker = Box<dyn Fn(&Context, mpsc::Sender<Vec<PathBuf>>) + Send>;

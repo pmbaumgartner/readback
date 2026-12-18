@@ -14,6 +14,9 @@ use egui::{
 /// The shortcut help dialog's title, also its accessible name.
 pub const HELP_TITLE: &str = "Review keyboard shortcuts";
 
+/// The action that opens the tour, in the empty window and shortcut help.
+pub const TOUR: &str = "Take the tour";
+
 const HELP_DESCRIPTION: &str = "In Review, keys move through the document and never change its text; in Edit, letters type. Comment and label act on the selected text, otherwise the current block.";
 
 // Every key the app binds, once. Handlers consume these, the macOS menu bar takes them
@@ -419,7 +422,7 @@ fn help_body(ui: &mut Ui, overlay: &mut ui::Overlay, tour: &mut bool) {
             if ui::key_tooltip(close, "Close", "Esc").clicked() {
                 overlay.close = true;
             }
-            if ui.add(Button::new(crate::app::TOUR).small()).clicked() {
+            if ui.add(Button::new(TOUR).small()).clicked() {
                 *tour = true;
                 overlay.close = true;
             }
