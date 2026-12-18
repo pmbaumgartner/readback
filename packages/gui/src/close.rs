@@ -7,7 +7,6 @@ const TITLE: &str = "Unsaved changes";
 use crate::{
     App,
     document::Write,
-    open_documents::file_name,
     theme::{Palette, Tone, space},
     ui::{self, Button, ModalKind},
 };
@@ -210,7 +209,7 @@ impl App {
             if editing {
                 return format!(
                     "{} has an unfinished suggestion edit. Cancel to keep editing or discard unsaved changes and close.",
-                    file_name(&confirm.path)
+                    ui::file_name(&confirm.path)
                 );
             }
             let overwrite = pending.is_some_and(|tab| tab.doc.state().disk_changed());
@@ -221,7 +220,7 @@ impl App {
             };
             format!(
                 "{} could not be saved. {next} Discard closes without saving; Cancel keeps your work open.",
-                file_name(&confirm.path)
+                ui::file_name(&confirm.path)
             )
         });
         let error = confirm.filter(|_| !editing).map(|c| c.error.clone());

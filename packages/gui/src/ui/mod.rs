@@ -20,6 +20,13 @@ use crate::theme::{COPIED_HOLD, DISABLED_OPACITY, Palette, WAITING_BUBBLE, radiu
 use egui::{
     Color32, Pos2, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, vec2,
 };
+use std::path::Path;
+
+/// A path's last component for display in tabs, links and dialogs.
+pub(crate) fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+}
 
 /// A short confirmation owned by the control that copied the text.
 #[derive(Clone, Copy)]

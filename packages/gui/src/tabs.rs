@@ -3,7 +3,7 @@ use crate::shortcuts::{CLOSE_TAB, GO_TO_TAB, NEXT_TAB, PREVIOUS_TAB, consume_exa
 use crate::{
     document::SaveState,
     icons::Icon,
-    open_documents::{OpenDocuments, Tab, file_name},
+    open_documents::{OpenDocuments, Tab},
     theme::{CONTROL, Palette, Tone, WAITING_BUBBLE, space, text, weight},
     ui::{self, Button},
 };
@@ -29,7 +29,7 @@ fn waiting_on_reviewer(tab: &Tab) -> usize {
 
 /// The parent folder's name, shown when two open documents share a file name.
 fn folder(tab: &Tab) -> String {
-    tab.path().parent().map_or_else(String::new, file_name)
+    tab.path().parent().map_or_else(String::new, ui::file_name)
 }
 
 /// The open documents, one row each with its state, waiting count and close button. A

@@ -45,7 +45,7 @@ impl Target {
                 format!("Go to {what}; {} comes back", shortcuts::label(&BACK))
             }
             Self::Document(path, heading) => {
-                let name = crate::open_documents::file_name(path);
+                let name = ui::file_name(path);
                 match heading {
                     Some(slug) => format!("Open {name} at #{slug}"),
                     None => format!("Open {name}"),

@@ -589,6 +589,11 @@ fn a_relative_markdown_link_opens_or_focuses_its_tab_at_the_heading() {
         assert_eq!(tabs(&h), ["index.md"], "{name} opened");
     }
 
+    let link = crate::common::pos(&mut h, "the later part");
+    h.hover_at(link);
+    until(&mut h, "the link's file name and heading", |h| {
+        h.query_by_label("Open other.md at #later").is_some()
+    });
     click(&mut h, Role::Link, "the later part");
     assert_eq!(tabs(&h), ["index.md", "other.md"]);
     assert_eq!(active(&h), "other.md");

@@ -3,7 +3,7 @@
 use super::App;
 use crate::{
     Direction,
-    open_documents::{Mode, OpenDocuments, SurfaceKind, Tab, file_name},
+    open_documents::{Mode, OpenDocuments, SurfaceKind, Tab},
     review::navigation::Bookmark,
     shortcuts::{self, BACK, FORWARD, GO_TO_HEADING, REOPEN_TAB, consume_exact},
     theme::{CONTROL, Palette, space, text, weight},
@@ -189,7 +189,7 @@ pub(crate) fn recent_button(ui: &mut Ui) -> bool {
 }
 
 fn recent_row(ui: &mut Ui, path: &Path) -> egui::Response {
-    let name = file_name(path);
+    let name = ui::file_name(path);
     let parent = path.parent().unwrap_or(Path::new("")).display();
     let label = format!("{name} — {parent}");
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), CONTROL), Sense::hover());

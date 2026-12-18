@@ -83,6 +83,10 @@ fn production_dependencies() {
                 "readback_gui::open_documents",
             ]))
             .because("pass the active Mode to shortcuts and let App handle requests"),
+        rule("review is independent of open tabs")
+            .modules(any_of(["readback_gui::review::**"]))
+            .must_not_use(any_of(["readback_gui::open_documents"]))
+            .because("use ui::file_name for links and let the window open the target"),
         rule("tab state is independent of the header")
             .modules(any_of(["readback_gui::open_documents::**"]))
             .must_not_use(any_of(["readback_gui::header"]))

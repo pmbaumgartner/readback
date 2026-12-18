@@ -41,12 +41,6 @@ pub(crate) enum Surface {
     Edit,
 }
 
-/// A path's last component, for tabs, the header and dialogs.
-pub(crate) fn file_name(path: &Path) -> String {
-    path.file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
-}
-
 pub struct Tab {
     /// A restored position waits for this tab's first parse, even in the background.
     resume: Option<usize>,
@@ -150,7 +144,7 @@ impl Tab {
 
     /// The file name, for tabs and the header.
     pub fn name(&self) -> String {
-        file_name(self.path())
+        crate::ui::file_name(self.path())
     }
 
     pub fn mode(&self) -> Mode {
