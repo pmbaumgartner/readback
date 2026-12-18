@@ -8,13 +8,12 @@ mod review_controls;
 mod send_feedback;
 mod word_count;
 
+use super::{App, sidebar::Sidebar};
 use crate::{
-    App,
     document::{Document, SaveState, Write},
     icons::Icon,
     open_documents::{Mode, OpenDocuments, Tab},
     prose::Prose,
-    sidebar::Sidebar,
     theme::{
         self, CONTROL, HEADER_NAME_NARROW, HEADER_NAME_WIDTH, PROSE_SIZE, PROSE_SIZE_MAX,
         PROSE_SIZE_MIN, Palette, Tone, space, text, weight,
@@ -30,21 +29,9 @@ use readback_core::Projection;
 
 /// How a save state shows in the header and the disk notice.
 impl SaveState {
-    /// The tab list's word for it; none while saved.
-    pub(crate) fn short(self) -> Option<&'static str> {
-        match self {
-            Self::Saved => None,
-            Self::Saving => Some("saving"),
-            Self::Failed => Some("error"),
-            Self::Changed => Some("changed"),
-            Self::Conflict => Some("conflict"),
-            Self::Paused => Some("paused"),
-        }
-    }
-
     /// The header's status and the disk notice's title; none while the document is saved
     /// or about to be.
-    pub(crate) fn title(self) -> Option<&'static str> {
+    pub(super) fn title(self) -> Option<&'static str> {
         match self {
             SaveState::Saved | SaveState::Saving => None,
             SaveState::Failed => Some("Save failed"),
@@ -55,7 +42,7 @@ impl SaveState {
     }
 
     /// A failed save is danger; a disk change is a warning.
-    pub(crate) fn tone(self) -> Tone {
+    pub(super) fn tone(self) -> Tone {
         if self == SaveState::Failed {
             Tone::Danger
         } else {
@@ -86,7 +73,7 @@ impl App {
     /// In a narrow window the header gives way a step at a time (see [`Fit`]), last of
     /// all onto two rows: it measures what it needed this frame and lays out at the next
     /// step on the next.
-    pub(crate) fn header(&mut self, ui: &mut Ui, p: &Palette) {
+    pub(super) fn header(&mut self, ui: &mut Ui, p: &Palette) {
         let Self {
             registry,
             open_documents,
@@ -153,7 +140,7 @@ impl App {
     }
 
     /// The disk notice: what changed and the reviewer's choices.
-    pub(crate) fn disk_notice(&mut self, ui: &mut Ui, p: &Palette) {
+    pub(super) fn disk_notice(&mut self, ui: &mut Ui, p: &Palette) {
         let Some(tab) = self.open_documents.active_mut() else {
             return;
         };
@@ -370,22 +357,22 @@ fn save_status(ui: &mut Ui, p: &Palette, doc: &Document) {
 /// How far the header has given way to a narrow window. Each step keeps one more
 /// control to its icon or shortens it, in this order, until everything fits.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Fit(u8);
+struct Fit(u8);
 
 impl Fit {
-    pub(crate) const COPY_ICON: Self = Self(1);
-    pub(crate) const WORDS_ICON: Self = Self(2);
-    pub(crate) const WAITING_SHORT: Self = Self(3);
-    pub(crate) const VIEW_SHORT: Self = Self(4);
-    pub(crate) const DOCUMENTS_ICON: Self = Self(5);
-    pub(crate) const POSITION_SHORT: Self = Self(6);
-    pub(crate) const NAME_SHORT: Self = Self(7);
+    const COPY_ICON: Self = Self(1);
+    const WORDS_ICON: Self = Self(2);
+    const WAITING_SHORT: Self = Self(3);
+    const VIEW_SHORT: Self = Self(4);
+    const DOCUMENTS_ICON: Self = Self(5);
+    const POSITION_SHORT: Self = Self(6);
+    const NAME_SHORT: Self = Self(7);
     /// The actions move to a second row.
-    pub(crate) const TWO_ROWS: Self = Self(8);
+    const TWO_ROWS: Self = Self(8);
     const STEPS: usize = 9;
 
     /// Whether the header has taken this step.
-    pub(crate) fn has(self, step: Self) -> bool {
+    fn has(self, step: Self) -> bool {
         self >= step
     }
 }
@@ -438,8 +425,7 @@ fn measure(ctx: &Context, content: Id, need: f32, available: f32) {
 }
 
 /// What a preview tells the reviewer, in the view select and its announcement.
-pub(crate) const PREVIEW_DESCRIPTION: &str =
-    "Read-only preview. This view does not change the file.";
+const PREVIEW_DESCRIPTION: &str = "Read-only preview. This view does not change the file.";
 
 /// A suggestion view's name: the document with its review markup, or a preview.
 fn view_label(view: Option<Projection>) -> &'static str {
@@ -487,7 +473,7 @@ const COPY_PATH: &str = "Copy path";
 const COPIED: &str = "Copied";
 
 /// Copy a projection without saving the tab or making any suggestion decisions.
-pub(crate) fn copy_clean(ctx: &Context, tab: &mut Tab) {
+pub(super) fn copy_clean(ctx: &Context, tab: &mut Tab) {
     let view = tab.copy_projection();
     // In Edit, a large document's latest revision may still be on the parser thread.
     let markdown = match tab.parse.parsed(tab.doc.revision()) {

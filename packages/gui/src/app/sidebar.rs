@@ -1,7 +1,7 @@
 //! The documents sidebar: open documents above the active document's outline. Docked
 //! in a wide window; below that a sheet opened from the header's Documents button.
+use super::App;
 use crate::{
-    App,
     icons::Icon,
     tabs::{self, TabAction},
     theme::{self, CONTROL, Palette, space, text, weight},
@@ -10,7 +10,7 @@ use crate::{
 use egui::{Context, Id, Role, Ui};
 
 #[derive(Default)]
-pub(crate) struct Sidebar {
+pub(super) struct Sidebar {
     docked: bool,
     /// The sheet is open, in a window too narrow to dock the sidebar.
     sheet: bool,
@@ -32,13 +32,13 @@ impl Sidebar {
     }
 
     /// Whether the sidebar is docked beside the document, rather than overlaid.
-    pub(crate) fn docked(&self) -> bool {
+    pub(super) fn docked(&self) -> bool {
         self.docked
     }
 
     /// The header's Documents button, while the sidebar is not docked; `icon_only` in a
     /// narrow window.
-    pub(crate) fn trigger(&mut self, ui: &mut Ui, icon_only: bool) {
+    pub(super) fn trigger(&mut self, ui: &mut Ui, icon_only: bool) {
         if self.docked {
             return;
         }
@@ -64,7 +64,7 @@ impl Sidebar {
 
 impl App {
     /// The docked sidebar, as a panel before the header and the document.
-    pub(crate) fn docked_sidebar(&mut self, ui: &mut Ui, p: &Palette) {
+    pub(super) fn docked_sidebar(&mut self, ui: &mut Ui, p: &Palette) {
         self.sidebar.fit(ui.ctx());
         if !self.sidebar.docked {
             return;
@@ -84,7 +84,7 @@ impl App {
     /// The sheet, while it is open: after the header that opens it, and before the
     /// document, so it takes Escape first. Escape, a click on the scrim or its close
     /// button closes it, and so does choosing a document or a section, which places focus.
-    pub(crate) fn sidebar_sheet(&mut self, ctx: &Context, p: &Palette) {
+    pub(super) fn sidebar_sheet(&mut self, ctx: &Context, p: &Palette) {
         if self.open_documents.active().is_none() {
             self.sidebar.sheet = false;
         }
@@ -124,7 +124,7 @@ impl App {
                         }
                     }
                     if !self.open_documents.recent().is_empty() {
-                        chosen = crate::app::navigation::recent_button(ui);
+                        chosen = super::navigation::recent_button(ui);
                     }
                 });
             },

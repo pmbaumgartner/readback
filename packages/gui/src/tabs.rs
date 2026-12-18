@@ -17,10 +17,17 @@ pub(crate) enum TabAction {
 
 /// A tab's save state, when it is worth showing, and whether it needs attention.
 fn status(tab: &Tab) -> Option<(&'static str, bool)> {
-    match tab.doc.state() {
-        SaveState::Saved if tab.external_changed => Some(("changed on disk", true)),
-        state => Some((state.short()?, state.needs_attention())),
-    }
+    let state = tab.doc.state();
+    let label = match state {
+        SaveState::Saved if tab.external_changed => return Some(("changed on disk", true)),
+        SaveState::Saved => return None,
+        SaveState::Saving => "saving",
+        SaveState::Failed => "error",
+        SaveState::Changed => "changed",
+        SaveState::Conflict => "conflict",
+        SaveState::Paused => "paused",
+    };
+    Some((label, state.needs_attention()))
 }
 
 fn waiting_on_reviewer(tab: &Tab) -> usize {

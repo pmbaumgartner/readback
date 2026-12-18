@@ -1,6 +1,9 @@
 //! The window: open documents, the header, and the surface for the active document's
 //! mode. File and open events arrive from the backend's registry on a channel.
-pub(crate) mod navigation;
+pub mod close;
+mod header;
+mod navigation;
+mod sidebar;
 
 use crate::bindings::{
     CLOSE_TAB, COPY_CLEAN, DISTRACTION_FREE, OPEN, QUIT, REDO, SAVE, SWITCH_MODE, UNDO,
@@ -8,7 +11,6 @@ use crate::bindings::{
 };
 pub use crate::shortcuts::TOUR;
 use crate::{
-    close::Closing,
     document::{HistoryStep, Origin, Write},
     icons::Icon,
     open_documents::{Mode, OpenDocuments, Surface, Tab},
@@ -16,6 +18,7 @@ use crate::{
     theme::{self, Palette, space, text, weight},
     ui::{self, Button},
 };
+use close::Closing;
 use egui::{Context, Role, Ui};
 use readback_backend::{
     events::{Event, Registry, Subscription},
@@ -46,12 +49,12 @@ pub struct App {
     /// The registry subscription for the open paths; dropping it unsubscribes.
     subscription: Option<(Vec<PathBuf>, Subscription)>,
     /// Something to tell the reviewer, such as a failed action.
-    pub(crate) notice: Option<String>,
+    notice: Option<String>,
     /// A tab or window close waiting for drafts to save.
-    pub(crate) closing: crate::close::Guard,
-    pub(crate) sidebar: crate::sidebar::Sidebar,
+    pub(crate) closing: close::Guard,
+    sidebar: sidebar::Sidebar,
     /// A window command. A new launch always has a way back to the controls.
-    pub(crate) distraction_free: bool,
+    distraction_free: bool,
     /// Asks for documents to open: the system's Open dialog, unless a test replaces it.
     pub picker: Picker,
     /// The answer of the Open dialog while it is open.
@@ -135,8 +138,8 @@ impl App {
             subscription: None,
             now: 0.0,
             notice: None,
-            closing: crate::close::Guard::default(),
-            sidebar: crate::sidebar::Sidebar::default(),
+            closing: close::Guard::default(),
+            sidebar: sidebar::Sidebar::default(),
             distraction_free: false,
             picker: Box::new(crate::platform::picker::open),
             picking: None,
@@ -310,7 +313,7 @@ impl App {
     }
 
     /// Hide the window, whose documents are closed, and keep running for the next one.
-    pub(crate) fn hide_window(&mut self) {
+    fn hide_window(&mut self) {
         self.visibility = WindowVisibility::Hiding;
         self.ctx.request_repaint();
     }
@@ -358,7 +361,7 @@ impl App {
             self.distraction_free = !self.distraction_free;
         }
         if copy {
-            crate::header::copy_clean(&self.ctx, tab);
+            header::copy_clean(&self.ctx, tab);
         }
         crate::prose::keys(&self.ctx);
         if switch && !tab.previewing() {
@@ -570,7 +573,7 @@ impl App {
 
     /// Save tabs and preferences immediately. Coalesce reading progress during
     /// scrolling and typing, flushing any pending update when the window closes.
-    pub(crate) fn persist(&mut self, flush: bool) {
+    fn persist(&mut self, flush: bool) {
         let now = (
             self.open_documents.open_tabs(),
             crate::preferences::get(&self.ctx),
@@ -604,7 +607,7 @@ impl App {
         }
     }
 
-    pub(crate) fn tab_action(&mut self, action: crate::tabs::TabAction) {
+    fn tab_action(&mut self, action: crate::tabs::TabAction) {
         match action {
             crate::tabs::TabAction::Activate(i) => self.open_documents.activate(i),
             crate::tabs::TabAction::Close(i) => {

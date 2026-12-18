@@ -45,6 +45,10 @@ fn production_dependencies() {
             .modules(any_of(["readback_backend::**"]))
             .must_be_acyclic_between(any_of(["readback_backend::*"]))
             .because("keep shared types below the services that use them"),
+        rule("GUI modules form no cycles")
+            .modules(any_of(["readback_gui::**"]))
+            .must_be_acyclic_between(any_of(["readback_gui::*"]))
+            .because("keep window coordination in app and pass data and actions to controls"),
         rule("editing and undo work independently of Document")
             .modules(any_of([
                 "readback_gui::change::**",
@@ -104,9 +108,9 @@ fn production_dependencies() {
             .modules(any_of(["readback_gui::review::**"]))
             .must_not_use(any_of(["readback_gui::open_documents"]))
             .because("use ui::file_name for links and let the window open the target"),
-        rule("tab state is independent of the header and outline controls")
+        rule("tab state is independent of the window and outline controls")
             .modules(any_of(["readback_gui::open_documents::**"]))
-            .must_not_use(any_of(["readback_gui::header", "readback_gui::outline"]))
+            .must_not_use(any_of(["readback_gui::app", "readback_gui::outline"]))
             .because("keep word counts, feedback and heading state on the tab"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))

@@ -20,10 +20,15 @@ flowchart TD
 
 ## Boundaries we enforce
 
-Within Core and within the backend, dependencies between top-level modules
-must stay acyclic. Submodules count toward their parent. For example, the
-grammar uses `structure` to skip literal Markdown. If `structure` needs a
-delimiter, it gets it from `marker` so it can run independently of the grammar.
+Core, the backend and the GUI each enforce acyclic dependencies between
+their top-level modules. Submodules count toward their parent. For example,
+Core's grammar uses `structure` to skip literal Markdown. Both get their
+delimiters from `marker`, so `structure` can run independently of the grammar.
+
+In the GUI, `app` owns the window. Its `close`, `header`, `navigation` and
+`sidebar` submodules implement parts of `App` and can share its private
+state. The window coordinates the tabs and controls. A tab can update its
+parse, word counts and feedback without depending on the window.
 
 | Change | Owner | What the rule protects |
 | --- | --- | --- |
@@ -63,20 +68,14 @@ It also skips unused manifest dependencies and macro expansions. Keep
 [Clippy's method and type restrictions](../clippy.toml) and behavioral tests
 for conflicts, undo and external edits.
 
-## Incremental improvements
-
-`app`, `close`, `header` and `sidebar` all implement methods on `App`.
-Treat them as one window when checking for cycles between GUI modules.
-
-### Adding the next rule
+## Adding the next rule
 
 Start with a specific dependency that would undermine a design decision.
 Explain the alternative in `.because(...)` and try one forbidden import to
 confirm the test fails. For a necessary exception, use `.ignoring_use(...)`
 on the narrowest module and target. Record why it exists here.
 
-Use `must_be_acyclic_between` on one GUI group at a time after removing its
-reverse dependencies. If protecting the build graph becomes important,
-check manifest dependencies separately with `reading_dependencies()` and
-filter to direct dependencies. This keeps transitive packages out of the
-source rules.
+The `must_be_acyclic_between` checks include new top-level modules
+automatically. To check the crate map itself, use `reading_dependencies()`
+separately and filter to direct dependencies. This keeps transitive
+packages out of the source rules.

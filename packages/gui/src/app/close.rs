@@ -4,8 +4,8 @@
 //! review waiting on the documents it closes.
 const TITLE: &str = "Unsaved changes";
 
+use super::App;
 use crate::{
-    App,
     document::Write,
     theme::{Palette, Tone, space},
     ui::{self, Button, ModalKind},
@@ -63,7 +63,7 @@ impl Guard {
     }
 
     /// Whether a close waits for the reviewer's answer.
-    pub(crate) fn asking(&self) -> bool {
+    pub(super) fn asking(&self) -> bool {
         matches!(self.0, GuardState::Confirming { .. })
     }
 }
@@ -196,7 +196,7 @@ impl App {
     }
 
     /// The "Unsaved changes" dialog, while a close waits for the reviewer.
-    pub(crate) fn close_dialog(&mut self, ui: &mut Ui, p: &Palette) {
+    pub(super) fn close_dialog(&mut self, ui: &mut Ui, p: &Palette) {
         let confirm = match &self.closing.0 {
             GuardState::Confirming { confirm, .. } => Some(confirm),
             _ => None,

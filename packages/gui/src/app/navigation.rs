@@ -173,7 +173,7 @@ fn recent_id() -> Id {
     Id::NULL.with("recent-documents")
 }
 
-pub(crate) fn recent_button(ui: &mut Ui) -> bool {
+pub(super) fn recent_button(ui: &mut Ui) -> bool {
     let button = ui.add(Button::new("Recent").variant(Variant::Ghost).small());
     let key = bindings::label(&REOPEN_TAB);
     if ui::tooltip(
