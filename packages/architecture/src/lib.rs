@@ -20,11 +20,11 @@ fn production_dependencies() {
         rule("the review broker stays independent of file watching")
             .modules(any_of(["readback_backend::reviews::**"]))
             .must_not_use(any_of(["readback_backend::events"]))
-            .ignoring_use(
-                any_of(["readback_backend::reviews"]),
-                any_of(["readback_backend::events::Id"]),
-            )
-            .because("the registry calls the broker. They share only an ID generator"),
+            .because("the registry calls the broker. Use id::Id for a waiting review"),
+        rule("backend modules form no cycles")
+            .modules(any_of(["readback_backend::**"]))
+            .must_be_acyclic_between(any_of(["readback_backend::*"]))
+            .because("keep shared types below the services that use them"),
         rule("GUI saves go through Document")
             .modules(any_of(["readback_gui::**"]))
             .must_not_use(any_of([

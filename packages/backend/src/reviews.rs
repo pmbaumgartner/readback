@@ -1,6 +1,6 @@
 //! Reviews waiting on the app: at most one per document, answered once when the reviewer
 //! sends it, approves the document or closes it.
-use crate::{events::Id, paths::DocumentPath};
+use crate::{id::Id, paths::DocumentPath};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::{

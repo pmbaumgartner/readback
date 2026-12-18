@@ -1,6 +1,7 @@
 //! The open registry and file subscriptions.
 use crate::{
     files,
+    id::Id,
     paths::{self, DocumentPath},
     reviews::{ReviewBroker, ReviewWait},
 };
@@ -10,23 +11,10 @@ use parking_lot::Mutex;
 use std::{
     collections::{BTreeSet, HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
-    sync::{
-        Arc, Weak,
-        atomic::{AtomicU64, Ordering},
-        mpsc,
-    },
+    sync::{Arc, Weak, mpsc},
     time::SystemTime,
 };
-/// Names a subscription or a waiting review. They never leave the process, so a counter
-/// keeps them unique.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Id(u64);
-impl Id {
-    pub(crate) fn next() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        Self(NEXT.fetch_add(1, Ordering::Relaxed))
-    }
-}
+
 #[derive(Clone, Debug)]
 pub enum Event {
     File(FileEvent),

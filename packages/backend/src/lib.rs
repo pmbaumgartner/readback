@@ -6,6 +6,7 @@
 //! [`files::NotUtf8`], or the `std::io::Error` the system gave.
 pub mod events;
 pub mod files;
+mod id;
 pub mod paths;
 pub mod profile;
 pub mod reviews;
