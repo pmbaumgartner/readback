@@ -648,22 +648,27 @@ mod tests {
 
     #[test]
     fn diagnostics_and_literal_ranges() {
-        for (s, code) in [
-            ("{++unfinished", DiagnosticCode::UnclosedAddition),
-            ("{--unfinished", DiagnosticCode::UnclosedDeletion),
-            ("{>>unfinished", DiagnosticCode::UnclosedComment),
-            ("{==unfinished", DiagnosticCode::UnclosedHighlight),
-            ("{~~old~~}", DiagnosticCode::UnclosedSubstitution),
-            ("{++outer {--inner--}++}", DiagnosticCode::NestedReview),
+        for (s, code, hint) in [
+            ("{++unfinished", DiagnosticCode::UnclosedAddition, "++}"),
+            ("{--unfinished", DiagnosticCode::UnclosedDeletion, "--}"),
+            ("{>>unfinished", DiagnosticCode::UnclosedComment, "Comment"),
+            (
+                "{==unfinished",
+                DiagnosticCode::UnclosedHighlight,
+                "Highlight",
+            ),
+            ("{~~old~~}", DiagnosticCode::UnclosedSubstitution, "~>"),
+            (
+                "{++outer {--inner--}++}",
+                DiagnosticCode::NestedReview,
+                "nested",
+            ),
         ] {
-            assert_eq!(
-                scan_review_items(s)
-                    .1
-                    .iter()
-                    .map(|d| d.code)
-                    .collect::<Vec<_>>(),
-                vec![code]
-            );
+            let (_, diagnostics) = scan_review_items(s);
+            assert_eq!(diagnostics.len(), 1, "{s}");
+            let d = &diagnostics[0];
+            assert_eq!(d.code, code, "{s}");
+            assert!(d.message.contains(hint), "{s}: {}", d.message);
         }
         for s in [
             "`{++inserted++}`",

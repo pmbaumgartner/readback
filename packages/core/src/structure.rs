@@ -351,6 +351,8 @@ mod tests {
     #[test]
     fn consecutive_comments_must_end_at_a_block_boundary() {
         let thread = "{>>one<<}{>>two<<}";
+        let second_body = thread.find("two").unwrap();
+        assert_eq!(find_comment_close(thread, second_body), Some(thread.len()));
         for after in ["", "\nAfter", "\r\nAfter", "\rAfter"] {
             assert_eq!(comment_end(&format!("{thread}{after}")), Some(thread.len()));
         }
