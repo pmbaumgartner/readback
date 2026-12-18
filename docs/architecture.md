@@ -39,6 +39,7 @@ delimiter, it gets it from `marker` so it can run independently of the grammar.
 | Shortcut help | GUI's `shortcuts` | The window passes the active `Mode` and handles tour requests. Help and hints are independent of `app` and `open_documents`. Previews keep Review help but hide the hint strip. |
 | Links to other documents | GUI's `review` | Review uses `ui::file_name` for tooltips and asks the window to open the target. It never needs to look up open tabs. |
 | Word counts and feedback | GUI's `open_documents` | Each tab owns its counts and saved feedback preview. The header draws the controls. A tab can validate and deliver feedback without importing the header. |
+| Heading navigation | GUI's `open_documents` | Each tab stores its current heading, picker selection and pending editor focus. The outline draws from the tab's parse. The tab decides when to parse without importing the outline. |
 | Reusable controls | GUI's `ui` | Controls can use Rust's standard libraries, egui, icons, theme and other controls. The view decides what an action does. |
 | Mermaid execution | GUI's diagram engine | Pele packages the bytecode. The engine owns QuickJS and its time and memory limits. Layout calls `diagrams::render`. |
 
@@ -63,16 +64,9 @@ for conflicts, undo and external edits.
 
 ## Incremental improvements
 
-The GUI has two groups of modules with cycles. The window group spans
-`app`, `close`, `header` and `sidebar`. All four implement methods on
-`App`. Treat them as one window when evaluating dependencies. The other
-group spans `open_documents` and `outline`.
-
-1. **Keep outline state on the tab.** The outline reads the active tab, which
-   stores `outline::State` and uses `outline::INLINE_INDEX`. Keep the picker
-   state and parse threshold with the tab and the controls in `outline`.
-   Check heading navigation and editor focus before forbidding
-   `open_documents → outline`.
+1. **Group the window implementation.** `app`, `close`, `header` and
+   `sidebar` all implement methods on `App`. Treat them as one window
+   when checking for cycles between GUI modules.
 2. **Separate key bindings from shortcut help.** The editor and macOS menu
    import key definitions from `shortcuts`, which also draws the help dialog.
    Move the definitions, matching and label formatting into a module that

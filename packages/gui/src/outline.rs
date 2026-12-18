@@ -2,7 +2,7 @@
 //! the current section holds the current block; in Edit it holds the caret, and
 //! choosing a heading puts the caret on it.
 use crate::{
-    open_documents::Tab,
+    open_documents::{SurfaceKind, Tab, headings::Picker},
     review::navigation::set_aria_current,
     theme::{BRACKET, BRACKET_STROKE, CONTROL, Palette, space, text, weight},
     ui,
@@ -12,54 +12,19 @@ use egui::{
 };
 use readback_core::{ReviewSection, SectionKey};
 
-/// A draft up to this size is parsed in the frame, so its outline and Edit's colors
-/// never lag behind an edit: a fraction of a frame's work. A longer one is parsed on
-/// the parser's thread.
-pub(crate) const INLINE_INDEX: usize = 128 * 1024;
-
-/// Where the outline last put the current row, and when a chosen heading gives Edit the
-/// keys.
-#[derive(Default)]
-pub(crate) struct State {
-    picker: Picker,
-    /// The current key shown last frame, to keep a newly current row in view.
-    shown: Option<SectionKey>,
-    /// The pass in which a chosen heading asked for the editor to take the keys.
-    focus_editor: Option<u64>,
-}
-
-impl State {
-    /// Whether the editor takes the keys a chosen heading asked for, now: after the pass
-    /// whose click chose it, which would move focus again, and once no modal holds focus,
-    /// such as the sheet the outline was in. Answers yes once.
-    pub(crate) fn take_focus_editor(&mut self, ctx: &Context) -> bool {
-        let Some(chosen) = self.focus_editor else {
-            return false;
-        };
-        let ready =
-            ctx.cumulative_pass_nr() > chosen && ctx.memory(|m| m.top_modal_layer()).is_none();
-        if ready {
-            self.focus_editor = None;
-        } else {
-            ctx.request_repaint();
-        }
-        ready
-    }
-}
-
 /// The outline; true when a heading was chosen.
 pub(crate) fn show(ui: &mut Ui, tab: &mut Tab) -> bool {
     let p = Palette::current(ui.ctx());
     let chosen = match tab.kind() {
         // A suggestion preview is read whole; its outline would steer the hidden Review.
-        crate::open_documents::SurfaceKind::Preview(_) => return false,
-        crate::open_documents::SurfaceKind::Review => {
+        SurfaceKind::Preview(_) => return false,
+        SurfaceKind::Review => {
             let review = &tab.review;
             let current = review.current_section();
             let sections = &review.session.parsed.sections;
             list(ui, p, &mut tab.outline.shown, current, sections)
         }
-        crate::open_documents::SurfaceKind::Edit => {
+        SurfaceKind::Edit => {
             let Some(editor) = tab.editor_mut() else {
                 return false;
             };
@@ -87,8 +52,8 @@ pub(crate) fn show(ui: &mut Ui, tab: &mut Tab) -> bool {
 
 fn go_to(ctx: &Context, tab: &mut Tab, from: usize) {
     match tab.kind() {
-        crate::open_documents::SurfaceKind::Preview(_) => {}
-        crate::open_documents::SurfaceKind::Review => {
+        SurfaceKind::Preview(_) => {}
+        SurfaceKind::Review => {
             if let Some(block) = tab.review.session.parsed.block_at(from) {
                 tab.review
                     .nav
@@ -101,11 +66,10 @@ fn go_to(ctx: &Context, tab: &mut Tab, from: usize) {
                 }
             });
         }
-        crate::open_documents::SurfaceKind::Edit => {
+        SurfaceKind::Edit => {
             if let Some(editor) = tab.editor_mut() {
                 editor.set_caret(from);
-                tab.outline.focus_editor = Some(ctx.cumulative_pass_nr());
-                ctx.request_repaint();
+                tab.outline.request_editor_focus(ctx);
             }
         }
     }
@@ -255,12 +219,6 @@ fn row(ui: &mut Ui, p: &Palette, section: &ReviewSection, current: bool) -> Resp
     } else {
         response
     }
-}
-
-#[derive(Default)]
-struct Picker {
-    query: String,
-    selected: usize,
 }
 
 fn picker_id() -> Id {

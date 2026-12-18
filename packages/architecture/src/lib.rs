@@ -87,10 +87,10 @@ fn production_dependencies() {
             .modules(any_of(["readback_gui::review::**"]))
             .must_not_use(any_of(["readback_gui::open_documents"]))
             .because("use ui::file_name for links and let the window open the target"),
-        rule("tab state is independent of the header")
+        rule("tab state is independent of the header and outline controls")
             .modules(any_of(["readback_gui::open_documents::**"]))
-            .must_not_use(any_of(["readback_gui::header"]))
-            .because("keep word counts and feedback on the tab and draw the controls in header"),
+            .must_not_use(any_of(["readback_gui::header", "readback_gui::outline"]))
+            .because("keep word counts, feedback and heading state on the tab"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))
             .must_only_use(any_of([

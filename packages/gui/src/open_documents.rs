@@ -1,6 +1,7 @@
 //! The window's open documents. Each tab owns its file, its surface and the state of its
 //! Review and Edit surfaces, so switching tabs restores where the reviewer was.
 pub(crate) mod feedback;
+pub(crate) mod headings;
 mod word_count;
 
 pub use crate::Mode;
@@ -61,7 +62,7 @@ pub struct Tab {
     pub(crate) parse: ParseCache,
     /// The file changed on disk while this tab was inactive.
     pub(crate) external_changed: bool,
-    pub(crate) outline: crate::outline::State,
+    pub(crate) outline: headings::Outline,
 }
 
 /// A successful write belongs to this tab and exactly the revision it saved.
@@ -93,7 +94,7 @@ impl Tab {
             word_counts: Default::default(),
             send_feedback: Default::default(),
             round: None,
-            outline: crate::outline::State::default(),
+            outline: Default::default(),
         }
     }
 
@@ -221,9 +222,7 @@ impl Tab {
         let revision = self.doc.revision();
         // Edit can open after this frame's `sync_reviews`: a short draft is parsed here,
         // so its first frame has its colors.
-        if self.doc.text().len() <= crate::outline::INLINE_INDEX
-            && self.parse.parsed(revision).is_none()
-        {
+        if self.doc.text().len() <= INLINE_PARSE_LIMIT && self.parse.parsed(revision).is_none() {
             self.parse.parse_inline(revision, self.doc.text());
         }
         let Some(editor) = &mut self.editor else {
@@ -382,6 +381,10 @@ impl Tab {
         Ok(())
     }
 }
+
+/// Parse short drafts in the same frame so the outline and Edit's colors stay
+/// in sync with typing. Longer drafts normally use the parser thread.
+const INLINE_PARSE_LIMIT: usize = 128 * 1024;
 
 /// Core's parse of a document's text at a revision, made on the parser's thread.
 struct Parsed {
@@ -710,7 +713,7 @@ impl OpenDocuments {
                 }
             } else if tab.mode() == Mode::Edit {
                 let text = tab.doc.text();
-                if text.len() <= crate::outline::INLINE_INDEX {
+                if text.len() <= INLINE_PARSE_LIMIT {
                     if tab.parse.parsed(revision).is_none() {
                         tab.parse.parse_inline(revision, text);
                     }
