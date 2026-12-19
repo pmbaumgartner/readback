@@ -1,0 +1,88 @@
+#!/bin/sh
+# Local shortcuts. Keep CI and development on the same check script.
+set -eu
+
+usage() {
+    cat <<'EOF'
+Usage
+  ./dev test [filter]                  Run GUI tests matching a module or test name
+  ./dev mutate [gamma run options]      Mutation-test readback-core (requires cargo-gamma 0.9.2)
+  ./dev shot list                      List screenshot names
+  ./dev shot SCREEN [THEME] [WxH]      Render a screen (light, dark or both, 1280x860)
+  ./dev shot all                       Render the full gallery in both themes
+  ./dev inspect [document.md]          Open an isolated copy for egui-mcp
+  ./dev check                          Run the full pre-commit checks
+EOF
+}
+
+fail() {
+    echo "$*" >&2
+    exit 2
+}
+
+root=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+command=${1:-help}
+if [ "$#" -gt 0 ]; then shift; fi
+case "$command" in
+    test)
+        [ "$#" -le 1 ] || fail "Usage: ./dev test [filter]"
+        cd "$root"
+        if [ "$#" -eq 1 ]; then
+            case "$1" in
+                -*|'') fail "Use a test name or module as the filter" ;;
+            esac
+            if [ -f "packages/gui/tests/it/$1.rs" ] && grep -Fxq "mod $1;" packages/gui/tests/it/main.rs; then
+                set -- "$1::"
+            else
+                # A typo should not look like a passing run of zero tests.
+                matches=$(cargo test --quiet --locked -p readback-gui --test it -- --list "$1")
+                [ -n "$matches" ] || fail "No GUI tests match $1"
+            fi
+        fi
+        exec cargo test --locked -p readback-gui --test it -- --quiet "$@"
+        ;;
+    mutate)
+        cd "$root"
+        command -v cargo-gamma >/dev/null || fail "Install with cargo install --locked --version '=0.9.2' cargo-gamma"
+        # Give each mutant the same generated examples. Mutant failures are artificial.
+        export PROPTEST_RNG_SEED="${PROPTEST_RNG_SEED:-42}" PROPTEST_DISABLE_FAILURE_PERSISTENCE=1
+        # A deleted loop increment can hang the parser. Scale the timeout with the baseline.
+        exec cargo gamma run -p readback-core --cargo-arg=--locked \
+            --minimum-test-timeout 2 --test-timeout-multiplier 2 "$@"
+        ;;
+    shot)
+        [ "$#" -ge 1 ] && [ "$#" -le 3 ] || fail "Usage: ./dev shot SCREEN [light|dark|both] [WIDTHxHEIGHT]"
+        if [ "$1" = list ] && [ "$#" -ne 1 ]; then fail "Usage: ./dev shot list"; fi
+        theme=light
+        if [ "$1" = all ]; then theme=both; fi
+        export READBACK_SHOT="$1" READBACK_SHOT_THEME="${2:-$theme}" READBACK_SHOT_SIZE="${3:-1280x860}"
+        export READBACK_SHOTS="${READBACK_SHOTS:-$root/target/shots}"
+        # Cargo runs the test binary in the crate directory.
+        case "$READBACK_SHOTS" in
+            /*) ;;
+            *) READBACK_SHOTS="$PWD/$READBACK_SHOTS" ;;
+        esac
+        cd "$root"
+        exec cargo test --locked -p readback-gui --test it -- --ignored --exact screenshots::screenshots --nocapture
+        ;;
+    inspect)
+        [ "$#" -le 1 ] || fail "Usage: ./dev inspect [document.md]"
+        doc=${1:-$root/packages/gui/tests/fixtures/field-guide.md}
+        [ -f "$doc" ] || fail "Cannot find $doc"
+        work=$(mktemp -d /tmp/readback-inspect.XXXXXX)
+        trap 'rm -rf "$work"' EXIT
+        cp -- "$doc" "$work/review.md"
+        export READBACK_DATA_DIR="$work/data" XDG_STATE_HOME="$work/state"
+        # Let the OS choose a free loopback port. Only attach to the address the app reports.
+        export EGUI_INSPECTION=127.0.0.1:0
+        cd "$root"
+        cargo run --locked -p readback-gui --features inspection -- "$work/review.md"
+        ;;
+    check)
+        [ "$#" -eq 0 ] || fail "Usage: ./dev check"
+        cd "$root"
+        exec scripts/check.sh
+        ;;
+    help|-h|--help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac

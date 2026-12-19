@@ -1,0 +1,497 @@
+{
+  "packages": {
+    "rust-accesskit-0.25.2": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "accesskit",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium"
+      ]
+    },
+    "rust-accesskit_atspi_common-0.21.1": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "adapters/atspi-common",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium"
+      ]
+    },
+    "rust-accesskit_consumer-0.39.2": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "accesskit_consumer",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium"
+      ]
+    },
+    "rust-accesskit_macos-0.27.2": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "adapters/macos",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium"
+      ]
+    },
+    "rust-accesskit_unix-0.24.1": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "adapters/unix",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT"
+      ]
+    },
+    "rust-accesskit_winit-0.34.2": {
+      "repository": "https://github.com/AccessKit/accesskit",
+      "commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "path_in_vcs": "adapters/winit",
+      "license": "Apache-2.0",
+      "files": [
+        "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE"
+      ]
+    },
+    "rust-block2-0.5.1": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "4fc083f1c6d6784577e38b0ee8dbd344481e2fd2",
+      "path_in_vcs": "crates/block2",
+      "license": "MIT",
+      "files": [
+        "objc2-4fc083f1c6d6784577e38b0ee8dbd344481e2fd2-LICENSE.txt"
+      ]
+    },
+    "rust-block2-0.6.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "b4167b582b2f75f9a1be75495c41b765344fd03c",
+      "path_in_vcs": "crates/block2",
+      "license": "MIT",
+      "files": [
+        "objc2-b4167b582b2f75f9a1be75495c41b765344fd03c-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-dispatch-0.2.0": {
+      "repository": "https://github.com/SSheldon/rust-dispatch",
+      "commit": "82d6c7a5b75dc0c71c3f46f87bb6c16a476f7748",
+      "path_in_vcs": "",
+      "license": "MIT",
+      "files": [
+        "MIT.txt"
+      ]
+    },
+    "rust-dispatch2-0.3.1": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "8852b424193ca41602281b3d7540d7c8ed51e49a",
+      "path_in_vcs": "crates/dispatch2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-8852b424193ca41602281b3d7540d7c8ed51e49a-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-ecolor-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/ecolor",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-eframe-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "3c6eb8261c3293ad9c7ea1ed58487e038860ebef",
+      "path_in_vcs": "crates/eframe",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-APACHE",
+        "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-MIT"
+      ]
+    },
+    "rust-egui-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/egui",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-egui-wgpu-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/egui-wgpu",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-egui-winit-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/egui-winit",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-egui_extras-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "9d317be94fc96df23bd5d9316f357efa2d3631d8",
+      "path_in_vcs": "crates/egui_extras",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-9d317be94fc96df23bd5d9316f357efa2d3631d8-LICENSE-APACHE",
+        "egui-9d317be94fc96df23bd5d9316f357efa2d3631d8-LICENSE-MIT"
+      ]
+    },
+    "rust-egui_system_font_provider-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "3c6eb8261c3293ad9c7ea1ed58487e038860ebef",
+      "path_in_vcs": "crates/egui_system_font_provider",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-APACHE",
+        "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-MIT"
+      ]
+    },
+    "rust-emath-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/emath",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-epaint-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/epaint",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT"
+      ]
+    },
+    "rust-epaint_default_fonts-0.37.0": {
+      "repository": "https://github.com/emilk/egui",
+      "commit": "7c0b40402271e8d40cda69f87cf3c2617c2e4382",
+      "path_in_vcs": "crates/epaint_default_fonts",
+      "license": "(MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0",
+      "files": [
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-OFL.txt",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-UFL.txt",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-Hack-Regular.txt",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-emoji-icon-font-mit-license.txt",
+        "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-egui-icons.txt"
+      ]
+    },
+    "rust-objc-sys-0.3.5": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "4fc083f1c6d6784577e38b0ee8dbd344481e2fd2",
+      "path_in_vcs": "crates/objc-sys",
+      "license": "MIT",
+      "files": [
+        "objc2-4fc083f1c6d6784577e38b0ee8dbd344481e2fd2-LICENSE.txt"
+      ]
+    },
+    "rust-objc2-0.5.3": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "5237cbf081d04ef75a1f6a207b4018e7c1ae7438",
+      "path_in_vcs": "crates/objc2",
+      "license": "MIT",
+      "files": [
+        "objc2-5237cbf081d04ef75a1f6a207b4018e7c1ae7438-LICENSE.txt"
+      ]
+    },
+    "rust-objc2-0.6.5": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "d7d2fa23ceaa5e6096c923b081040e5d81b3b9df",
+      "path_in_vcs": "crates/objc2",
+      "license": "MIT",
+      "files": [
+        "objc2-d7d2fa23ceaa5e6096c923b081040e5d81b3b9df-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-app-kit-0.2.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "e282618be4c3a3b9542957e0c8540e9588472ce8",
+      "path_in_vcs": "framework-crates/objc2-app-kit",
+      "license": "MIT",
+      "files": [
+        "objc2-e282618be4c3a3b9542957e0c8540e9588472ce8-LICENSE.txt"
+      ]
+    },
+    "rust-objc2-app-kit-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-app-kit",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-core-foundation-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-core-foundation",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-core-graphics-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-core-graphics",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-core-text-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-core-text",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-encode-4.1.0": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "8d214f5477365ffcbcbb7de058c86ed9a518efb7",
+      "path_in_vcs": "crates/objc2-encode",
+      "license": "MIT",
+      "files": [
+        "objc2-8d214f5477365ffcbcbb7de058c86ed9a518efb7-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-foundation-0.2.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "e282618be4c3a3b9542957e0c8540e9588472ce8",
+      "path_in_vcs": "framework-crates/objc2-foundation",
+      "license": "MIT",
+      "files": [
+        "objc2-e282618be4c3a3b9542957e0c8540e9588472ce8-LICENSE.txt"
+      ]
+    },
+    "rust-objc2-foundation-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-foundation",
+      "license": "MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-metal-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-metal",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-objc2-quartz-core-0.3.2": {
+      "repository": "https://github.com/madsmtm/objc2",
+      "commit": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+      "path_in_vcs": "framework-crates/objc2-quartz-core",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "files": [
+        "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md",
+        "MIT.txt"
+      ]
+    },
+    "rust-profiling-1.0.18": {
+      "repository": "https://github.com/aclysma/profiling",
+      "commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "path_in_vcs": "profiling",
+      "license": "MIT OR Apache-2.0",
+      "files": [
+        "profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-APACHE",
+        "profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-MIT"
+      ]
+    },
+    "rust-rquickjs-core-0.14.0": {
+      "repository": "https://github.com/DelSkayn/rquickjs",
+      "commit": "d7ef5eeae702fea24c03643064de454f1c1dd4b0",
+      "path_in_vcs": "core",
+      "license": "MIT",
+      "files": [
+        "rquickjs-d7ef5eeae702fea24c03643064de454f1c1dd4b0-LICENSE"
+      ]
+    },
+    "rust-rquickjs-macro-0.14.0": {
+      "repository": "https://github.com/DelSkayn/rquickjs",
+      "commit": "d7ef5eeae702fea24c03643064de454f1c1dd4b0",
+      "path_in_vcs": "macro",
+      "license": "MIT",
+      "files": [
+        "rquickjs-d7ef5eeae702fea24c03643064de454f1c1dd4b0-LICENSE"
+      ]
+    },
+    "rust-rquickjs-sys-0.14.0": {
+      "repository": "https://github.com/DelSkayn/rquickjs",
+      "commit": "d7ef5eeae702fea24c03643064de454f1c1dd4b0",
+      "path_in_vcs": "sys",
+      "license": "MIT",
+      "files": [
+        "rquickjs-d7ef5eeae702fea24c03643064de454f1c1dd4b0-LICENSE",
+        "quickjs-ng-0fdea21ff1090084e91dad812b343d92e79ba9d9-LICENSE"
+      ]
+    },
+    "rust-spirv-0.4.0+sdk-1.4.341.0": {
+      "repository": "https://github.com/gfx-rs/rspirv",
+      "commit": "8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4",
+      "path_in_vcs": "spirv",
+      "license": "Apache-2.0",
+      "files": [
+        "rspirv-8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4-LICENSE"
+      ]
+    }
+  },
+  "sources": {
+    "MIT.txt": {
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/d46e94e2c78ceede1cfc63cfa0396472d2798d4c/text/MIT.txt",
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+    },
+    "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE": {
+      "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT": {
+      "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    "accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium": {
+      "url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium",
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+    },
+    "objc2-4fc083f1c6d6784577e38b0ee8dbd344481e2fd2-LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/4fc083f1c6d6784577e38b0ee8dbd344481e2fd2/LICENSE.txt",
+      "sha256": "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+    },
+    "objc2-b4167b582b2f75f9a1be75495c41b765344fd03c-LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+    },
+    "objc2-8852b424193ca41602281b3d7540d7c8ed51e49a-LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/8852b424193ca41602281b3d7540d7c8ed51e49a/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-APACHE": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-LICENSE-MIT": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
+    },
+    "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-APACHE": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    "egui-3c6eb8261c3293ad9c7ea1ed58487e038860ebef-LICENSE-MIT": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/3c6eb8261c3293ad9c7ea1ed58487e038860ebef/LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
+    },
+    "egui-9d317be94fc96df23bd5d9316f357efa2d3631d8-LICENSE-APACHE": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/9d317be94fc96df23bd5d9316f357efa2d3631d8/LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    "egui-9d317be94fc96df23bd5d9316f357efa2d3631d8-LICENSE-MIT": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/9d317be94fc96df23bd5d9316f357efa2d3631d8/LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-OFL.txt": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/epaint_default_fonts/fonts/OFL.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-UFL.txt": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/epaint_default_fonts/fonts/UFL.txt",
+      "sha256": "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-Hack-Regular.txt": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/epaint_default_fonts/fonts/Hack-Regular.txt",
+      "sha256": "47c0cccbeec7e8614548cc485588b28149e7874188df5f41b36efebcee285c87"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-emoji-icon-font-mit-license.txt": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt",
+      "sha256": "b9d2c1d909aa149996fd4c91dcb92b2362a04431640c1d200959da94caf8cde1"
+    },
+    "egui-841a328ba2dd8f6996beb7189ebb7fc00e668a2a-fonts-egui-icons.txt": {
+      "url": "https://raw.githubusercontent.com/emilk/egui/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/epaint_default_fonts/fonts/egui-icons.txt",
+      "sha256": "36dbbfd79d73974f864116879c17dd11559e1340277385f1ac52d8d29a5f5c79"
+    },
+    "objc2-5237cbf081d04ef75a1f6a207b4018e7c1ae7438-LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/5237cbf081d04ef75a1f6a207b4018e7c1ae7438/LICENSE.txt",
+      "sha256": "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+    },
+    "objc2-d7d2fa23ceaa5e6096c923b081040e5d81b3b9df-LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+    },
+    "objc2-e282618be4c3a3b9542957e0c8540e9588472ce8-LICENSE.txt": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt",
+      "sha256": "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+    },
+    "objc2-7b1abfd750a2cacaea71d6a56ecfb83cb7de560b-LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+    },
+    "objc2-8d214f5477365ffcbcbb7de058c86ed9a518efb7-LICENSE.md": {
+      "url": "https://raw.githubusercontent.com/madsmtm/objc2/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md",
+      "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+    },
+    "profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-APACHE": {
+      "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE",
+      "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+    },
+    "profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-MIT": {
+      "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT",
+      "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+    },
+    "rspirv-8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4-LICENSE": {
+      "url": "https://raw.githubusercontent.com/gfx-rs/rspirv/8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "rquickjs-d7ef5eeae702fea24c03643064de454f1c1dd4b0-LICENSE": {
+      "url": "https://raw.githubusercontent.com/DelSkayn/rquickjs/d7ef5eeae702fea24c03643064de454f1c1dd4b0/LICENSE",
+      "sha256": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+    },
+    "quickjs-ng-0fdea21ff1090084e91dad812b343d92e79ba9d9-LICENSE": {
+      "url": "https://raw.githubusercontent.com/quickjs-ng/quickjs/0fdea21ff1090084e91dad812b343d92e79ba9d9/LICENSE",
+      "sha256": "96f73f9d2a16c21a36b418f06073be26e7d6d5e7c1bc99756b21a4f2c74ef171"
+    }
+  }
+}
