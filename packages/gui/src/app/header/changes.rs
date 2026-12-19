@@ -4,7 +4,7 @@ use crate::{
     open_documents::{Surface, Tab},
     review::{
         navigation::Command,
-        round::{Entry, Kind, Round},
+        round::{Entry, Kind},
     },
     theme::{self, Palette, Tone, space},
     ui::{self, Button, Variant},
@@ -33,11 +33,7 @@ pub(super) fn button(ui: &mut Ui, tab: &mut Tab, fallback: usize, compact: bool)
     if !matches!(tab.surface, Surface::Review) {
         return 0;
     }
-    let recent = tab
-        .round
-        .as_ref()
-        .map(Round::entries)
-        .filter(|r| !r.is_empty());
+    let recent = tab.changes_since_handoff().filter(|r| !r.is_empty());
     let count = recent.map_or(fallback, <[Entry]>::len);
     if count == 0 {
         return 0;
@@ -61,7 +57,7 @@ pub(super) fn button(ui: &mut Ui, tab: &mut Tab, fallback: usize, compact: bool)
             .open(ui::is_open(ui.ctx(), id)),
     );
     let trigger = ui::tooltip(trigger, title);
-    ui::Anchored::popover(id, title)
+    let command = ui::Anchored::popover(id, title)
         .width(theme::DIALOG_WIDTH)
         .show(&trigger, |ui, overlay| {
             ui::title(ui, title);
@@ -78,11 +74,13 @@ pub(super) fn button(ui: &mut Ui, tab: &mut Tab, fallback: usize, compact: bool)
                     &waiting
                 }
             };
-            if let Some(command) = list(ui, doc, entries, overlay.opened) {
-                tab.review.nav.request(command);
-                overlay.close = true;
-            }
+            let command = list(ui, doc, entries, overlay.opened)?;
+            overlay.close = true;
+            Some(command)
         });
+    if let Some(command) = command.flatten() {
+        tab.review.nav.request(command);
+    }
     count
 }
 

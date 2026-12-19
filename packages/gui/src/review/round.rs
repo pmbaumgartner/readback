@@ -4,7 +4,6 @@
 mod direct;
 
 use super::navigation::Command;
-use crate::document::Document;
 use direct::DirectEdits;
 use readback_core::{
     Markup, Projection, ReviewDocument, ReviewItem, SuggestionKind, WaitsOn, is_agent_handle,
@@ -14,7 +13,6 @@ use std::collections::HashMap;
 
 pub(crate) struct Round {
     sent: HashMap<String, usize>,
-    revision: u64,
     direct: DirectEdits,
     entries: Vec<Entry>,
 }
@@ -131,14 +129,13 @@ fn excerpt(text: &str) -> String {
 }
 
 impl Round {
-    pub(crate) fn new(doc: &Document, parsed: &ReviewDocument) -> Self {
+    pub(crate) fn new(text: &str, parsed: &ReviewDocument) -> Self {
         let mut sent = HashMap::new();
-        for marker in markers(parsed, doc.text()) {
+        for marker in markers(parsed, text) {
             *sent.entry(marker.key.to_owned()).or_default() += 1;
         }
         Self {
             sent,
-            revision: doc.revision(),
             direct: DirectEdits::new(parsed.clean.project(Projection::Original).text),
             entries: Vec::new(),
         }
@@ -148,21 +145,16 @@ impl Round {
         &self.entries
     }
 
-    /// Update only on a new parse, even when the header is hidden.
-    pub(crate) fn refresh(&mut self, doc: &Document, parsed: &ReviewDocument) {
-        if self.revision == doc.revision() {
-            return;
-        }
+    /// Compare the new parse with the handoff, tracking local edits separately.
+    pub(crate) fn refresh(&mut self, text: &str, parsed: &ReviewDocument, external: bool) {
         self.entries.clear();
-        let external = doc.disk_revision > self.revision;
-        self.revision = doc.revision();
         self.direct.update(
             parsed.clean.project(Projection::Original),
             external,
             &mut self.entries,
         );
         let mut counts = HashMap::new();
-        for marker in markers(parsed, doc.text()) {
+        for marker in markers(parsed, text) {
             let n = counts.entry(marker.key).or_insert(0);
             *n += 1;
             let item = &parsed.items[marker.item];

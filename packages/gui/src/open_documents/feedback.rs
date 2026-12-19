@@ -3,9 +3,8 @@ use super::Tab;
 use crate::document::{SaveState, Write};
 use anyhow::Context;
 use readback_backend::{
-    events::Registry,
     files::{self, Feedback},
-    reviews::ReviewOutcome,
+    reviews::{ReviewBroker, ReviewOutcome},
 };
 
 pub(crate) enum Action {
@@ -164,7 +163,7 @@ impl SendFeedback {
         &mut self,
         ctx: &egui::Context,
         tab: &mut Tab,
-        registry: &Registry,
+        reviews: &ReviewBroker,
         action: Action,
     ) {
         let Some(feedback) = self.current(tab) else {
@@ -175,7 +174,7 @@ impl SendFeedback {
             return;
         };
         let resolve = |outcome, success| {
-            if registry.reviews().resolve(tab.doc.path(), outcome) {
+            if reviews.resolve(tab.doc.path(), outcome) {
                 success
             } else {
                 Phase::NoSession
@@ -200,5 +199,37 @@ impl SendFeedback {
             Phase::Approved => tab.round = None,
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::document::Document;
+
+    #[test]
+    fn sending_without_a_waiter_keeps_the_preview_for_copying() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("draft.md");
+        std::fs::write(&path, "Date {>>Check this date.<<}").unwrap();
+        let mut tab = Tab::new(Document::open(&path).unwrap());
+        let mut feedback = SendFeedback::prepare(&mut tab);
+        let reviews = ReviewBroker::default();
+        let ctx = egui::Context::default();
+
+        feedback.deliver(&ctx, &mut tab, &reviews, Action::Send);
+        assert_eq!(feedback.phase(), Phase::NoSession);
+        assert!(tab.changes_since_handoff().is_none());
+        assert!(
+            feedback
+                .preview()
+                .unwrap()
+                .message
+                .contains("Check this date.")
+        );
+
+        feedback.deliver(&ctx, &mut tab, &reviews, Action::Copy);
+        assert_eq!(feedback.phase(), Phase::Copied);
+        assert!(tab.changes_since_handoff().is_some());
     }
 }

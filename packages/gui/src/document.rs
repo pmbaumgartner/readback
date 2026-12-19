@@ -81,7 +81,7 @@ pub struct Document {
     /// Increases with every change to the draft.
     revision: u64,
     /// Last revision taken from another writer, excluding our saves and undo.
-    pub(crate) disk_revision: u64,
+    disk_revision: u64,
     sync: SyncState,
     /// The app's clock at the last tick, which an edit's autosave counts from.
     now: f64,
@@ -126,6 +126,10 @@ impl Document {
     }
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+    /// A parse can skip revisions, including one that took new text from disk.
+    pub(crate) fn adopted_from_disk_since(&self, revision: u64) -> bool {
+        self.disk_revision > revision
     }
     pub fn dirty(&self) -> bool {
         self.dirty

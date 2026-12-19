@@ -22,7 +22,7 @@ use crate::{
 };
 use egui::{Context, Id, Layout, Role, Sense, Ui, WidgetInfo};
 use readback_backend::{
-    events::Registry,
+    reviews::ReviewBroker,
     state::{Appearance, ReadingWidth, TextFace},
 };
 use readback_core::Projection;
@@ -74,8 +74,8 @@ impl App {
     /// all onto two rows: it measures what it needed this frame and lays out at the next
     /// step on the next.
     pub(super) fn header(&mut self, ui: &mut Ui, p: &Palette) {
+        let reviews = self.registry.reviews();
         let Self {
-            registry,
             open_documents,
             sidebar,
             notice,
@@ -110,7 +110,7 @@ impl App {
                 let (end, content) = ui
                     .allocate_ui_with_layout(size, end_layout, |ui| {
                         ui.set_height(CONTROL);
-                        let content = end(ui, tab, registry, fit, distraction_free);
+                        let content = end(ui, tab, reviews, fit, distraction_free);
                         (ui.min_rect().width(), content)
                     })
                     .inner;
@@ -287,13 +287,13 @@ fn show_views(tab: &Tab) -> bool {
 fn end(
     ui: &mut Ui,
     tab: &mut Tab,
-    registry: &Registry,
+    reviews: &ReviewBroker,
     fit: Fit,
     distraction_free: &mut bool,
 ) -> Id {
     let waiting = tab.review.waiting_on_reviewer().count();
     let short = fit.has(Fit::WAITING_SHORT);
-    let actions = send_feedback::buttons(ui, tab, registry, short, waiting);
+    let actions = send_feedback::buttons(ui, tab, reviews, short, waiting);
     crate::shortcuts::button(ui);
     appearance_menu(ui, distraction_free);
     copy_path(ui, tab, fit.has(Fit::COPY_ICON));

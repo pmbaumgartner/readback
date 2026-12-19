@@ -15,7 +15,7 @@ use crate::{
     ui::{self, Button, Variant},
 };
 use egui::{Id, Role, Ui};
-use readback_backend::events::Registry;
+use readback_backend::reviews::ReviewBroker;
 use readback_core::{ApprovalBlocker, Markup, WaitsOn};
 use std::time::{Duration, SystemTime};
 
@@ -257,8 +257,8 @@ struct Offer {
 }
 
 impl Offer {
-    fn for_tab(tab: &Tab, registry: &Registry, open: bool) -> Option<Self> {
-        let since = registry.reviews().waiting_since(tab.doc.path());
+    fn for_tab(tab: &Tab, reviews: &ReviewBroker, open: bool) -> Option<Self> {
+        let since = reviews.waiting_since(tab.doc.path());
         let parsed = tab.parse.parsed(tab.doc.revision());
         let pending = parsed.map_or(0, |doc| doc.waiting_on(WaitsOn::Agent).count());
         let next = if pending > 0 || tab.review.drafting_feedback() {
@@ -317,13 +317,13 @@ impl Offer {
 pub(super) fn buttons(
     ui: &mut Ui,
     tab: &mut Tab,
-    registry: &Registry,
+    reviews: &ReviewBroker,
     compact: bool,
     waiting_on_reviewer: usize,
 ) -> (Option<Next>, usize) {
     let id = Id::NULL.with("review-send-feedback").with(tab.path());
     let open = ui::is_open(ui.ctx(), id);
-    let offer = Offer::for_tab(tab, registry, open);
+    let offer = Offer::for_tab(tab, reviews, open);
     let fallback = if offer.is_none() {
         waiting_on_reviewer
     } else {
@@ -345,7 +345,7 @@ pub(super) fn buttons(
         .width(SEND_FEEDBACK_WIDTH)
         .show(&trigger, |ui, overlay| {
             if let Some(action) = state.popover(ui, overlay, tab, &offer) {
-                state.deliver(ui.ctx(), tab, registry, action);
+                state.deliver(ui.ctx(), tab, reviews, action);
             }
         });
     tab.send_feedback = state;

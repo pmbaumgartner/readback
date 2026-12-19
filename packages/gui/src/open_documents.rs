@@ -9,7 +9,10 @@ use crate::{
     document::{Document, Origin, SaveState, Write},
     edit::SourceEditor,
     preview::Preview,
-    review::{Review, round::Round},
+    review::{
+        Review,
+        round::{Entry, Round},
+    },
     theme::Palette,
 };
 use readback_backend::state::{OpenTabs, ReadingPosition};
@@ -50,7 +53,8 @@ pub struct Tab {
     pub(crate) copied_clean: Option<crate::ui::Copied>,
     word_counts: word_count::WordCounts,
     pub(crate) send_feedback: feedback::SendFeedback,
-    pub(crate) round: Option<Round>,
+    /// The last revision compared and the changes since this tab's handoff.
+    round: Option<(u64, Round)>,
     pub doc: Document,
     pub(crate) surface: Surface,
     pub review: Review,
@@ -249,7 +253,12 @@ impl Tab {
     /// Remember exactly the revision just handed off, even when sending from Edit.
     pub(crate) fn start_round(&mut self) {
         self.sync_review();
-        self.round = Some(Round::new(&self.doc, &self.review.session.parsed));
+        let round = Round::new(self.doc.text(), &self.review.session.parsed);
+        self.round = Some((self.doc.revision(), round));
+    }
+
+    pub(crate) fn changes_since_handoff(&self) -> Option<&[Entry]> {
+        self.round.as_ref().map(|(_, round)| round.entries())
     }
 
     /// Give Review the current text if it changed since Review last saw it, parsing it
@@ -724,10 +733,14 @@ impl OpenDocuments {
                     }
                 }
             }
-            if let Some(round) = &mut tab.round
+            // Advance only once the matching parse arrives, even with the header hidden.
+            if let Some((compared, round)) = &mut tab.round
+                && *compared != revision
                 && let Some(parsed) = tab.parse.parsed(revision)
             {
-                round.refresh(&tab.doc, parsed);
+                let external = tab.doc.adopted_from_disk_since(*compared);
+                round.refresh(tab.doc.text(), parsed, external);
+                *compared = revision;
             }
         }
     }
@@ -756,6 +769,35 @@ impl OpenDocuments {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_round_remembers_a_disk_change_across_a_skipped_parse() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dates.md");
+        std::fs::write(&path, "On Monday.").unwrap();
+        let ctx = egui::Context::default();
+        let mut tabs = OpenDocuments::default();
+        let index = tabs.open(&path).unwrap();
+        tabs.activate(index);
+        let tab = tabs.tab_mut(index);
+        tab.start_round();
+
+        // The next parse includes both a disk rewrite and a local comment.
+        std::fs::write(&path, "On Tuesday.").unwrap();
+        tab.doc.reload().unwrap();
+        tab.doc
+            .edit("On Tuesday.{>>Check date.<<}".into(), Origin::Review);
+        tabs.sync_reviews(&ctx);
+        let tab = tabs.tab_mut(index);
+        let entries = tab.changes_since_handoff().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].detail, "“Monday” → “Tuesday”");
+
+        // Replacing the same word locally supersedes the direct edit.
+        tab.doc.edit("On Wednesday.".into(), Origin::Review);
+        tabs.sync_reviews(&ctx);
+        assert!(tabs.tabs[index].changes_since_handoff().unwrap().is_empty());
+    }
 
     // Hold jobs in a channel to deliver a closed tab's result after its path reopens.
     #[test]

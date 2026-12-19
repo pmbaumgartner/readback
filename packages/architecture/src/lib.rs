@@ -1,7 +1,57 @@
 //! The source boundaries described in docs/architecture.md.
 #![cfg(test)]
 
-use archrules::{Workspace, all_except, any_of, rule, rules};
+use archrules::{Detail, Scope, Violation, Workspace, all_except, any_of, rule, rules};
+
+// A module exemption for decide_close would also allow an unconfirmed overwrite in exit.
+// Check the two decisions and the translation to the backend's save intent by item.
+fn overwrite_decisions(scope: &Scope<'_>) -> Vec<Violation> {
+    const WRITE: &str = "readback_gui::document::Write::Overwrite";
+    const INTENT: &str = "readback_backend::files::SaveIntent::Overwrite";
+    const SAVE: &str = "readback_gui::document::Document::save";
+    let mut expected = vec![
+        ("readback_gui::app::App::disk_notice", WRITE),
+        ("readback_gui::app::App::decide_close", WRITE),
+        (SAVE, WRITE),
+        (SAVE, INTENT),
+    ];
+    let mut violations = Vec::new();
+    for seen in scope.references().filter(|r| scope.selects(r.unit)) {
+        let fact = seen.fact;
+        for (path, _) in scope.owners(&seen) {
+            if path.last().is_none_or(|name| name != "Overwrite") {
+                continue;
+            }
+            let target = path.join("::");
+            if !matches!(target.as_str(), WRITE | INTENT) {
+                continue;
+            }
+            let item = fact.item.as_ref().unwrap_or(&fact.unit).join("::");
+            if let Some(i) = expected
+                .iter()
+                .position(|&(caller, symbol)| caller == item && symbol == target)
+            {
+                expected.swap_remove(i);
+            } else {
+                violations.push(
+                    scope.violation_at(fact, Detail::custom(format!("uses {target} in {item}"))),
+                );
+            }
+        }
+    }
+    let gui = scope
+        .unit(&["readback_gui".into()])
+        .expect("GUI crate root");
+    for (item, target) in expected {
+        violations.push(scope.violation_of_unit(
+            gui,
+            Detail::custom(format!(
+                "has a stale overwrite permission for {item} to use {target}"
+            )),
+        ));
+    }
+    violations
+}
 
 #[test]
 fn production_dependencies() {
@@ -76,6 +126,10 @@ fn production_dependencies() {
                 any_of(["std::fs::metadata"]),
             )
             .because("Document owns conflict handling. Load image bytes through read_asset"),
+        rule("only explicit conflict decisions may request an overwrite")
+            .modules(any_of(["readback_gui::**"]))
+            .must_satisfy(overwrite_decisions)
+            .because("use Write::IfUnchanged for ordinary saves, including automatic exit"),
         rule("only the GUI platform module uses the native file dialog")
             .modules(any_of(["readback_gui::**"]).except(["readback_gui::platform::**"]))
             .must_not_use(any_of(["rfd"]))
@@ -104,14 +158,24 @@ fn production_dependencies() {
                 "readback_gui::open_documents",
             ]))
             .because("pass the active Mode to shortcuts and let App handle requests"),
-        rule("review is independent of open tabs")
+        rule("review is independent of open tabs and document storage")
             .modules(any_of(["readback_gui::review::**"]))
-            .must_not_use(any_of(["readback_gui::open_documents"]))
-            .because("use ui::file_name for links and let the window open the target"),
+            .must_not_use(any_of([
+                "readback_gui::open_documents",
+                "readback_gui::document",
+            ]))
+            .because("let the window open links and the tab supply text and changes from disk"),
         rule("tab state is independent of the window and outline controls")
             .modules(any_of(["readback_gui::open_documents::**"]))
             .must_not_use(any_of(["readback_gui::app", "readback_gui::outline"]))
             .because("keep word counts, feedback and heading state on the tab"),
+        rule("the header and tabs use the review broker independently of file watching")
+            .modules(any_of([
+                "readback_gui::app::header::**",
+                "readback_gui::open_documents::**",
+            ]))
+            .must_not_use(any_of(["readback_backend::events::Registry"]))
+            .because("pass the window's ReviewBroker to the feedback controls and delivery"),
         rule("shared controls are independent of app features")
             .modules(any_of(["readback_gui::ui::**"]))
             .must_only_use(any_of([

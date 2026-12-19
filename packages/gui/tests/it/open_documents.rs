@@ -322,6 +322,17 @@ fn quitting_without_a_close_request_saves_drafts_and_ends_reviews() {
 }
 
 #[test]
+fn quitting_without_a_close_request_preserves_a_newer_disk_version() {
+    let fixture = Fixture::new();
+    let doc = fixture.doc("doc.md", "Body.\n");
+    let mut harness = window(&fixture, std::slice::from_ref(&doc));
+    blocked_draft(&mut harness, &doc, "Outside.\n");
+
+    exit_unasked(&mut harness);
+    assert_eq!(read(&doc), "Outside.\n");
+}
+
+#[test]
 fn closing_the_window_where_it_hides_keeps_the_app_running_for_the_next_document() {
     use egui::ViewportCommand::{Close, Visible};
     let fixture = Fixture::new();
