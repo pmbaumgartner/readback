@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.9.2
+
+- **Follow your Linux desktop's theme.** Choose **System** in the Appearance menu to switch between light and dark automatically. On Ubuntu, this keeps Readback and its title bar in sync.
+- **Keep the spacing around front matter.** Adding and removing a document comment now preserves blank lines and leaves the final newline exactly as you had it, even in files containing only front matter.
+- **Find markup errors on the right line.** Readback now counts standalone carriage returns as line breaks when reporting errors.
+
 ## 0.9.1
 
 - **Follow a note back to its passage.** Rounded brackets and a single connector link the active note to the text. Nearby notes move only as far as needed to avoid overlap.
