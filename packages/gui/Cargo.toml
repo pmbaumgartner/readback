@@ -47,7 +47,7 @@ rfd = { version = "0.15", default-features = false }
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 # The desktop's file chooser through the XDG portal; no GTK needed to build.
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
-# The desktop's Reduce Motion setting through the XDG settings portal.
+# The desktop's color scheme and Reduce Motion setting through the XDG settings portal.
 ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
 futures-util = { version = "0.3", default-features = false }
 pollster = "0.4"

@@ -1,16 +1,13 @@
 //! The app as eframe runs it: the window around [`App`], its menu bar, the Dock's requests
-//! for the window, the system's Reduce Motion, the app socket, quitting, and remembering its
-//! frame.
-use crate::{
-    App,
-    platform::{menu::Menu, motion},
-};
+//! for the window, desktop settings, the app socket, quitting, and remembering its frame.
+#[cfg(target_os = "macos")]
+use crate::platform::motion;
+#[cfg(not(target_os = "macos"))]
+use crate::platform::portal::Desktop;
+use crate::{App, platform::menu::Menu};
 use egui::{Context, Ui};
 use readback_backend::{socket::Server, state::WindowFrame};
-use std::time::{Duration, Instant};
-
-/// How often the system's Reduce Motion setting is read again.
-const MOTION_POLL: Duration = Duration::from_secs(1);
+use std::time::Instant;
 
 pub struct Shell {
     app: App,
@@ -18,7 +15,10 @@ pub struct Shell {
     /// The app socket, closed on exit: a macOS quit ends the process without returning
     /// from eframe.
     server: Option<Server>,
+    #[cfg(target_os = "macos")]
     motion_read: Option<Instant>,
+    #[cfg(not(target_os = "macos"))]
+    desktop: Desktop,
     /// The clock the app keeps time by.
     started: Instant,
 }
@@ -29,15 +29,20 @@ impl Shell {
         #[cfg(target_os = "macos")]
         crate::platform::apple_events::attach(&app.ctx);
         Self {
+            #[cfg(not(target_os = "macos"))]
+            desktop: Desktop::watch(&app.ctx),
             app,
             menu,
             server: Some(server),
+            #[cfg(target_os = "macos")]
             motion_read: None,
             started: Instant::now(),
         }
     }
 
+    #[cfg(target_os = "macos")]
     fn read_motion(&mut self, ctx: &Context) {
+        const MOTION_POLL: std::time::Duration = std::time::Duration::from_secs(1);
         if self
             .motion_read
             .is_some_and(|at| at.elapsed() < MOTION_POLL)
@@ -51,6 +56,8 @@ impl Shell {
 
 impl eframe::App for Shell {
     fn raw_input_hook(&mut self, _ctx: &Context, raw_input: &mut egui::RawInput) {
+        #[cfg(not(target_os = "macos"))]
+        self.desktop.input(_ctx, raw_input);
         let before = raw_input.events.len();
         for action in self.menu.input(raw_input) {
             match action {
@@ -84,8 +91,11 @@ impl eframe::App for Shell {
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        #[cfg(target_os = "macos")]
         self.read_motion(ui.ctx());
         self.app.show(ui);
+        #[cfg(not(target_os = "macos"))]
+        self.desktop.sync_window_theme(ui.ctx());
     }
 
     fn on_exit(&mut self) {
