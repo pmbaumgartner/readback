@@ -1,0 +1,105 @@
+name: Platform
+
+# Both packaged readers on macOS and Linux, including a real Desktop window.
+# macOS minutes cost ten times Linux ones, so this runs only for changes to the
+# platform-specific code and by hand.
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths: &platform-code
+      - ".github/workflows/platform.yml"
+      - "install.sh"
+      - "scripts/tests/release-install.sh"
+      - "Cargo.lock"
+      - "packages/backend/Cargo.toml"
+      - "packages/backend/src/profile.rs"
+      - "packages/backend/src/socket.rs"
+      - "packages/backend/tests/socket.rs"
+      - "packages/bundle/**"
+      - "packages/cli/**"
+      - "packages/gui/Cargo.toml"
+      - "packages/gui/assets/icon.png"
+      - "packages/gui/src/app.rs"
+      - "packages/gui/src/app/**"
+      - "packages/gui/src/edit/input.rs"
+      - "packages/gui/src/main.rs"
+      - "packages/gui/src/shell.rs"
+      - "packages/gui/src/shortcuts.rs"
+      - "packages/gui/src/platform/**"
+      - "packages/gui/tests/it/feedback.rs"
+      - "packages/gui/tests/it/navigation.rs"
+      - "packages/gui/tests/it/source_editor.rs"
+  push:
+    branches: [main]
+    paths: *platform-code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # As in ci.yml: line tables keep backtraces readable at a fraction of the size.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  macos:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Package test
+        run: cargo test --locked -p readback-bundle --test bundle -- --ignored
+
+  linux:
+    # Build on each architecture with the same glibc baseline as releases.
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install packaging tools, a virtual display and Mesa
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm xvfb xauth libgl1-mesa-dri libegl1 libegl-mesa0 mesa-vulkan-drivers libvulkan1 libxkbcommon0 libxkbcommon-x11-0
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ runner.os }}-${{ runner.arch }}-package
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Terminal installation and review
+        run: |
+          cargo test --locked -p readback-cli --test contracts
+          cargo run --locked -p readback-bundle -- production --product terminal --out dist --archives
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "readback-cli") | .version')
+          sh scripts/tests/release-install.sh terminal "$version" dist
+
+      - name: Package test
+        run: xvfb-run -a cargo test --locked -p readback-bundle --test bundle -- --ignored

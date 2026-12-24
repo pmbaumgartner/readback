@@ -1,0 +1,19 @@
+[package]
+name = "readback-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
+serde_json.workspace = true
+similar = { version = "2.7", default-features = false }
+thiserror.workspace = true
+unicode-segmentation = "1"
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

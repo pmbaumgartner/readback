@@ -1,0 +1,1558 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T17:35:22Z",
+  "title": "Design System: Readback",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "role": "neutral",
+        "displayName": "Paper (light)",
+        "canonical": "#fbfaf6",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#434240",
+          "#61605d",
+          "#848380",
+          "#a5a4a1",
+          "#cbcac8",
+          "#eeeeee"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Paper (dark)",
+        "canonical": "#171714",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#424340",
+          "#61615d",
+          "#83837f",
+          "#a5a5a1",
+          "#cacbc8",
+          "#eeeeee"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Paper (light)",
+        "canonical": "#f0eee7",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252421",
+          "#44423e",
+          "#62605a",
+          "#85837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "surface-subtle-dark": {
+        "role": "neutral",
+        "displayName": "Subtle Paper (dark)",
+        "canonical": "#262520",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252421",
+          "#43423e",
+          "#62605b",
+          "#84837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink (light)",
+        "canonical": "#1b1b18",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#424340",
+          "#61615d",
+          "#838380",
+          "#a5a5a1",
+          "#cacbc8",
+          "#eeeeee"
+        ]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#f1eee4",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#636058",
+          "#86837a",
+          "#a7a59c",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (light)",
+        "canonical": "#4d4c46",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252421",
+          "#43423e",
+          "#62615a",
+          "#84837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "text-secondary-dark": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (dark)",
+        "canonical": "#cbc7bb",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646056",
+          "#878378",
+          "#a8a49a",
+          "#cccac4",
+          "#efeeec"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink (light)",
+        "canonical": "#65635b",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#626058",
+          "#85837b",
+          "#a7a59d",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "text-muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink (dark)",
+        "canonical": "#a09c91",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646056",
+          "#878378",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeec"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Blue (light)",
+        "canonical": "#185a96",
+        "tonalRamp": [
+          "#010c1b",
+          "#052543",
+          "#0e4474",
+          "#2363a0",
+          "#4887c6",
+          "#72a9e3",
+          "#afcef0",
+          "#e6f0fb"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Blue (dark)",
+        "canonical": "#76afe0",
+        "tonalRamp": [
+          "#020c17",
+          "#09263c",
+          "#174669",
+          "#2d6592",
+          "#5189b8",
+          "#79aad5",
+          "#b2cee8",
+          "#e7f0f8"
+        ]
+      },
+      "accent-foreground": {
+        "role": "primary",
+        "displayName": "On Blue (light)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "accent-foreground-dark": {
+        "role": "primary",
+        "displayName": "On Blue (dark)",
+        "canonical": "#171714",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#424340",
+          "#61615d",
+          "#83837f",
+          "#a5a5a1",
+          "#cacbc8",
+          "#eeeeee"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Blue hover (light)",
+        "canonical": "#104879",
+        "tonalRamp": [
+          "#020c19",
+          "#0a253f",
+          "#19446d",
+          "#2f6397",
+          "#5287bd",
+          "#7aa9da",
+          "#b3ceeb",
+          "#e7f0f9"
+        ]
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Blue hover (dark)",
+        "canonical": "#9ac5e8",
+        "tonalRamp": [
+          "#040c14",
+          "#122635",
+          "#26465e",
+          "#3d6584",
+          "#5f88a9",
+          "#85a9c7",
+          "#b8cedf",
+          "#e9eff5"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Blue focus (light)",
+        "canonical": "#185a96",
+        "tonalRamp": [
+          "#010c1b",
+          "#052543",
+          "#0e4474",
+          "#2363a0",
+          "#4887c6",
+          "#72a9e3",
+          "#afcef0",
+          "#e6f0fb"
+        ]
+      },
+      "focus-dark": {
+        "role": "primary",
+        "displayName": "Blue focus (dark)",
+        "canonical": "#8fc5ef",
+        "tonalRamp": [
+          "#020c16",
+          "#0c2639",
+          "#1c4664",
+          "#32668b",
+          "#5589b1",
+          "#7dabce",
+          "#b4cee4",
+          "#e7f0f7"
+        ]
+      },
+      "text-selection": {
+        "role": "primary",
+        "displayName": "Text selection (light)",
+        "canonical": "#9ac9f5",
+        "tonalRamp": [
+          "#030c16",
+          "#102639",
+          "#224564",
+          "#38648b",
+          "#5b88b1",
+          "#81a9ce",
+          "#b7cee4",
+          "#e8eff7"
+        ]
+      },
+      "text-selection-dark": {
+        "role": "primary",
+        "displayName": "Text selection (dark)",
+        "canonical": "#285e96",
+        "tonalRamp": [
+          "#020c1a",
+          "#092541",
+          "#184471",
+          "#2d639b",
+          "#5087c2",
+          "#79a9de",
+          "#b2ceed",
+          "#e7f0fa"
+        ]
+      },
+      "selection-text": {
+        "role": "primary",
+        "displayName": "Selection text (light)",
+        "canonical": "#102a43",
+        "tonalRamp": [
+          "#060c13",
+          "#182533",
+          "#2e445b",
+          "#47637f",
+          "#6986a4",
+          "#8ea8c3",
+          "#bdccdd",
+          "#eaeff4"
+        ]
+      },
+      "selection-text-dark": {
+        "role": "primary",
+        "displayName": "Selection text (dark)",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#606060",
+          "#838383",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "comment": {
+        "role": "secondary",
+        "displayName": "Ochre (light)",
+        "canonical": "#a55c20",
+        "tonalRamp": [
+          "#170700",
+          "#3b1a00",
+          "#673200",
+          "#924b04",
+          "#b96e35",
+          "#d79363",
+          "#eac1a6",
+          "#f9ece3"
+        ]
+      },
+      "comment-dark": {
+        "role": "secondary",
+        "displayName": "Ochre (dark)",
+        "canonical": "#dfa367",
+        "tonalRamp": [
+          "#140800",
+          "#361d01",
+          "#603804",
+          "#88520d",
+          "#ae7539",
+          "#cd9966",
+          "#e3c4a7",
+          "#f7ede3"
+        ]
+      },
+      "comment-highlight": {
+        "role": "secondary",
+        "displayName": "Ochre highlight (light)",
+        "canonical": "#f6dfc5",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2c2217",
+          "#4f3f2d",
+          "#705d46",
+          "#947f67",
+          "#b4a18c",
+          "#d4c8bc",
+          "#f1eeea"
+        ]
+      },
+      "comment-highlight-dark": {
+        "role": "secondary",
+        "displayName": "Ochre highlight (dark)",
+        "canonical": "#4a3424",
+        "tonalRamp": [
+          "#100a06",
+          "#2d2119",
+          "#513e30",
+          "#735b4a",
+          "#977d6b",
+          "#b79f8f",
+          "#d5c7be",
+          "#f2edea"
+        ]
+      },
+      "agent": {
+        "role": "secondary",
+        "displayName": "Teal (light)",
+        "canonical": "#0e6a80",
+        "tonalRamp": [
+          "#000e13",
+          "#022933",
+          "#064a5b",
+          "#106b81",
+          "#3f8fa6",
+          "#6db0c5",
+          "#add2de",
+          "#e5f1f5"
+        ]
+      },
+      "agent-dark": {
+        "role": "secondary",
+        "displayName": "Teal (dark)",
+        "canonical": "#5cbfd6",
+        "tonalRamp": [
+          "#000e12",
+          "#012932",
+          "#024b58",
+          "#086c7e",
+          "#2692a8",
+          "#5fb2c6",
+          "#a7d3df",
+          "#e4f1f5"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Green (light)",
+        "canonical": "#17724f",
+        "tonalRamp": [
+          "#010f07",
+          "#032c1c",
+          "#0a4f35",
+          "#16724f",
+          "#439671",
+          "#70b694",
+          "#afd5c1",
+          "#e6f2eb"
+        ]
+      },
+      "success-dark": {
+        "role": "tertiary",
+        "displayName": "Green (dark)",
+        "canonical": "#65bd95",
+        "tonalRamp": [
+          "#000f07",
+          "#002c1c",
+          "#014f35",
+          "#07724f",
+          "#3d9771",
+          "#6cb794",
+          "#add6c1",
+          "#e5f2eb"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Red (light)",
+        "canonical": "#ad2f2f",
+        "tonalRamp": [
+          "#1d0102",
+          "#470709",
+          "#7b1418",
+          "#a92b2c",
+          "#d3534e",
+          "#f17e76",
+          "#fbb6b0",
+          "#fee9e6"
+        ]
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Red (dark)",
+        "canonical": "#dc7777",
+        "tonalRamp": [
+          "#190404",
+          "#411214",
+          "#702529",
+          "#9b3d40",
+          "#c36162",
+          "#e18887",
+          "#f1bbb9",
+          "#fceae9"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Amber (light)",
+        "canonical": "#9a5700",
+        "tonalRamp": [
+          "#150801",
+          "#371d03",
+          "#613708",
+          "#8c4f02",
+          "#b6712a",
+          "#d4955c",
+          "#e8c2a3",
+          "#f8ece2"
+        ]
+      },
+      "warning-dark": {
+        "role": "tertiary",
+        "displayName": "Amber (dark)",
+        "canonical": "#d89a45",
+        "tonalRamp": [
+          "#130900",
+          "#341f01",
+          "#5c3a04",
+          "#83560c",
+          "#b17514",
+          "#cf9952",
+          "#e4c59e",
+          "#f7ede1"
+        ]
+      },
+      "important": {
+        "role": "tertiary",
+        "displayName": "Violet (light)",
+        "canonical": "#6e40a8",
+        "tonalRamp": [
+          "#0f051e",
+          "#2c1549",
+          "#502a7e",
+          "#7143ac",
+          "#9468d3",
+          "#b48eef",
+          "#d3bff8",
+          "#f1ebfd"
+        ]
+      },
+      "important-dark": {
+        "role": "tertiary",
+        "displayName": "Violet (dark)",
+        "canonical": "#b69ae6",
+        "tonalRamp": [
+          "#0e0718",
+          "#291b3e",
+          "#4b356c",
+          "#6b5095",
+          "#8e73bb",
+          "#ae96d8",
+          "#d0c3ea",
+          "#f0ecf9"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well (light)",
+        "canonical": "#e3e0d6",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423b",
+          "#636058",
+          "#86837a",
+          "#a7a59c",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "well-dark": {
+        "role": "neutral",
+        "displayName": "Well (dark)",
+        "canonical": "#141411",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#424340",
+          "#61615d",
+          "#83837f",
+          "#a5a5a1",
+          "#cbcbc8",
+          "#eeeeee"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised (light)",
+        "canonical": "#fbfaf6",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#434240",
+          "#61605d",
+          "#848380",
+          "#a5a4a1",
+          "#cbcac8",
+          "#eeeeee"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised (dark)",
+        "canonical": "#34322b",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#636059",
+          "#85837b",
+          "#a7a59d",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "raised-edge": {
+        "role": "neutral",
+        "displayName": "Raised edge (light)",
+        "canonical": "#a8a499",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646056",
+          "#878378",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeec"
+        ]
+      },
+      "raised-edge-dark": {
+        "role": "neutral",
+        "displayName": "Raised edge (dark)",
+        "canonical": "#6a675e",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#45423b",
+          "#636057",
+          "#86837a",
+          "#a7a49c",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border (light)",
+        "canonical": "#77756d",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#626059",
+          "#85837b",
+          "#a6a59d",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Border (dark)",
+        "canonical": "#8f8b81",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423b",
+          "#646057",
+          "#878379",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "border-muted": {
+        "role": "neutral",
+        "displayName": "Border muted (light)",
+        "canonical": "#cbc7bc",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646057",
+          "#878379",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "border-muted-dark": {
+        "role": "neutral",
+        "displayName": "Border muted (dark)",
+        "canonical": "#484740",
+        "tonalRamp": [
+          "#0b0b09",
+          "#252420",
+          "#43433d",
+          "#626159",
+          "#85837c",
+          "#a6a59e",
+          "#cbcbc6",
+          "#efeeed"
+        ]
+      },
+      "control-hover": {
+        "role": "neutral",
+        "displayName": "Control hover (light)",
+        "canonical": "#e7e4da",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423b",
+          "#636058",
+          "#86837a",
+          "#a7a59c",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "control-hover-dark": {
+        "role": "neutral",
+        "displayName": "Control hover (dark)",
+        "canonical": "#3e3c33",
+        "tonalRamp": [
+          "#0c0b09",
+          "#25241f",
+          "#44423b",
+          "#636157",
+          "#868379",
+          "#a7a59b",
+          "#cccbc5",
+          "#efeeed"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "Popover (light)",
+        "canonical": "#fbfaf6",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#434240",
+          "#61605d",
+          "#848380",
+          "#a5a4a1",
+          "#cbcac8",
+          "#eeeeee"
+        ]
+      },
+      "popover-dark": {
+        "role": "neutral",
+        "displayName": "Popover (dark)",
+        "canonical": "#292823",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252421",
+          "#43423e",
+          "#62605b",
+          "#84837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "popover-edge": {
+        "role": "neutral",
+        "displayName": "Popover edge (light)",
+        "canonical": "#c3bfb4",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646056",
+          "#878379",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "popover-edge-dark": {
+        "role": "neutral",
+        "displayName": "Popover edge (dark)",
+        "canonical": "#666359",
+        "tonalRamp": [
+          "#0c0b09",
+          "#25241f",
+          "#45423a",
+          "#636056",
+          "#868379",
+          "#a7a59b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "success-ink": {
+        "role": "tertiary",
+        "displayName": "Success ink (light)",
+        "canonical": "#14563e",
+        "tonalRamp": [
+          "#020e08",
+          "#0b2b1e",
+          "#1a4d39",
+          "#306e55",
+          "#549277",
+          "#7db29a",
+          "#b5d3c4",
+          "#e8f1ec"
+        ]
+      },
+      "success-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Success ink (dark)",
+        "canonical": "#a7dec5",
+        "tonalRamp": [
+          "#030e09",
+          "#102a1f",
+          "#224c3b",
+          "#386c57",
+          "#5c9079",
+          "#82b19c",
+          "#b7d2c5",
+          "#e8f1ed"
+        ]
+      },
+      "danger-ink": {
+        "role": "tertiary",
+        "displayName": "Danger ink (light)",
+        "canonical": "#812525",
+        "tonalRamp": [
+          "#1a0404",
+          "#411211",
+          "#702524",
+          "#9b3e3b",
+          "#c4625c",
+          "#e28882",
+          "#f1bbb6",
+          "#fceae8"
+        ]
+      },
+      "danger-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Danger ink (dark)",
+        "canonical": "#efb4b4",
+        "tonalRamp": [
+          "#140708",
+          "#351c1c",
+          "#5e3536",
+          "#835051",
+          "#a97373",
+          "#c89696",
+          "#e0c2c2",
+          "#f6ecec"
+        ]
+      },
+      "addition-fill": {
+        "role": "tertiary",
+        "displayName": "Addition fill (light)",
+        "canonical": "#e4ece5",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222522",
+          "#3f443f",
+          "#5c635d",
+          "#7e857f",
+          "#a0a7a1",
+          "#c8ccc8",
+          "#edefee"
+        ]
+      },
+      "addition-fill-dark": {
+        "role": "tertiary",
+        "displayName": "Addition fill (dark)",
+        "canonical": "#1f2821",
+        "tonalRamp": [
+          "#090c0a",
+          "#202621",
+          "#3d453e",
+          "#59645b",
+          "#7c867e",
+          "#9ea8a0",
+          "#c6ccc8",
+          "#edefed"
+        ]
+      },
+      "deletion-fill": {
+        "role": "tertiary",
+        "displayName": "Deletion fill (light)",
+        "canonical": "#f5eae6",
+        "tonalRamp": [
+          "#0d0b0a",
+          "#272321",
+          "#48413e",
+          "#675e5b",
+          "#8b817d",
+          "#aba29f",
+          "#cec9c7",
+          "#f0eeed"
+        ]
+      },
+      "deletion-fill-dark": {
+        "role": "tertiary",
+        "displayName": "Deletion fill (dark)",
+        "canonical": "#271f1c",
+        "tonalRamp": [
+          "#0d0b0a",
+          "#282321",
+          "#48403e",
+          "#685e5a",
+          "#8b817d",
+          "#aca29f",
+          "#cfc9c7",
+          "#f0eeed"
+        ]
+      },
+      "terminal-inset": {
+        "role": "neutral",
+        "displayName": "Terminal inset (light)",
+        "canonical": "#efede6",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252421",
+          "#44423e",
+          "#62605a",
+          "#85837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "terminal-inset-dark": {
+        "role": "neutral",
+        "displayName": "Terminal inset (dark)",
+        "canonical": "#25241f",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#252421",
+          "#43423e",
+          "#62605b",
+          "#84837d",
+          "#a6a59f",
+          "#cbcac7",
+          "#efeeed"
+        ]
+      },
+      "terminal-hairline": {
+        "role": "neutral",
+        "displayName": "Terminal hairline (light)",
+        "canonical": "#ccc8bc",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423a",
+          "#646056",
+          "#878378",
+          "#a8a49a",
+          "#cccac4",
+          "#efeeec"
+        ]
+      },
+      "terminal-hairline-dark": {
+        "role": "neutral",
+        "displayName": "Terminal hairline (dark)",
+        "canonical": "#494841",
+        "tonalRamp": [
+          "#0b0b09",
+          "#252420",
+          "#43433d",
+          "#626159",
+          "#85837c",
+          "#a6a59e",
+          "#cbcbc6",
+          "#efeeed"
+        ]
+      },
+      "terminal-violet": {
+        "role": "tertiary",
+        "displayName": "Terminal violet (light)",
+        "canonical": "#713bb8",
+        "tonalRamp": [
+          "#100321",
+          "#2d1050",
+          "#502388",
+          "#723cb9",
+          "#9562e1",
+          "#b48afc",
+          "#d2befc",
+          "#f1ebff"
+        ]
+      },
+      "terminal-violet-dark": {
+        "role": "tertiary",
+        "displayName": "Terminal violet (dark)",
+        "canonical": "#b59ae1",
+        "tonalRamp": [
+          "#0e0717",
+          "#291c3c",
+          "#4b3669",
+          "#6b5192",
+          "#8e74b8",
+          "#ae97d5",
+          "#d0c3e8",
+          "#f0ecf8"
+        ]
+      },
+      "comment-ink": {
+        "role": "secondary",
+        "displayName": "Ochre ink (light)",
+        "canonical": "#834c1e",
+        "tonalRamp": [
+          "#150701",
+          "#381c05",
+          "#62360f",
+          "#885123",
+          "#ae7447",
+          "#cd9871",
+          "#e3c3ad",
+          "#f7ece5"
+        ]
+      },
+      "comment-ink-dark": {
+        "role": "secondary",
+        "displayName": "Ochre ink (dark)",
+        "canonical": "#e4b686",
+        "tonalRamp": [
+          "#130901",
+          "#331f07",
+          "#5b3a14",
+          "#7f5728",
+          "#a4794b",
+          "#c39c74",
+          "#ddc6af",
+          "#f5ede6"
+        ]
+      },
+      "agent-ink": {
+        "role": "secondary",
+        "displayName": "Teal ink (light)",
+        "canonical": "#0b4d5d",
+        "tonalRamp": [
+          "#020d11",
+          "#0a2831",
+          "#194957",
+          "#2e697a",
+          "#538d9e",
+          "#7baebd",
+          "#b4d0d9",
+          "#e7f0f3"
+        ]
+      },
+      "agent-ink-dark": {
+        "role": "secondary",
+        "displayName": "Teal ink (dark)",
+        "canonical": "#b0e3ef",
+        "tonalRamp": [
+          "#030d10",
+          "#10282d",
+          "#224951",
+          "#396973",
+          "#5c8c97",
+          "#82adb7",
+          "#b7d0d5",
+          "#e8f0f2"
+        ]
+      },
+      "selected": {
+        "role": "primary",
+        "displayName": "Selected row (light)",
+        "canonical": "#dbe4e9",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#212527",
+          "#3d4347",
+          "#5a6266",
+          "#7c8589",
+          "#9ea6aa",
+          "#c7cbce",
+          "#edefef"
+        ]
+      },
+      "selected-dark": {
+        "role": "primary",
+        "displayName": "Selected row (dark)",
+        "canonical": "#242c31",
+        "tonalRamp": [
+          "#090b0d",
+          "#202528",
+          "#3c4448",
+          "#596268",
+          "#7b858b",
+          "#9da6ac",
+          "#c6cbcf",
+          "#edeff0"
+        ]
+      },
+      "terminal-reviewer": {
+        "role": "neutral",
+        "displayName": "Terminal reviewer (light)",
+        "canonical": "#834c1e",
+        "tonalRamp": [
+          "#150701",
+          "#381c05",
+          "#62360f",
+          "#885123",
+          "#ae7447",
+          "#cd9871",
+          "#e3c3ad",
+          "#f7ece5"
+        ]
+      },
+      "terminal-reviewer-dark": {
+        "role": "neutral",
+        "displayName": "Terminal reviewer (dark)",
+        "canonical": "#e4b686",
+        "tonalRamp": [
+          "#130901",
+          "#331f07",
+          "#5b3a14",
+          "#7f5728",
+          "#a4794b",
+          "#c39c74",
+          "#ddc6af",
+          "#f5ede6"
+        ]
+      },
+      "terminal-agent": {
+        "role": "neutral",
+        "displayName": "Terminal agent (light)",
+        "canonical": "#0b4d5d",
+        "tonalRamp": [
+          "#020d11",
+          "#0a2831",
+          "#194957",
+          "#2e697a",
+          "#538d9e",
+          "#7baebd",
+          "#b4d0d9",
+          "#e7f0f3"
+        ]
+      },
+      "terminal-agent-dark": {
+        "role": "neutral",
+        "displayName": "Terminal agent (dark)",
+        "canonical": "#b0e3ef",
+        "tonalRamp": [
+          "#030d10",
+          "#10282d",
+          "#224951",
+          "#396973",
+          "#5c8c97",
+          "#82adb7",
+          "#b7d0d5",
+          "#e8f0f2"
+        ]
+      },
+      "terminal-rule": {
+        "role": "neutral",
+        "displayName": "Terminal rule (light)",
+        "canonical": "#77756d",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#626059",
+          "#85837b",
+          "#a6a59d",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "terminal-rule-dark": {
+        "role": "neutral",
+        "displayName": "Terminal rule (dark)",
+        "canonical": "#8f8b81",
+        "tonalRamp": [
+          "#0c0b09",
+          "#26241f",
+          "#45423b",
+          "#646057",
+          "#878379",
+          "#a8a49b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "terminal-progress-ahead": {
+        "role": "neutral",
+        "displayName": "Terminal progress ahead (light)",
+        "canonical": "#8c897f",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423b",
+          "#636057",
+          "#868379",
+          "#a7a59b",
+          "#cccac5",
+          "#efeeed"
+        ]
+      },
+      "terminal-progress-ahead-dark": {
+        "role": "neutral",
+        "displayName": "Terminal progress ahead (dark)",
+        "canonical": "#716f66",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#44423c",
+          "#626158",
+          "#85837a",
+          "#a7a59c",
+          "#cccac6",
+          "#efeeed"
+        ]
+      },
+      "terminal-comment-badge": {
+        "role": "secondary",
+        "displayName": "Terminal comment badge (light)",
+        "canonical": "#834c1e",
+        "tonalRamp": [
+          "#150701",
+          "#381c05",
+          "#62360f",
+          "#885123",
+          "#ae7447",
+          "#cd9871",
+          "#e3c3ad",
+          "#f7ece5"
+        ]
+      },
+      "terminal-comment-badge-dark": {
+        "role": "secondary",
+        "displayName": "Terminal comment badge (dark)",
+        "canonical": "#dfa367",
+        "tonalRamp": [
+          "#140800",
+          "#361d01",
+          "#603804",
+          "#88520d",
+          "#ae7539",
+          "#cd9966",
+          "#e3c4a7",
+          "#f7ede3"
+        ]
+      },
+      "comment-highlight-strong": {
+        "role": "secondary",
+        "displayName": "Comment highlight strong (light)",
+        "canonical": "#efc59b",
+        "tonalRamp": [
+          "#120902",
+          "#32200c",
+          "#583b1b",
+          "#7c5831",
+          "#a17b53",
+          "#c09d7a",
+          "#dbc6b2",
+          "#f4ede7"
+        ]
+      },
+      "comment-highlight-strong-dark": {
+        "role": "secondary",
+        "displayName": "Comment highlight strong (dark)",
+        "canonical": "#63432a",
+        "tonalRamp": [
+          "#110904",
+          "#302013",
+          "#563c27",
+          "#7a583f",
+          "#9e7b60",
+          "#be9d85",
+          "#dac6b8",
+          "#f3ede9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "heading-1": {
+        "displayName": "Heading 1",
+        "purpose": "Document title."
+      },
+      "heading-2": {
+        "displayName": "Heading 2",
+        "purpose": "Section heading."
+      },
+      "heading-3": {
+        "displayName": "Heading 3",
+        "purpose": "Subsection heading."
+      },
+      "heading-4": {
+        "displayName": "Heading 4",
+        "purpose": "Fourth-level heading."
+      },
+      "heading-minor": {
+        "displayName": "Heading minor",
+        "purpose": "Fifth- and sixth-level headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default Review text."
+      },
+      "body-serif": {
+        "displayName": "Body serif",
+        "purpose": "Serif reading option."
+      },
+      "body-hyperlegible": {
+        "displayName": "Body hyperlegible",
+        "purpose": "Hyperlegible reading option."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Fenced code with Sans or Serif."
+      },
+      "code-hyperlegible": {
+        "displayName": "Code hyperlegible",
+        "purpose": "Fenced code with Hyperlegible."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Discussion text."
+      },
+      "ui-body": {
+        "displayName": "Ui body",
+        "purpose": "Interface paragraphs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Secondary and ghost buttons."
+      },
+      "label-primary": {
+        "displayName": "Label primary",
+        "purpose": "Main action."
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "Waiting labels."
+      },
+      "key": {
+        "displayName": "Key",
+        "purpose": "Shortcut caps."
+      }
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 5px 18px 0 rgb(0 0 0 / 16.86%)",
+        "purpose": "Desktop menus, popovers and tooltips only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "120ms",
+        "purpose": "Follow the current block with the reading bracket."
+      },
+      {
+        "name": "move",
+        "value": "200ms",
+        "purpose": "Move notes as the rail reflows."
+      },
+      {
+        "name": "glide",
+        "value": "300ms",
+        "purpose": "Navigate to a passage. Manual scrolling cancels the glide."
+      },
+      {
+        "name": "nudge",
+        "value": "180ms",
+        "purpose": "Move the bracket at a reading boundary."
+      },
+      {
+        "name": "nudge-reduced",
+        "value": "240ms",
+        "purpose": "Thicken the bracket instead of moving it during line focus or reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desktop-hints-and-label-icons",
+        "value": "680pt"
+      },
+      {
+        "name": "desktop-panel-with-rail",
+        "value": "800pt"
+      },
+      {
+        "name": "desktop-docked-sidebar",
+        "value": "1440pt"
+      },
+      {
+        "name": "terminal-min-width",
+        "value": "22 columns"
+      },
+      {
+        "name": "terminal-min-height",
+        "value": "7 rows"
+      },
+      {
+        "name": "terminal-compact-max-height",
+        "value": "14 rows"
+      },
+      {
+        "name": "terminal-navigation-min-height",
+        "value": "20 rows"
+      },
+      {
+        "name": "terminal-gutters",
+        "value": "60 columns"
+      },
+      {
+        "name": "terminal-shared-margin",
+        "value": "104 columns"
+      },
+      {
+        "name": "terminal-split-margins",
+        "value": "132 columns"
+      }
+    ],
+    "focusRings": [
+      {
+        "name": "keyboard",
+        "value": "2pt",
+        "offset": "1pt",
+        "color": "focus",
+        "purpose": "Desktop controls"
+      },
+      {
+        "name": "invalid-field",
+        "value": "2pt",
+        "color": "danger",
+        "purpose": "Inside the focused field"
+      }
+    ],
+    "readingFocus": {
+      "inkByDistance": [
+        1,
+        0.65,
+        0.42,
+        0.3
+      ]
+    },
+    "previewNotes": {
+      "color": "Eight-step OKLCH ramps illustrate each source color. Only the named values are native tokens.",
+      "units": "Desktop previews map a logical point to one CSS pixel. Terminal examples inherit a monospace cell grid.",
+      "font": "Previews request the bundled family by name and fall back to local fonts."
+    }
+  },
+  "components": [
+    {
+      "name": "Send feedback",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Open the feedback preview.",
+      "html": "<button class=\"ds-btn ds-primary\" type=\"button\">Send feedback · 2</button>",
+      "css": ":host{display:block;max-width:100%;--ds-accent:#185a96;--ds-accent-foreground:#ffffff;--ds-accent-hover:#104879;--ds-border:#77756d;--ds-control-hover:#e7e4da;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-accent:#76afe0;--ds-accent-foreground:#171714;--ds-accent-hover:#9ac5e8;--ds-border:#8f8b81;--ds-control-hover:#3e3c33;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-text:#f1eee4;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}.ds-btn.ds-primary{font-weight:600;background:var(--ds-accent);color:var(--ds-accent-foreground);box-shadow:none}.ds-btn.ds-primary:enabled:hover{background:var(--ds-accent-hover);box-shadow:none}"
+    },
+    {
+      "name": "Copy message",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A secondary action when a session is waiting.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Copy message</button>",
+      "css": ":host{display:block;max-width:100%;--ds-border:#77756d;--ds-control-hover:#e7e4da;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-border:#8f8b81;--ds-control-hover:#3e3c33;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-text:#f1eee4;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}"
+    },
+    {
+      "name": "Request revision",
+      "kind": "button",
+      "refersTo": "button-ghost-small",
+      "description": "A quiet action beneath the suggestion.",
+      "html": "<button class=\"ds-btn ds-small ds-ghost\" type=\"button\">Request revision</button>",
+      "css": ":host{display:block;max-width:100%;--ds-border:#77756d;--ds-control-hover:#e7e4da;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-border:#8f8b81;--ds-control-hover:#3e3c33;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-text:#f1eee4;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}.ds-btn.ds-ghost{background:transparent;box-shadow:none}.ds-btn.ds-ghost:enabled:hover{background:var(--ds-control-hover);box-shadow:none}"
+    },
+    {
+      "name": "Find",
+      "kind": "input",
+      "refersTo": "field-find",
+      "description": "The validation edge stays red through focus.",
+      "html": "<label class=\"ds-label\">Find<input class=\"ds-find\" type=\"text\" value=\"deadline\" spellcheck=\"false\"></label>",
+      "css": ":host{display:block;max-width:100%;--ds-border:#77756d;--ds-danger:#ad2f2f;--ds-focus:#185a96;--ds-selection-text:#102a43;--ds-surface:#fbfaf6;--ds-surface-subtle:#f0eee7;--ds-text:#1b1b18;--ds-text-secondary:#4d4c46;--ds-text-selection:#9ac9f5;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-border:#8f8b81;--ds-danger:#dc7777;--ds-focus:#8fc5ef;--ds-selection-text:#ffffff;--ds-surface:#171714;--ds-surface-subtle:#262520;--ds-text:#f1eee4;--ds-text-secondary:#cbc7bb;--ds-text-selection:#285e96;}}.ds-label{display:flex;max-width:100%;align-items:center;gap:6px;font:400 13px \"Source Sans 3\",sans-serif;color:var(--ds-text-secondary);background:var(--ds-surface-subtle);padding:6px 8px}.ds-find{appearance:none;box-sizing:border-box;margin:0;min-width:28px;width:200px;height:28px;font:inherit;background:var(--ds-surface);color:var(--ds-text);border:1px solid var(--ds-border);border-radius:4px;caret-color:var(--ds-text)}.ds-find::selection{background:var(--ds-text-selection);color:var(--ds-selection-text)}.ds-find:hover{border-color:var(--ds-border)}.ds-find:active{border-color:var(--ds-text)}.ds-find:focus,.ds-find:focus-visible{outline:none;border-color:var(--ds-focus);box-shadow:inset 0 0 0 1px var(--ds-focus)}.ds-find[aria-invalid=true]{border-color:var(--ds-danger)}.ds-find[aria-invalid=true]:focus{box-shadow:inset 0 0 0 1px var(--ds-danger)}"
+    },
+    {
+      "name": "Review and Edit",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "A constant label weight keeps the pair still when the mode changes.",
+      "html": "<div class=\"ds-track\" role=\"group\" aria-label=\"Document mode\"><button class=\"ds-btn ds-ghost ds-small\" aria-pressed=\"true\" type=\"button\">Review</button><button class=\"ds-btn ds-ghost ds-small\" aria-pressed=\"false\" type=\"button\">Edit</button></div>",
+      "css": ":host{display:block;max-width:100%;--ds-border:#77756d;--ds-control-hover:#e7e4da;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-text:#1b1b18;--ds-well:#e3e0d6;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-border:#8f8b81;--ds-control-hover:#3e3c33;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-text:#f1eee4;--ds-well:#141411;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}.ds-btn.ds-ghost{background:transparent;box-shadow:none}.ds-btn.ds-ghost:enabled:hover{background:var(--ds-control-hover);box-shadow:none}.ds-track{display:inline-flex;align-items:center;gap:2px;padding:0 2px;height:28px;background:var(--ds-well);border-radius:6px}.ds-track .ds-btn[aria-pressed=true],.ds-track .ds-btn[aria-pressed=true]:enabled:hover{background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border)}"
+    },
+    {
+      "name": "Comment shortcut",
+      "kind": "chip",
+      "refersTo": "keycap-on-accent",
+      "description": "The selection menu puts the shortcut inside the action.",
+      "html": "<button type=\"button\" class=\"ds-btn ds-primary ds-small\" aria-keyshortcuts=\"c\"><svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/><path d=\"M12 8v6\"/><path d=\"M9 11h6\"/></svg>Comment<kbd class=\"ds-cap\">c</kbd></button>",
+      "css": ":host{display:block;max-width:100%;--ds-accent:#185a96;--ds-accent-foreground:#ffffff;--ds-accent-hover:#104879;--ds-border:#77756d;--ds-control-hover:#e7e4da;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-accent:#76afe0;--ds-accent-foreground:#171714;--ds-accent-hover:#9ac5e8;--ds-border:#8f8b81;--ds-control-hover:#3e3c33;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-text:#f1eee4;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}.ds-btn.ds-primary{font-weight:600;background:var(--ds-accent);color:var(--ds-accent-foreground);box-shadow:none}.ds-btn.ds-primary:enabled:hover{background:var(--ds-accent-hover);box-shadow:none}.ds-cap{display:inline-grid;place-items:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 4px;outline:1px solid currentColor;outline-offset:-1px;border-radius:3px;font:400 11px \"Companion Mono Unison\",monospace}.ds-cap{outline-color:color-mix(in srgb,currentColor 55%,transparent)}"
+    },
+    {
+      "name": "Suggestion in the margin",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "The tour shows the two wordings and keeps the decisions beside them.",
+      "html": "<article class=\"ds-note\" aria-label=\"Suggested change\" tabindex=\"0\"><span class=\"ds-avatar\"><svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/></svg></span><div class=\"ds-thread\"><header class=\"ds-author\">@ai:tour <span class=\"ds-status\">Waiting on you</span></header><div class=\"ds-change\"><del class=\"ds-del\">quickly</del> → <ins class=\"ds-add\">within one business day</ins></div><div>Now testers know when to expect a reply.</div><div class=\"ds-actions\"><button type=\"button\" class=\"ds-btn ds-small ds-accept\"><svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>Accept</button><button type=\"button\" class=\"ds-btn ds-small ds-reject\"><svg xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>Reject</button></div><div class=\"ds-actions\"><button type=\"button\" class=\"ds-btn ds-small ds-ghost\">Accept with edits</button><button type=\"button\" class=\"ds-btn ds-small ds-ghost\">Request revision</button></div></div></article>",
+      "css": ":host{display:block;max-width:100%;--ds-addition-fill:#e4ece5;--ds-agent-ink:#0b4d5d;--ds-agent-tint:#dfe9e8;--ds-border:#77756d;--ds-border-muted:#cbc7bc;--ds-comment:#a55c20;--ds-comment-ink:#834c1e;--ds-control-hover:#e7e4da;--ds-danger:#ad2f2f;--ds-danger-edge:#dca9a6;--ds-danger-hover:#e7c5c2;--ds-danger-ink:#812525;--ds-danger-tint:#f2e2de;--ds-deletion-fill:#f5eae6;--ds-focus:#185a96;--ds-raised:#fbfaf6;--ds-raised-edge:#a8a499;--ds-success:#17724f;--ds-success-edge:#a0c4b3;--ds-success-hover:#c0d7cb;--ds-success-ink:#14563e;--ds-success-tint:#e0eae2;--ds-surface:#fbfaf6;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-addition-fill:#1f2821;--ds-agent-ink:#b0e3ef;--ds-agent-tint:#1f2b2b;--ds-border:#8f8b81;--ds-border-muted:#484740;--ds-comment:#dfa367;--ds-comment-ink:#e4b686;--ds-control-hover:#3e3c33;--ds-danger:#dc7777;--ds-danger-edge:#663d3c;--ds-danger-hover:#4a302e;--ds-danger-ink:#efb4b4;--ds-danger-tint:#2f2320;--ds-deletion-fill:#271f1c;--ds-focus:#8fc5ef;--ds-raised:#34322b;--ds-raised-edge:#6a675e;--ds-success:#65bd95;--ds-success-edge:#365948;--ds-success-hover:#2b4236;--ds-success-ink:#a7dec5;--ds-success-tint:#202b23;--ds-surface:#171714;--ds-text:#f1eee4;}}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;max-width:100%;min-height:28px;margin:0;padding:0 12px;border:0;border-radius:4px;background:var(--ds-raised);color:var(--ds-text);font:500 13px \"Source Sans 3\",sans-serif;box-shadow:inset 0 0 0 1px var(--ds-raised-edge);cursor:pointer}.ds-btn:enabled:hover{background:var(--ds-control-hover);box-shadow:inset 0 0 0 1px var(--ds-border)}.ds-btn:focus-visible{outline:2px solid var(--ds-focus);outline-offset:1px}.ds-btn:enabled:active{transform:translate(1px,1px)}.ds-btn:disabled{opacity:.5;cursor:default}.ds-btn.ds-small{min-height:24px;padding:0 8px}.ds-btn.ds-ghost{background:transparent;box-shadow:none}.ds-btn.ds-ghost:enabled:hover{background:var(--ds-control-hover);box-shadow:none}.ds-btn.ds-accept{background:var(--ds-success-tint);color:var(--ds-success-ink);box-shadow:inset 0 0 0 1px var(--ds-success-edge)}.ds-btn.ds-accept:enabled:hover{background:var(--ds-success-hover);box-shadow:inset 0 0 0 1px var(--ds-success)}.ds-btn.ds-reject{background:var(--ds-danger-tint);color:var(--ds-danger-ink);box-shadow:inset 0 0 0 1px var(--ds-danger-edge)}.ds-btn.ds-reject:enabled:hover{background:var(--ds-danger-hover);box-shadow:inset 0 0 0 1px var(--ds-danger)}.ds-note{display:flex;gap:8px;width:320px;max-width:100%;box-sizing:border-box;padding:12px;border:1px solid transparent;background:linear-gradient(var(--ds-border-muted),var(--ds-border-muted)) top/100% 1px no-repeat var(--ds-surface);background-origin:border-box;color:var(--ds-text);text-align:left;font:400 14px/1.4 \"Source Sans 3\",sans-serif}.ds-note:hover,.ds-note:focus-within,.ds-note:active{border-radius:8px;border-color:var(--ds-border);background:var(--ds-raised)}.ds-note:focus-within,.ds-note:focus-visible,.ds-note:active{outline:none;border-color:var(--ds-focus);border-color:color-mix(in srgb,var(--ds-focus) 72%,transparent)}.ds-avatar{display:grid;place-items:center;flex:0 0 22px;height:22px;margin-top:2px;border-radius:6px;color:var(--ds-agent-ink);background:var(--ds-agent-tint)}.ds-thread{display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}.ds-author,.ds-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.ds-author{font-size:13px;font-weight:600;gap:6px;min-height:24px}.ds-status{display:inline-flex;align-items:center;gap:4px;height:18px;color:var(--ds-comment-ink);font-weight:500;font-size:12px;white-space:nowrap}.ds-status:before{content:\"\";width:6px;height:6px;border-radius:50%;background:var(--ds-comment)}.ds-change{font-weight:500}.ds-del{background:var(--ds-deletion-fill);color:var(--ds-danger-ink);text-decoration:line-through}.ds-add{background:var(--ds-addition-fill);color:var(--ds-success-ink);text-decoration:underline}"
+    },
+    {
+      "name": "Note actions",
+      "kind": "nav",
+      "refersTo": "terminal-action",
+      "description": "Shortcuts align beside each command. The selected row has a leading angle, bold blue text and a tinted fill.",
+      "html": "<div class=\"ds-term\" role=\"group\" aria-label=\"Note actions\"><b class=\"ds-title\">Note actions</b><button type=\"button\" class=\"ds-cell ds-choice\" aria-keyshortcuts=\"c\" aria-current=\"true\"><span class=\"ds-key\">c</span> Reply</button><button type=\"button\" class=\"ds-cell ds-choice\" aria-keyshortcuts=\"?\"><span class=\"ds-key\">?</span> Ask a question</button><button type=\"button\" class=\"ds-cell ds-choice\" aria-keyshortcuts=\"a\"><span class=\"ds-key\">a</span> Accept…</button><button type=\"button\" class=\"ds-cell ds-choice\" aria-keyshortcuts=\"x\"><span class=\"ds-key\">x</span> Reject…</button><button type=\"button\" class=\"ds-cell ds-choice\" aria-keyshortcuts=\"v\"><span class=\"ds-key\">v</span> Exact Markdown</button></div>",
+      "css": ":host{display:block;max-width:100%;--ds-accent:#185a96;--ds-selected:#dbe4e9;--ds-surface:#fbfaf6;--ds-terminal-hairline:#ccc8bc;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-accent:#76afe0;--ds-selected:#242c31;--ds-surface:#171714;--ds-terminal-hairline:#494841;--ds-text:#f1eee4;}}.ds-term{display:block;max-width:100%;box-sizing:border-box;padding:1ch 2ch;font:normal 1em/1.25 monospace;background:var(--ds-surface);color:var(--ds-text);text-align:left}.ds-cell{display:block;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;background:transparent;cursor:pointer}.ds-cell:hover,.ds-cell:focus-visible,.ds-cell:active{outline:none;color:var(--ds-accent);background:var(--ds-selected)}.ds-cell:focus-visible{text-decoration:underline}.ds-title{display:flex;align-items:center;gap:2ch}.ds-title:after{content:\"\";flex:1;border-top:1px solid var(--ds-terminal-hairline)}.ds-choice{white-space:pre-wrap;width:100%}.ds-key{color:var(--ds-accent)}.ds-choice:before{content:\"  \"}.ds-choice[aria-current=true]{font-weight:bold;color:var(--ds-accent);background:var(--ds-selected)}.ds-choice[aria-current=true]:before{content:\"› \"}"
+    },
+    {
+      "name": "Section progress",
+      "kind": "nav",
+      "refersTo": "terminal-progress",
+      "description": "Heavy lines mark past and visible text. Thin lines show what lies ahead. The diamond returns to the saved passage.",
+      "html": "<nav class=\"ds-term ds-bar\" aria-label=\"Document sections\"><button type=\"button\" class=\"ds-cell ds-past\" aria-label=\"First light\">━━</button><button type=\"button\" class=\"ds-cell ds-back\" aria-label=\"Return to passage\">◆</button><button type=\"button\" class=\"ds-cell ds-past ds-break\" aria-label=\"First light\">━━</button><button type=\"button\" class=\"ds-cell ds-break\" aria-label=\"In the reeds\" aria-current=\"location\"><span class=\"ds-now\">━━━━</span>────</button><button type=\"button\" class=\"ds-cell\" aria-label=\"The tide book\">────</button></nav>",
+      "css": ":host{display:block;max-width:100%;--ds-accent:#185a96;--ds-agent:#0e6a80;--ds-comment:#a55c20;--ds-selected:#dbe4e9;--ds-surface:#fbfaf6;--ds-terminal-progress-ahead:#8c897f;--ds-terminal-rule:#77756d;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-accent:#76afe0;--ds-agent:#5cbfd6;--ds-comment:#dfa367;--ds-selected:#242c31;--ds-surface:#171714;--ds-terminal-progress-ahead:#716f66;--ds-terminal-rule:#8f8b81;--ds-text:#f1eee4;}}.ds-term{display:block;max-width:100%;box-sizing:border-box;padding:1ch 2ch;font:normal 1em/1.25 monospace;background:var(--ds-surface);color:var(--ds-text);text-align:left}.ds-cell{display:block;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;background:transparent;cursor:pointer}.ds-cell:hover,.ds-cell:focus-visible,.ds-cell:active{outline:none;color:var(--ds-accent);background:var(--ds-selected)}.ds-cell:focus-visible{text-decoration:underline}.ds-term.ds-bar{display:flex;color:var(--ds-terminal-progress-ahead);flex-wrap:nowrap;font-variant-ligatures:none}.ds-break{margin-right:1ch}.ds-past{color:var(--ds-terminal-rule)}.ds-back{color:var(--ds-comment);font-weight:bold}.ds-now{color:var(--ds-agent)}"
+    },
+    {
+      "name": "Inline discussion",
+      "kind": "custom",
+      "refersTo": "terminal-discussion",
+      "description": "The passage stays above the reply in a narrow pane.",
+      "html": "<div class=\"ds-term\"><div class=\"ds-status\"><span>1 for agent</span><button type=\"button\" class=\"ds-cell ds-badge\" aria-label=\"Cycle comment visibility, one note, automatic\" aria-keyshortcuts=\"m\">● 1 Auto ↻</button></div><button type=\"button\" class=\"ds-cell ds-passage\" aria-expanded=\"true\"><span class=\"ds-mark\">▾ </span><span class=\"ds-anchor\">The export runs nightly.</span></button><div class=\"ds-lines\"><b class=\"ds-person\">You  ·  Question</b><div>When will a correction appear on the map?</div></div><div class=\"ds-links\"><button class=\"ds-cell\" type=\"button\" aria-keyshortcuts=\"c\"><span class=\"ds-key\">c</span> Reply</button><button class=\"ds-cell\" type=\"button\" aria-keyshortcuts=\"Enter\"><span class=\"ds-key\">↵</span> Menu</button></div></div>",
+      "css": ":host{display:block;max-width:100%;--ds-accent:#185a96;--ds-comment:#a55c20;--ds-comment-highlight:#f6dfc5;--ds-selected:#dbe4e9;--ds-surface:#fbfaf6;--ds-terminal-reviewer:#834c1e;--ds-terminal-comment-badge:#834c1e;--ds-text-secondary:#4d4c46;--ds-text:#1b1b18;}@media(prefers-color-scheme:dark){:host{display:block;max-width:100%;--ds-accent:#76afe0;--ds-comment:#dfa367;--ds-comment-highlight:#4a3424;--ds-selected:#242c31;--ds-surface:#171714;--ds-terminal-reviewer:#e4b686;--ds-terminal-comment-badge:#dfa367;--ds-text-secondary:#cbc7bb;--ds-text:#f1eee4;}}.ds-term{display:block;max-width:100%;box-sizing:border-box;padding:1ch 2ch;font:normal 1em/1.25 monospace;background:var(--ds-surface);color:var(--ds-text);text-align:left}.ds-cell{display:block;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;background:transparent;cursor:pointer}.ds-cell:hover,.ds-cell:focus-visible,.ds-cell:active{outline:none;color:var(--ds-accent);background:var(--ds-selected)}.ds-cell:focus-visible{text-decoration:underline}.ds-status{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:1ch;margin-bottom:1.25em;color:var(--ds-text-secondary)}.ds-badge{padding:0 1ch;font-weight:bold;color:var(--ds-terminal-comment-badge);background:color-mix(in srgb,var(--ds-comment) 10%,var(--ds-surface))}.ds-passage{max-width:27ch;padding-left:2ch;text-indent:-2ch}.ds-mark{color:var(--ds-comment);font-weight:bold}.ds-anchor{background:var(--ds-comment-highlight);color:var(--ds-text)}.ds-lines{margin:0 0 0 2ch;max-width:25ch;border-left:1px solid var(--ds-comment);padding-left:2ch}.ds-person{color:var(--ds-terminal-reviewer);white-space:pre-wrap}.ds-links{display:flex;gap:2ch;margin-left:4ch;flex-wrap:wrap}.ds-key{color:var(--ds-accent)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Annotated Manuscript",
+    "overview": "Show each proposed edit in the sentence it changes. In Readback’s tour, the agent suggests changing “Support will reply quickly” to “Support will reply within one business day.” The reader can see that accepting the edit commits the support team to a deadline.\n\nKeep the page quiet and the marks precise. On desktop, a single connector leads from a passage to its note in the margin. In a narrow terminal, the conversation opens under the passage. Both arrangements let the reader look back at the sentence while answering. Avoid a dashboard of separate panels that makes the reader reconstruct that connection.",
+    "keyCharacteristics": [
+      "A steady text column with room for marginal notes.",
+      "Distinct marks for reading position, discussion, and proposed changes.",
+      "Compact controls beside the words they affect."
+    ],
+    "rules": [
+      {
+        "name": "The Change Rule.",
+        "body": "A reader must be able to distinguish an insertion from a deletion with the color removed.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reading Size Rule.",
+        "body": "Increasing the document text size must leave the toolbar and its labels at their original size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Shadow Rule.",
+        "body": "Reserve shadows for floating menus, popovers, and tooltips. Check the page, rail, and sidebar for stray shadows when all overlays are closed.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** save by default and discard on explicit cancellation. On desktop, leaving a nonempty comment or reply to read another passage or preview feedback saves it to the local file. Escape or Cancel discards the draft. Sending feedback and accepting suggestions require an explicit action.",
+      "**Do** keep the active note connected to its passage as the rail reflows.",
+      "**Do** check line focus in both themes, including a wrapped line in a code block.",
+      "**Do** test a discussion at 103, 104, and 132 columns. Keep the same passage and reply in view."
+    ],
+    "donts": [
+      "**Don't** turn resting notes into a dashboard of boxed panels.",
+      "**Don't** rely on red and green alone to explain an edit.",
+      "**Don't** resize the mode switch when the selected option changes."
+    ]
+  }
+}

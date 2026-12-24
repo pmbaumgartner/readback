@@ -1,0 +1,52 @@
+[package]
+name = "readback-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "readback"
+path = "src/main.rs"
+
+[dependencies]
+readback-core.workspace = true
+anyhow.workspace = true
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+readback-backend.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+toml_edit = { version = "0.25", features = ["serde"] }
+flate2 = "1"
+clap = { version = "4", features = ["derive"] }
+crossterm = { version = "0.29", features = ["osc52"] }
+ratatui-core = "0.1.2"
+ratatui-crossterm = { version = "0.1.2", default-features = false, features = ["crossterm_0_29"] }
+regex = { version = "1", default-features = false, features = ["std", "unicode-case"] }
+thiserror.workspace = true
+time = { version = "0.3", default-features = false, features = ["std", "parsing", "formatting"] }
+unicode-segmentation = "1"
+unicode-width = "0.2"
+uuid = { version = "1", features = ["serde"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["event", "stdio"] }
+signal-hook = "0.3"
+terminput = "0.5.16"
+terminput-crossterm = "0.4.12"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Moves the app to the Trash on uninstall.
+objc2-foundation = { workspace = true, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }
+
+[dev-dependencies]
+mlua = { version = "0.11", features = ["lua51", "vendored"] }
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rustix = { version = "1", features = ["pty", "termios"] }
+
+[lints]
+workspace = true

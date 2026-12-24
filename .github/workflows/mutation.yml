@@ -1,0 +1,49 @@
+name: Core mutation testing
+
+# Run manually for all of core, including after test-only edits.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/core/src/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install cargo-gamma
+        run: cargo install --locked --version '=0.9.2' cargo-gamma
+
+      # Compare the PR merge result with its base. Bash pipefail propagates Git errors.
+      - name: Test mutations on changed core lines
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: git diff --no-color --no-ext-diff "$BASE_SHA" HEAD -- packages/core/src/ | ./dev mutate --in-diff -
+
+      - name: Test all core mutations
+        if: github.event_name == 'workflow_dispatch'
+        run: ./dev mutate
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: core-mutations
+          path: target/cargo-gamma/gamma-report.*
+          if-no-files-found: warn

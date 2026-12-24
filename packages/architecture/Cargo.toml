@@ -1,0 +1,12 @@
+[package]
+name = "readback-architecture"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+archrules = "0.10"
+
+[lints]
+workspace = true

@@ -1,0 +1,158 @@
+name: Release
+
+on:
+  push:
+    tags: ["terminal-v*", "desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product to build and test without publishing
+        type: choice
+        options: [terminal, desktop]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      product: ${{ steps.version.outputs.product }}
+      version: ${{ steps.version.outputs.version }}
+      terminal: ${{ steps.version.outputs.terminal }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          PRODUCT: ${{ inputs.product }}
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/prepare-release.sh
+      # All platforms and the release asset use the same installer snapshot.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: install.sh
+          if-no-files-found: error
+
+  build:
+    needs: select
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    env:
+      PRODUCT: ${{ needs.select.outputs.product }}
+      VERSION: ${{ needs.select.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: ${{ runner.temp }}/installer
+      - name: Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+          if [ "$PRODUCT" = desktop ]; then
+            sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri libegl1 libegl-mesa0 mesa-vulkan-drivers libvulkan1 libxkbcommon0 libxkbcommon-x11-0
+          fi
+      - name: Test the selected product and shared libraries
+        run: |
+          cp "$RUNNER_TEMP/installer/install.sh" install.sh
+          packages=(-p readback-backend -p readback-core -p readback-bundle)
+          if [ "$PRODUCT" = terminal ]; then
+            cargo test --locked -p readback-architecture --test distribution
+            packages+=(-p readback-cli)
+          else
+            packages+=(-p readback-gui -p readback-pele)
+          fi
+          cargo clippy --locked --all-targets "${packages[@]}" -- -D warnings
+          cargo test --locked "${packages[@]}"
+          sh scripts/tests/install-rollback.sh
+          sh scripts/tests/distribution.sh
+      - name: Build the selected archives without a shared cache
+        run: cargo run --locked -p readback-bundle -- production --product "$PRODUCT" --out dist --archives
+      - name: Verify the downloadable archive
+        run: |
+          sh scripts/tests/release-install.sh "$PRODUCT" "$VERSION" dist
+      - name: Exercise Desktop with the published Readback CLI
+        if: env.PRODUCT == 'desktop'
+        env:
+          TERMINAL_VERSION: ${{ needs.select.outputs.terminal }}
+        run: |
+          export READBACK_RELEASED_TERMINAL="$RUNNER_TEMP/released"
+          sh install.sh --prefix "$READBACK_RELEASED_TERMINAL" --no-setup --terminal-version "$TERMINAL_VERSION"
+          runner=()
+          if [ "$RUNNER_OS" = Linux ]; then runner=(xvfb-run -a); fi
+          "${runner[@]}" cargo test --locked -p readback-bundle --test bundle -- --ignored --test-threads=1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [select, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ needs.select.outputs.product }}
+      cancel-in-progress: false
+    env:
+      PRODUCT: ${{ needs.select.outputs.product }}
+      VERSION: ${{ needs.select.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Prepare checksums and release notes
+        run: |
+          test -s dist/install.sh
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          scripts/release-notes.sh "$PRODUCT" "$VERSION" > notes.md
+          printf '\nSee the [install and upgrade instructions](https://github.com/%s#readme).\n' "$GITHUB_REPOSITORY" >> notes.md
+      - name: Verify the draft downloads before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/publish-release.sh
+
+  promote:
+    needs: [select, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: readback-distribution
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update only this product's stable entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT: ${{ needs.select.outputs.product }}
+          VERSION: ${{ needs.select.outputs.version }}
+        run: |
+          scripts/publish-stable.sh "$PRODUCT" "$VERSION" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          # Keep releases/latest/download/install.sh on a promoted Terminal release.
+          if [ "$PRODUCT" = terminal ]; then gh release edit "$GITHUB_REF_NAME" --latest; fi
