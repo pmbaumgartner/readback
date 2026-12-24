@@ -4,7 +4,7 @@
 
 The terminal reader and CLI share one Markdown file. Comments and suggestions stay in the file as CriticMarkup, so you can close the reader and pick up the review later.
 
-![A reviewer asks for a time limit. The agent suggests changing “a while” to “ten minutes” so teams can compare counts. The reviewer accepts.](docs/screenshots/review-loop.gif)
+![A reviewer comments on a passage in Readback and asks their agent for an edit in chat. They compare the original and suggested wording, then accept the change. Readback saves it to the same Markdown file.](docs/screenshots/review-loop.gif)
 
 ## Install Readback
 
@@ -28,7 +28,7 @@ Your agent runs `readback handoff plan.md`. If Readback doesn’t open automatic
 
 1. **Leave a comment.** Move to “Count for a while” with `j` or `k`. Press `c` and type “Give each team a time limit.” Press **Enter** to save.
 2. **Ask your agent to respond.** In chat, say “Check my comments in plan.md and suggest an edit.” Or press `s` in Readback to preview your feedback, press `y` to copy it and paste it into chat.
-3. **Review the reply.** When the agent updates the file, press `.` to see the suggestion and the agent’s explanation. In the demo, the agent suggests ten minutes so teams can compare counts.
+3. **Review the reply.** When the agent updates the file, press `.` to see the suggested edit and the agent’s explanation alongside the passage you commented on.
 4. **Decide.** Press `a` to accept or `x` to reject, then **Enter** to confirm. Tell your agent in chat when you approve the whole draft.
 
 Start a comment with `Q:` to ask a question, like `Q: Do we count birds we only hear?` **Saving a comment doesn’t send it.** Quitting never signals approval.
