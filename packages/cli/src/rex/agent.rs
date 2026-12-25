@@ -24,6 +24,12 @@ pub(super) struct Session {
     unreported: Option<u64>,
 }
 
+impl Session {
+    pub(super) fn is_codex(&self) -> bool {
+        self.program == "codex"
+    }
+}
+
 /// A nested agent can inherit another harness's session ID. Search for all
 /// candidates together so two different matches remain ambiguous.
 pub(super) fn sessions() -> Vec<Session> {
@@ -91,7 +97,7 @@ pub(super) fn verify(target: &Target, session: &Session) -> Result<()> {
 /// When Codex created this session. A subagent's thread has its own ID, and Codex
 /// never reports it, so it cannot identify a pane.
 fn created(session: &Session) -> Option<Duration> {
-    if session.program != "codex" || env::var("CODEX_SESSION_ID").ok()? != session.id {
+    if !session.is_codex() || env::var("CODEX_SESSION_ID").ok()? != session.id {
         return None;
     }
     let id = uuid::Uuid::try_parse(&session.id).ok()?;

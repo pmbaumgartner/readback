@@ -83,14 +83,17 @@ impl Target {
         );
         let reply =
             call(&cli, id, &["whoami", "--json"]).context("Cannot reach the local Rex server")?;
-        let pane = Self::from_identity(&cli, &reply, session, id);
-        match (pane, session, block) {
-            // An explicit target is authoritative, even if it no longer exists.
-            (Err(_), None, None) if !sessions.is_empty() => {
-                agent::find(&cli, field(&reply, "host_id")?, sessions)
-            }
-            (result, ..) => result,
+        if explicit.is_some() || sessions.is_empty() {
+            return Self::from_identity(&cli, &reply, session, id);
         }
+        // Codex's shared app server inherits both REX_BLOCK and the process
+        // ancestry of its first pane. Neither identifies the requesting thread.
+        if !sessions.iter().any(agent::Session::is_codex)
+            && let Ok(pane) = Self::from_identity(&cli, &reply, None, id)
+        {
+            return Ok(pane);
+        }
+        agent::find(&cli, field(&reply, "host_id")?, sessions)
     }
 
     fn from_identity(cli: &Path, reply: &Value, session: Option<&str>, id: &str) -> Result<Self> {

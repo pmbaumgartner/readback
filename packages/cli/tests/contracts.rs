@@ -1664,7 +1664,7 @@ case "$1 $2" in
       echo 'connect: operation not permitted' >&2
       exit 4
     elif [ "$REX_BLOCK" = unrelated ]; then
-      echo '{"host_id":"local","session_id":"one","window_id":"w","block_id":"unrelated"}'
+      echo '{"host_id":"local","session_id":"other","window_id":"w2","block_id":"unrelated"}'
     else
       echo '{"host_id":"local"}'
     fi ;;
@@ -1684,16 +1684,20 @@ case "$1 $2" in
       *) printf '{"status":"found","agent":"%s","host_id":"local","session_id":"one","window_id":"w","block_id":"agent"}\n' "$AGENT" ;;
     esac ;;
   'block ls')
+    if [ "$4" = other ]; then
+      echo '{"blocks":[{"window_id":"w2","block_id":"unrelated","placement":"placed","host_id":"local"}]}'
+      exit
+    fi
     [ "$4" = one ] || exit 1
     echo '{"blocks":[{"window_id":"w","block_id":"agent","placement":"placed","host_id":"local"}]}' ;;
   'block call')
     if [ "$7" = size ]; then echo '{"columns":180,"rows":60}'; exit; fi
     [ "$6 $7" = "unrelated process" ] || exit 1
-    echo '{"child":{"pid":1},"foreground":{"pid":9,"name":"zsh"}}' ;;
+    printf '{"child":{"pid":%s}}\n' "$PANE_PID" ;;
   'split -s')
     printf '%s %s %s\n' "$3" "$5" "$REX_BLOCK" >> splits
     if [ "$SCENARIO" = split_failed ]; then echo 'permission denied' >&2; exit 1; fi
-    echo '{"anchor_id":"agent","block_ids":["reader"]}' ;;
+    printf '{"anchor_id":"%s","block_ids":["reader"]}\n' "$5" ;;
   *) exit 1 ;;
 esac
 "#).unwrap();
@@ -1704,11 +1708,19 @@ esac
     }
     let mut verify = lookup.clone();
     verify["verify"] = json!({"session_id":"one", "block_id":"agent"});
+    // Codex's shared app server can be a real descendant of an unrelated
+    // pane. Its process tree and REX_BLOCK agree, but the thread runs elsewhere.
+    let pane_pid = if agent == "codex" {
+        std::process::id()
+    } else {
+        1
+    };
     let invoke = |scenario: &str, block: &str, args: &[&str]| {
         let mut cmd = cli(env!("CARGO_BIN_EXE_readback"), root);
         cmd.env("PATH", root)
             .env("SCENARIO", scenario)
             .env("AGENT", agent)
+            .env("PANE_PID", pane_pid.to_string())
             .env("LUA", include_str!("../src/rex/agent.lua"))
             .env("LOOKUP", lookup.to_string())
             .env("VERIFY", verify.to_string())
@@ -1752,7 +1764,7 @@ esac
     assert!(!root.join("calls").exists());
     let splits = root.join("splits");
     for scenario in ["duplicate", "incomplete", "missing", "remote", "switched"] {
-        let result = invoke(scenario, "gone", &handoff);
+        let result = invoke(scenario, "unrelated", &handoff);
         assert_eq!(result["outcome"], "manual", "{scenario}: {result}");
         assert!(result.get("reasonCode").is_none());
     }
@@ -1778,6 +1790,13 @@ esac
     assert_eq!(
         fs::read_to_string(splits).unwrap(),
         "one agent agent\n".repeat(3)
+    );
+    let exact = ["handoff", "draft.md", "--pane", "rex:other/unrelated"];
+    assert_eq!(invoke("missing", "gone", &exact)["outcome"], "opened");
+    assert!(
+        fs::read_to_string(root.join("splits"))
+            .unwrap()
+            .ends_with("other unrelated unrelated\n")
     );
 }
 

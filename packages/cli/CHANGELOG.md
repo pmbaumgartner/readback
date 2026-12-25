@@ -1,5 +1,9 @@
 # Readback releases
 
+## 0.1.1
+
+- Fixed a bug that opened drafts in the wrong Rex session when several Codex conversations shared a server. Readback now uses the Codex thread ID to find the pane that requested the review.
+
 ## 0.1.0
 
 - Install the terminal reader, CLI and agent skill separately from Readback Desktop.

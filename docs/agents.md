@@ -152,11 +152,12 @@ install Lua or edit your Rex configuration to run the script.
 
 - **Claude Code** reports sessions through the hook installed by
   `rex skill setup`.
-- **Codex** reports a new session directly when its first turn ends. During
-  that turn, including after `/new` or `/clear`, Readback looks for the one
-  Codex pane that began working after the session was created. If several new
-  sessions are in their first turn in the same folder, a handoff can return a
-  manual command.
+- **Codex** can run commands for several panes through one shared server.
+  Readback uses the Codex thread ID to find the requesting pane, even when
+  the server started in another Rex session. Codex reports a new thread when
+  its first turn ends. During that turn, including after `/new` or `/clear`,
+  Readback looks for the one Codex pane that began working after the thread
+  was created. If the match is unclear, the handoff returns a manual command.
 - **Pi** reports saved interactive sessions directly. Run
   `readback setup --agent other --panes rex` to install the shared skill and
   open panes in Rex only. Pi's shell tools supply `PI_SESSION_ID`.
