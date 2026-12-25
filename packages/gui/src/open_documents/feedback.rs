@@ -1,11 +1,21 @@
 //! A tab's saved feedback preview and delivery to the clipboard or a waiting review.
 use super::Tab;
 use crate::document::{SaveState, Write};
-use anyhow::Context;
+use anyhow::{Context, ensure};
 use readback_backend::{
-    files::{self, Feedback},
+    files,
     reviews::{ReviewBroker, ReviewOutcome},
 };
+use readback_core::{ApprovalBlocker, WaitsOn, feedback_message};
+
+/// A document's feedback at one version.
+#[derive(Debug)]
+pub(crate) struct Feedback {
+    pub(crate) message: String,
+    pub(crate) pending: usize,
+    pub(crate) approval_blocker: Option<ApprovalBlocker>,
+    pub(crate) unanswered_questions: usize,
+}
 
 pub(crate) enum Action {
     Copy,
@@ -72,14 +82,29 @@ impl Load {
             .save(Write::IfUnchanged)
             .context("Could not save the document before preparing feedback")
             .and_then(|()| {
-                let version = tab.doc.version().to_owned();
-                let feedback = feedback(tab, &version)?;
-                // Edit can be ahead of Review's parse. Use the saved revision
-                // for both the questions and their navigation targets.
+                let snapshot = files::read_document(tab.doc.path())?;
+                ensure!(
+                    snapshot.version == tab.doc.version(),
+                    "Markdown file changed on disk."
+                );
+                // Edit can be ahead of Review. Share the saved revision's parse
+                // with question navigation and the next handoff comparison.
+                let revision = tab.doc.revision();
+                tab.parse.poll(revision);
+                let document = match tab.parse.parsed(revision) {
+                    Some(parsed) => parsed,
+                    None => tab.parse.parse_inline(revision, &snapshot.content),
+                };
+                let feedback = Feedback {
+                    message: feedback_message(document, &snapshot.path),
+                    pending: document.waiting_on(WaitsOn::Agent).count(),
+                    approval_blocker: document.approval_blocker(),
+                    unanswered_questions: document.unanswered_questions(),
+                };
                 if feedback.approval_blocker.is_none() && feedback.unanswered_questions > 0 {
                     tab.sync_review();
                 }
-                Ok((feedback, version))
+                Ok((feedback, snapshot.version))
             });
         let seen = Seen::of(tab);
         match ready {
@@ -105,12 +130,6 @@ impl Load {
 pub(crate) struct SendFeedback {
     load: Load,
     phase: Phase,
-}
-
-/// The feedback for the document as it is at `version`.
-fn feedback(tab: &Tab, version: &str) -> anyhow::Result<Feedback> {
-    files::review_feedback(tab.doc.path(), version)?
-        .ok_or_else(|| anyhow::anyhow!("Markdown file changed on disk."))
 }
 
 impl SendFeedback {
@@ -143,23 +162,20 @@ impl SendFeedback {
         }
     }
 
-    /// Save Review's comment draft, then the feedback, if that left the document as the
-    /// message preview showed it and the file still holds its version; otherwise the
-    /// message preview is dropped until it is refreshed.
-    fn current(&mut self, tab: &mut Tab) -> Option<Feedback> {
+    /// Reuse the preview only if saving left the tab unchanged and the file still
+    /// holds the previewed version. A disk change can precede its notification.
+    fn current(&mut self, tab: &mut Tab) -> Option<&Feedback> {
         let Load::Ready { version, seen, .. } = &self.load else {
             return None;
         };
-        let current = tab
-            .save(Write::IfUnchanged)
-            .ok()
-            .filter(|()| Seen::of(tab) == *seen)
-            .and_then(|()| feedback(tab, version).ok());
-        if current.is_none() {
-            // Phase::CopyFailed / Phase::SendFailed already instructs the reviewer to refresh.
+        let current = tab.save(Write::IfUnchanged).is_ok()
+            && Seen::of(tab) == *seen
+            && files::read_document(tab.doc.path())
+                .is_ok_and(|snapshot| snapshot.version == *version);
+        if !current {
             self.load = Load::Empty;
         }
-        current
+        self.preview()
     }
 
     /// Every delivery revalidates the same saved preview. Only a successful
@@ -187,7 +203,7 @@ impl SendFeedback {
         };
         self.phase = match action {
             Action::Copy => {
-                ctx.copy_text(feedback.message);
+                ctx.copy_text(feedback.message.clone());
                 Phase::Copied
             }
             Action::Send if feedback.pending > 0 => resolve(ReviewOutcome::Sent, Phase::Sent),
@@ -210,7 +226,55 @@ impl SendFeedback {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::document::Document;
+    use crate::{change::Change, document::Document};
+
+    #[test]
+    fn feedback_uses_the_saved_text_when_the_editor_is_ahead_of_review() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("draft.md");
+        std::fs::write(&path, "Date {>>Old note.<<}").unwrap();
+        let mut tab = Tab::new(Document::open(&path).unwrap());
+        tab.sync_review();
+        let edited = "Date {>>New note.<<}\n\nTime {>>Another note.<<}";
+        let change = Change::diff(tab.doc.text(), edited).unwrap();
+        assert!(tab.doc.apply(&change));
+        let feedback = SendFeedback::prepare(&mut tab);
+        let preview = feedback.preview().unwrap();
+        let saved = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(saved, edited);
+        assert_eq!(preview.pending, 2);
+        assert_eq!(
+            preview.message,
+            feedback_message(&readback_core::review_document(&saved), tab.doc.path())
+        );
+
+        std::fs::write(&path, "Changed before the watcher notified the tab.").unwrap();
+        let stale = SendFeedback::prepare(&mut tab);
+        assert!(stale.preview().is_none());
+        assert!(stale.error().is_some());
+    }
+
+    #[test]
+    fn copying_rechecks_disk_before_a_change_notification_arrives() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("draft.md");
+        std::fs::write(&path, "Date {>>Check this date.<<}").unwrap();
+        let mut tab = Tab::new(Document::open(&path).unwrap());
+        let mut feedback = SendFeedback::prepare(&mut tab);
+        assert!(feedback.preview().is_some());
+
+        std::fs::write(&path, "Date {>>Check this time.<<}").unwrap();
+        assert!(!feedback.is_stale(&tab));
+        feedback.deliver(
+            &egui::Context::default(),
+            &mut tab,
+            &ReviewBroker::default(),
+            Action::Copy,
+        );
+        assert_eq!(feedback.phase(), Phase::CopyFailed);
+        assert!(feedback.preview().is_none());
+        assert!(tab.changes_since_handoff().is_none());
+    }
 
     #[test]
     fn sending_without_a_waiter_keeps_the_preview_for_copying() {

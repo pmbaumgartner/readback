@@ -60,12 +60,12 @@ fn load(ctx: &Context, path: &Path) -> Option<Loaded> {
     let meta = std::fs::metadata(path).ok()?;
     let key = (meta.modified().ok(), meta.len());
     let cache_id = Id::NULL.with("review-images");
-    if let Some(hit) = ctx.data(|d| {
-        d.get_temp::<Cache>(cache_id).and_then(|c| {
-            c.get(path)
-                .filter(|(stamp, _)| *stamp == key)
-                .map(|(_, loaded)| loaded.clone())
-        })
+    // get_temp clones the entire map. Borrow it only for the lookup, including cached failures.
+    if let Some(hit) = ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Cache>(cache_id)
+            .get(path)
+            .filter(|(stamp, _)| *stamp == key)
+            .map(|(_, loaded)| loaded.clone())
     }) {
         return hit;
     }
@@ -147,6 +147,23 @@ impl Builder<'_> {
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+
+    #[test]
+    fn replacing_an_image_invalidates_both_successes_and_failures() {
+        let ctx = egui::Context::default();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("chart.png");
+        image::RgbaImage::new(32, 16).save(&path).unwrap();
+        let first = super::load(&ctx, &path).unwrap();
+        assert_eq!(first.size, egui::vec2(32.0, 16.0));
+        assert_eq!(super::load(&ctx, &path).unwrap().uri, first.uri);
+
+        std::fs::write(&path, b"broken").unwrap();
+        assert!(super::load(&ctx, &path).is_none());
+        assert!(super::load(&ctx, &path).is_none());
+        image::RgbaImage::new(4, 9).save(&path).unwrap();
+        assert_eq!(super::load(&ctx, &path).unwrap().size, egui::vec2(4.0, 9.0));
+    }
 
     #[test]
     fn a_file_localhost_image_resolves_to_its_absolute_path() {

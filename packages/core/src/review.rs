@@ -131,7 +131,7 @@ impl ReviewItem {
         self.thread.last().is_some_and(|c| c.question)
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ReviewSummary {
     /// Comment items: standalone comments and highlights with a thread, however many
     /// comments each thread holds.

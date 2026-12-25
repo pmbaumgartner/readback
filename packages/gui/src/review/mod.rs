@@ -62,8 +62,9 @@ pub enum Effect {
     Open(readback_backend::paths::DocumentPath, Option<String>),
 }
 
-/// A desktop composer asks the tab to write before updating the thread. The
-/// standalone Review surface instead returns the proposed edit to its caller.
+/// Comments and replies ask the tab to write before updating the thread.
+/// Accept edits returns an `Effect::Edit` so it follows the same disk conflict
+/// and undo handling as other suggestion decisions.
 struct FeedbackSave<'a> {
     write: &'a mut dyn FnMut(&str, &str) -> anyhow::Result<()>,
     confirmation: Option<&'static str>,

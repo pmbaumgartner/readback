@@ -212,7 +212,6 @@ flowchart TD
     CLI --> Backend
     CLI --> Core
     Bundle --> Backend
-    Backend --> Core
 ```
 
 ## Boundaries we enforce
@@ -351,12 +350,13 @@ the visible passage can replace a quote and styles expanded footnote rows.
   feedback verification and saving. A failed undo leaves the previous
   text available until a new version loads.
 
-`document` owns the open revision: the file snapshot, its parse and the undo
-text. The fields are private, so the compiler lets sibling modules read the
-snapshot and parse but not edit the version used for conflict checks. Both
-architecture checks reject siblings that name `Revision` or `Reader::new` to
-build a replacement, and the member check also catches `Self::new`. Neither
-sees `<Reader>::new`.
+`document` owns the file snapshot, its parse, the undo text and the feedback
+preview for that revision. The terminal wraps the preview to fit the pane
+and checks the disk version before copying the same lines. Sibling modules
+can read the snapshot and parse. Private fields protect the version used
+for conflict checks. Both architecture checks reject siblings that name
+`Revision` or `Reader::new` to build a replacement. The member check also
+catches `Self::new`. Neither sees `<Reader>::new`.
 
 The Reply shortcut, action menu and discussion buttons use
 `Reader::actions_available`. When the file changes, the reader hides those

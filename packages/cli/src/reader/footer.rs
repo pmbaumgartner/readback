@@ -7,7 +7,7 @@ use ratatui_core::{
     layout::Rect,
     style::{Color, Style},
 };
-use readback_core::{Projection, WaitsOn};
+use readback_core::Projection;
 use std::ops::Range;
 use unicode_width::UnicodeWidthStr;
 
@@ -347,7 +347,7 @@ impl Reader {
             let used = rows.last().map_or(0, |row| row.width());
             if width > used + 2 {
                 let room = width - used - 2;
-                let tail = if self.revision.doc().summary().suggestions > 0 {
+                let tail = if self.page.has_suggestions() {
                     Footer::choose(room, &[&[preview, GAP, BACK], &[BACK]])
                 } else {
                     Footer::choose(room, &[&[BACK]])
@@ -357,7 +357,7 @@ impl Reader {
             }
             return;
         }
-        let movement = if self.revision.doc().summary().suggestions > 0 {
+        let movement = if self.page.has_suggestions() {
             Footer::choose(
                 width,
                 &[
@@ -447,14 +447,7 @@ impl Reader {
                     Footer::choose(width, &[&[COPY, WIDE, BACK], &[COPY, GAP, ESC]])
                 }
             }
-            Mode::Feedback { .. }
-                if self
-                    .revision
-                    .doc()
-                    .waiting_on(WaitsOn::Agent)
-                    .next()
-                    .is_some() =>
-            {
+            Mode::Feedback { .. } if self.page.summary.waiting_on_agent > 0 => {
                 const COPY: Label = key("y copy", Key::Char('y'));
                 const COPY_MESSAGE: Label = key("y copy message", Key::Char('y'));
                 if self.max_scroll > 0 {
@@ -630,10 +623,7 @@ impl Reader {
             .visible_rows()
             .any(|r| self.page.blocks[r.block].counts.is_some());
         for (show, label) in [
-            (
-                self.revision.doc().summary().suggestions > 0,
-                self.other_side(),
-            ),
+            (self.page.has_suggestions(), self.other_side()),
             (
                 self.first_footnote().is_some(),
                 key("n footnote", Key::Char('n')),
@@ -782,7 +772,7 @@ impl Reader {
         if !self.page.notes.is_empty() || (!self.place.marked && self.has_navigation()) {
             let basic = self.page_min_width();
             let compare = basic + self.other_side().text.width() + gap;
-            if self.revision.doc().summary().suggestions > 0
+            if self.page.has_suggestions()
                 && width >= compare + super::file::MIN_LABEL.width() + gap
             {
                 return compare;
@@ -811,12 +801,7 @@ impl Reader {
         if self.mode == Mode::Read
             && self.draft.is_none()
             && !self.revision.doc().has_errors()
-            && self
-                .revision
-                .doc()
-                .waiting_on(WaitsOn::Agent)
-                .next()
-                .is_some()
+            && self.page.summary.waiting_on_agent > 0
         {
             const PREVIEW: Label = key("s preview", Key::Char('s'));
             let size = PREVIEW.text.width() as u16;

@@ -504,13 +504,13 @@ impl ParseCache {
     }
 
     /// Take `parse` as the parse of `revision`, dropping any pending one.
-    fn set(&mut self, revision: u64, parse: Arc<ReviewDocument>) {
+    fn set(&mut self, revision: u64, parse: Arc<ReviewDocument>) -> &Arc<ReviewDocument> {
         self.pending = None;
-        self.current = Some((revision, parse));
+        &self.current.insert((revision, parse)).1
     }
 
-    fn parse_inline(&mut self, revision: u64, source: &str) {
-        self.set(revision, Arc::new(review_document(source)));
+    fn parse_inline(&mut self, revision: u64, source: &str) -> &Arc<ReviewDocument> {
+        self.set(revision, Arc::new(review_document(source)))
     }
 
     /// Take the pending parse once it has arrived, or once it never will, keeping it
@@ -799,7 +799,9 @@ impl OpenDocuments {
                 } else if tab.parse.needs(revision) {
                     match self.parser.queue(ctx, revision, text) {
                         Some(pending) => tab.parse.pending = Some(pending),
-                        None => tab.parse.parse_inline(revision, text),
+                        None => {
+                            tab.parse.parse_inline(revision, text);
+                        }
                     }
                 }
             }

@@ -25,7 +25,7 @@ pub struct DocumentSnapshot {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SaveResult {
     Saved { snapshot: DocumentSnapshot },
-    Conflict { current: DocumentSnapshot },
+    Conflict,
 }
 
 /// The version token of a file's bytes, their SHA-256: any change to the bytes makes a
@@ -95,11 +95,11 @@ pub fn write_document(
 ) -> Result<SaveResult> {
     let _save = lock_directory(path.parent().context("A file path is required.")?)?;
     // Also checks UTF-8, so a save never replaces bytes it could not decode.
-    let current = read_document(path)?;
+    let current = read_document(path)?.version;
     if let SaveIntent::IfVersion(expected) = intent
-        && expected != current.version
+        && expected != current
     {
-        return Ok(SaveResult::Conflict { current });
+        return Ok(SaveResult::Conflict);
     }
     // A file that refuses writes refuses the save, though its directory would let the
     // replacement through.
@@ -118,33 +118,6 @@ pub fn write_document(
             version: version(content.as_bytes()),
         },
     })
-}
-
-/// The document's feedback, or None when the document is no longer at `version`.
-pub fn review_feedback(path: &DocumentPath, version: &str) -> Result<Option<Feedback>> {
-    let snapshot = read_document(path)?;
-    if snapshot.version != version {
-        return Ok(None);
-    }
-    let document = readback_core::review_document(&snapshot.content);
-    Ok(Some(Feedback {
-        message: readback_core::feedback_message(&document, &snapshot.path),
-        pending: document.waiting_on(readback_core::WaitsOn::Agent).count(),
-        approval_blocker: document.approval_blocker(),
-        unanswered_questions: document.unanswered_questions(),
-    }))
-}
-/// A document's feedback at one version.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Feedback {
-    /// The message to the agent.
-    pub message: String,
-    /// Items in this message, after saving any draft.
-    pub pending: usize,
-    /// Why approval is unavailable for this version, if anything.
-    pub approval_blocker: Option<readback_core::ApprovalBlocker>,
-    /// The agent's questions waiting on the reviewer.
-    pub unanswered_questions: usize,
 }
 
 /// Replace `path` with `bytes` and `permissions` all at once: a reader, or a crash, sees

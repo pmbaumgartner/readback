@@ -79,7 +79,6 @@ enum ReviewChange {
 }
 
 pub struct Document {
-    path: DocumentPath,
     /// The snapshot on disk the draft is based on.
     base: DocumentSnapshot,
     /// The open file's current Markdown text in memory, once any settled composer drafts
@@ -108,7 +107,6 @@ impl Document {
             .with_context(|| format!("Could not open {}", path.display()))?;
         let snapshot = files::read_document(&path)?;
         Ok(Self {
-            path,
             draft: snapshot.content.clone(),
             base: snapshot,
             dirty: false,
@@ -123,7 +121,7 @@ impl Document {
 
     /// The canonical path the document saves to.
     pub fn path(&self) -> &DocumentPath {
-        &self.path
+        &self.base.path
     }
     pub fn text(&self) -> &str {
         &self.draft
@@ -296,14 +294,14 @@ impl Document {
         if self.state() != SaveState::Saved {
             bail!("Save your draft or reload the file before changing tasks.");
         }
-        match files::write_document(&self.path, &next, SaveIntent::IfVersion(self.version()))? {
+        match files::write_document(self.path(), &next, SaveIntent::IfVersion(self.version()))? {
             SaveResult::Saved { snapshot } => {
                 self.base = snapshot;
                 self.draft = next;
                 self.changed();
                 Ok(())
             }
-            SaveResult::Conflict { .. } => {
+            SaveResult::Conflict => {
                 self.set_disk(SyncState::Changed);
                 bail!("The file changed on disk. Reload it to review the latest tasks.");
             }
@@ -333,14 +331,14 @@ impl Document {
         if let SyncState::Ready { due } = &mut self.sync {
             *due = None;
         }
-        match files::write_document(&self.path, &self.draft, intent) {
+        match files::write_document(self.path(), &self.draft, intent) {
             Ok(SaveResult::Saved { snapshot }) => {
                 self.base = snapshot;
                 self.dirty = self.draft != self.base.content;
                 self.set_disk(SyncState::Ready { due: None });
                 Ok(())
             }
-            Ok(SaveResult::Conflict { .. }) => {
+            Ok(SaveResult::Conflict) => {
                 self.set_disk(SyncState::Conflict);
                 Err(anyhow!(
                     "The file changed on disk before your changes were saved."
@@ -398,7 +396,7 @@ impl Document {
             self.set_disk(SyncState::Changed);
             return false;
         }
-        let Ok(current) = files::read_document(&self.path) else {
+        let Ok(current) = files::read_document(self.path()) else {
             self.set_disk(SyncState::Changed);
             return false;
         };
@@ -419,7 +417,7 @@ impl Document {
 
     /// Take the file on disk, discarding the draft.
     pub fn reload(&mut self) -> Result<()> {
-        let snapshot = files::read_document(&self.path).map_err(|e| {
+        let snapshot = files::read_document(self.path()).map_err(|e| {
             self.fail(e.context("Could not reload from disk, but your draft is still available"))
         })?;
         self.invalidate_history("Review history was cleared by reloading the document.");
@@ -465,7 +463,7 @@ impl Document {
             // The draft is the saved version again, so it follows the disk as an unedited
             // draft does, rather than wait on a decision about changes it no longer has.
             self.sync = SyncState::Ready { due: None };
-            if let Ok(current) = files::read_document(&self.path)
+            if let Ok(current) = files::read_document(self.path())
                 && current.version != self.base.version
             {
                 self.adopt(current);

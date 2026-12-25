@@ -4,11 +4,11 @@ use super::{Decision, DiskState, Notice, Reader, buffer::Input, images};
 use anyhow::{Result, bail};
 use readback_backend::files::{self, DocumentSnapshot, SaveIntent, SaveResult};
 use readback_core::{
-    CommentOn, CommentTarget, ReviewDocument, ReviewSourceEdit, SuggestionDecision, TaskMarker,
-    add_comment, decide_suggestion, delete_comment, mark_question, reply_to_thread,
-    review_document,
+    CommentOn, CommentTarget, FeedbackPreview, ReviewDocument, ReviewSourceEdit,
+    SuggestionDecision, TaskMarker, add_comment, decide_suggestion, delete_comment,
+    feedback_preview, mark_question, reply_to_thread, review_document,
 };
-use std::collections::HashSet;
+use std::{cell::OnceCell, collections::HashSet};
 
 /// Proposed content of the file and its parse. The fields are private so the two
 /// can't disagree between validating an edit and writing it.
@@ -44,6 +44,7 @@ pub(super) struct Revision {
     snapshot: DocumentSnapshot,
     doc: ReviewDocument,
     undo: Option<Undo>,
+    feedback: OnceCell<FeedbackPreview>,
 }
 
 impl Revision {
@@ -53,7 +54,14 @@ impl Revision {
             snapshot,
             doc,
             undo: None,
+            feedback: OnceCell::new(),
         }
+    }
+
+    /// Keep the logical lines across resizes. Copy uses the same lines without wrapping.
+    pub(super) fn feedback(&self) -> &FeedbackPreview {
+        self.feedback
+            .get_or_init(|| feedback_preview(&self.doc, &self.snapshot.path))
     }
 
     pub(super) fn snapshot(&self) -> &DocumentSnapshot {
@@ -170,6 +178,7 @@ impl Reader {
         if self.side == readback_core::Projection::Proposed && doc.summary().suggestions == 0 {
             self.side = readback_core::Projection::Original;
         }
+        self.revision.feedback.take();
         self.revision.doc = doc;
         self.layout(self.page.width);
     }
@@ -277,18 +286,15 @@ impl Reader {
     }
 
     pub(super) fn feedback_for_copy(&mut self) -> Result<String> {
-        let Some(feedback) = files::review_feedback(
-            &self.revision.snapshot.path,
-            &self.revision.snapshot.version,
-        )?
-        else {
+        let snapshot = &self.revision.snapshot;
+        if files::read_document(&snapshot.path)?.version != snapshot.version {
             self.disk = DiskState::Conflict;
             bail!("File changed · Esc to reload")
-        };
-        if feedback.pending == 0 {
+        }
+        if self.page.summary.waiting_on_agent == 0 {
             bail!("No pending feedback")
         }
-        Ok(feedback.message)
+        Ok(self.revision.feedback().lines.join("\n"))
     }
 
     pub(super) fn block_target(&self) -> Result<CommentTarget> {

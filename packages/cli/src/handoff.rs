@@ -31,7 +31,7 @@ pub(super) struct Args {
         value_parser = pane,
         conflicts_with = "manual"
     )]
-    pane: Option<Pane>,
+    pane: Option<Choice>,
     /// Give the reviewer a terminal command without opening a pane in any terminal.
     #[arg(long = "no-pane", aliases = ["no-rex", "no-cmux", "no-tmux", "no-zellij", "no-herdr"])]
     manual: bool,
@@ -74,16 +74,15 @@ struct Earlier {
     cmux_workspace: Option<String>,
 }
 
-/// A terminal, and an exact pane unless the caller means its own.
-#[derive(Clone)]
-enum Pane {
-    Tmux(Option<String>),
-    Zellij(Option<(Option<String>, u32)>),
-    Herdr(Option<String>),
-    /// The workspace and its surface.
-    Cmux(Option<(String, String)>),
-    /// The session and its block.
-    Rex(Option<(String, String)>),
+impl Earlier {
+    fn choice(self) -> Option<Choice> {
+        let rex = self.rex_session.zip(self.rex_block);
+        if self.rex || rex.is_some() {
+            return Some(Choice::Rex(rex));
+        }
+        let cmux = self.cmux_workspace.zip(self.cmux_surface);
+        (self.cmux || cmux.is_some()).then_some(Choice::Cmux(cmux))
+    }
 }
 
 /// The two IDs in `CONTAINER/PANE`. Rex IDs contain colons, so only a slash separates them.
@@ -96,13 +95,13 @@ fn pair(id: &str, example: &str) -> Result<(String, String), String> {
         .ok_or_else(|| format!("Give both IDs, as {example}"))
 }
 
-fn pane(value: &str) -> Result<Pane, String> {
+fn pane(value: &str) -> Result<Choice, String> {
     let (terminal, id) = match value.split_once(':') {
         Some((terminal, id)) => (terminal, Some(id)),
         None => (value, None),
     };
     match terminal {
-        "tmux" => Ok(Pane::Tmux(id.map(tmux::pane_id).transpose()?)),
+        "tmux" => Ok(Choice::Tmux(id.map(tmux::pane_id).transpose()?)),
         "zellij" => {
             let exact = id.map(|id| {
                 // A colon worked here before the other terminals needed a slash.
@@ -115,47 +114,19 @@ fn pane(value: &str) -> Result<Pane, String> {
                     .map(|id| (session, id))
                     .ok_or("Give a Zellij pane ID, for example zellij:4")
             });
-            Ok(Pane::Zellij(exact.transpose()?))
+            Ok(Choice::Zellij(exact.transpose()?))
         }
         "herdr" if id == Some("") => Err("Give a Herdr pane ID, for example herdr:w1:p2".into()),
-        "herdr" => Ok(Pane::Herdr(id.map(str::to_owned))),
+        "herdr" => Ok(Choice::Herdr(id.map(str::to_owned))),
         "cmux" => {
             let exact = id.map(|id| pair(id, "cmux:WORKSPACE/SURFACE"));
-            Ok(Pane::Cmux(exact.transpose()?))
+            Ok(Choice::Cmux(exact.transpose()?))
         }
         "rex" => {
             let exact = id.map(|id| pair(id, "rex:SESSION/BLOCK"));
-            Ok(Pane::Rex(exact.transpose()?))
+            Ok(Choice::Rex(exact.transpose()?))
         }
         _ => Err("Use tmux, zellij, herdr, cmux or rex, with a pane ID if you need one".into()),
-    }
-}
-
-impl Args {
-    /// The terminal the caller asked for, overriding the configuration.
-    fn choice(&self) -> Option<Choice<'_>> {
-        fn ids(pair: Option<&(String, String)>) -> Option<(&str, &str)> {
-            pair.map(|(container, pane)| (container.as_str(), pane.as_str()))
-        }
-        if let Some(pane) = &self.pane {
-            return Some(match pane {
-                Pane::Tmux(id) => Choice::Tmux(id.as_deref()),
-                Pane::Zellij(id) => {
-                    Choice::Zellij(id.as_ref().map(|(session, id)| (session.as_deref(), *id)))
-                }
-                Pane::Herdr(id) => Choice::Herdr(id.as_deref()),
-                Pane::Cmux(id) => Choice::Cmux(ids(id.as_ref())),
-                Pane::Rex(id) => Choice::Rex(ids(id.as_ref())),
-            });
-        }
-        let old = &self.earlier;
-        let rex = old.rex_session.as_deref().zip(old.rex_block.as_deref());
-        if old.rex || rex.is_some() {
-            return Some(Choice::Rex(rex));
-        }
-        let surface = old.cmux_surface.as_deref();
-        let cmux = old.cmux_workspace.as_deref().zip(surface);
-        (old.cmux || cmux.is_some()).then_some(Choice::Cmux(cmux))
     }
 }
 
@@ -165,7 +136,7 @@ pub(super) fn run(args: Args, json: bool) -> Result<i32> {
     let (exe, package) = installation::locate()?;
     let profile = installation::user_profile(package.as_ref())?;
     let config = Config::load(&profile)?;
-    let requested = args.choice();
+    let requested = args.pane.or_else(|| args.earlier.choice());
     let viewer = if requested.is_some() || args.manual {
         if args.viewer == Some(Viewer::Desktop) {
             return Err(usage("Pane options require the terminal viewer").into());

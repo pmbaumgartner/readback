@@ -71,8 +71,9 @@ fn byte_changes_conflict_even_with_identical_metadata() {
     assert_ne!(before.version, after);
     // Even an empty present token remains conditional and cannot overwrite the file.
     for expected in [before.version.as_str(), ""] {
-        assert!(
-            matches!(write_document(&document, "lost", SaveIntent::IfVersion(expected)).unwrap(), SaveResult::Conflict { current } if current.content == "new\n" && current.version == after)
+        assert_eq!(
+            write_document(&document, "lost", SaveIntent::IfVersion(expected)).unwrap(),
+            SaveResult::Conflict
         );
         assert_eq!(fs::read_to_string(&path).unwrap(), "new\n");
         assert_eq!(file_version(&document).unwrap(), after);
@@ -125,7 +126,7 @@ fn saves_replace_the_whole_file_keep_its_permissions_and_never_overwrite_a_newer
             .into_iter()
             .filter_map(|save| match save.join().unwrap() {
                 SaveResult::Saved { snapshot } => Some(snapshot),
-                SaveResult::Conflict { .. } => None,
+                SaveResult::Conflict => None,
             })
             .collect();
         assert_eq!(saved.len(), 1);

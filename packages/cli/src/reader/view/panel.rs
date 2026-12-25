@@ -16,9 +16,7 @@ use ratatui_core::{
     style::Style,
     text::{Line, Span},
 };
-use readback_core::{
-    Markup, Projection, Severity, WaitsOn, feedback_preview, is_agent_handle, mark_question,
-};
+use readback_core::{Markup, Projection, Severity, is_agent_handle, mark_question};
 use std::ops::Range;
 use unicode_width::UnicodeWidthStr;
 
@@ -217,7 +215,7 @@ impl Panel {
         let colors = &reader.palette;
         let base = Style::new();
         self.title = "Feedback preview".into();
-        if doc.waiting_on(WaitsOn::Agent).next().is_none() {
+        if reader.page.summary.waiting_on_agent == 0 {
             if doc.has_errors() {
                 self.add(
                     "Markup errors may hide feedback. Fix them in the file.",
@@ -253,7 +251,7 @@ impl Panel {
         if doc.has_errors() {
             self.title = "Markup errors".into();
         }
-        let preview = feedback_preview(doc, &reader.revision.snapshot().path);
+        let preview = reader.revision.feedback();
         for (index, line) in preview.lines.iter().enumerate() {
             if Some(index) == preview.first_response {
                 let start = self.lines.len();
@@ -430,7 +428,7 @@ impl Reader {
                 }
                 p.title = if note.is_some() {
                     "Note actions".into()
-                } else if width >= 28 && self.page.has_suggestions {
+                } else if width >= 28 && self.page.has_suggestions() {
                     format!("Actions · {}", self.view_name())
                 } else {
                     "Actions".into()

@@ -9,7 +9,7 @@ use super::{
 };
 use ratatui_core::style::Modifier;
 use readback_core::{
-    Projected, Projection, ReviewDocument, TaskMarker,
+    Projected, Projection, ReviewDocument, ReviewSummary, TaskMarker,
     mdast::{self, AlertKind, Kind, Node},
 };
 use std::{borrow::Cow, collections::BTreeMap, ops::Range};
@@ -136,10 +136,10 @@ struct Source<'a> {
 }
 
 impl<'a> Source<'a> {
-    fn new(doc: &'a ReviewDocument, side: Projection) -> Self {
+    fn new(doc: &'a ReviewDocument, side: Projection, summary: &ReviewSummary) -> Self {
         Self {
             doc,
-            projected: (doc.summary().suggestions > 0).then(|| doc.clean.project(side)),
+            projected: (summary.suggestions > 0).then(|| doc.clean.project(side)),
         }
     }
 
@@ -199,7 +199,7 @@ pub(super) fn heading_source(doc: &ReviewDocument, slug: &str) -> Option<usize> 
 /// loading image files is needed to see which headings it can display.
 pub(super) fn initial_heading(doc: &ReviewDocument, slug: &str) -> Option<usize> {
     let id = heading_source(doc, slug)?;
-    let source = Source::new(doc, Projection::Original);
+    let source = Source::new(doc, Projection::Original, &doc.summary());
     let visible = if let Some(view) = &source.projected {
         mdast::parse(&view.text).is_some_and(|tree| {
             tree.children.iter().any(|node| {
@@ -231,8 +231,9 @@ pub(super) struct Page {
     figures: BTreeMap<usize, Figure>,
     /// Item index to screen block, including items invisible in this projection.
     pub notes: Vec<usize>,
-    /// The two views exist even when no suggestion is visible on this screen.
-    pub has_suggestions: bool,
+    /// Counts for the whole document, including items hidden in this projection.
+    pub summary: ReviewSummary,
+    /// Empty without suggestions. Otherwise indexed by item, just like notes.
     pub suggestions: Vec<Suggestion>,
     /// Discussions by rendered block, in reading order.
     pub threads: BTreeMap<usize, Vec<usize>>,
@@ -247,11 +248,11 @@ impl Page {
     ) -> Self {
         let mut page = Self {
             width,
+            summary: doc.summary(),
             ..Self::default()
         };
-        let source = Source::new(doc, side);
+        let source = Source::new(doc, side, &page.summary);
         if let Some(projected) = &source.projected {
-            page.has_suggestions = true;
             if let Some(tree) = mdast::parse(&projected.text) {
                 page.collect(tree.children.into_iter().map(Cow::Owned), images, &source);
             } else {
@@ -310,20 +311,26 @@ impl Page {
             .iter()
             .map(|item| page.at_source(item.block))
             .collect();
-        page.suggestions
-            .resize_with(page.notes.len(), Default::default);
-        let mut omitted = 0;
-        for mark in &doc.clean.marks {
-            if !side.keeps(mark.kind) {
-                omitted += mark.range.to - mark.range.from;
-            } else if let Some(item) = mark.item {
-                page.suggestions[item].start = Some(mark.range.from - omitted);
+        if page.has_suggestions() {
+            page.suggestions
+                .resize_with(page.notes.len(), Default::default);
+            let mut omitted = 0;
+            for mark in &doc.clean.marks {
+                if !side.keeps(mark.kind) {
+                    omitted += mark.range.to - mark.range.from;
+                } else if let Some(item) = mark.item {
+                    page.suggestions[item].start = Some(mark.range.from - omitted);
+                }
             }
         }
         for (i, &block) in page.notes.iter().enumerate() {
             page.threads.entry(block).or_default().push(i);
         }
         page
+    }
+
+    pub(super) fn has_suggestions(&self) -> bool {
+        self.summary.suggestions > 0
     }
 
     pub(super) fn has_footnotes(&self) -> bool {

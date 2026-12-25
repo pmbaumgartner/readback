@@ -3826,7 +3826,6 @@ dependencies = [
  "notify",
  "parking_lot",
  "plist",
- "readback-core",
  "serde",
  "serde_json",
  "sha2",

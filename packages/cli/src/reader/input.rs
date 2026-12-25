@@ -436,7 +436,7 @@ impl Reader {
         if !self.page.blocks[self.place.point.block].links.is_empty() {
             actions.push(Action::Links);
         }
-        if self.revision.doc().summary().suggestions > 0 {
+        if self.page.has_suggestions() {
             actions.push(Action::Compare);
         }
         if !self.page.notes.is_empty() {
@@ -478,7 +478,7 @@ impl Reader {
         match action {
             Action::Expand => self.expand_visible(),
             Action::Links => self.open_links(),
-            Action::Compare if self.revision.doc().summary().suggestions == 0 => {}
+            Action::Compare if !self.page.has_suggestions() => {}
             _ => self.act(action)?,
         }
         Ok(())
@@ -741,9 +741,7 @@ impl Reader {
             }
             Mode::Feedback { .. } if k == Key::Char('y') => self.copy_feedback()?,
             Mode::Links(block) if k == Key::Char('y') => self.copy_links(block)?,
-            Mode::Note(_)
-                if Action::Compare.is(k) && self.revision.doc().summary().suggestions > 0 =>
-            {
+            Mode::Note(_) if Action::Compare.is(k) && self.page.has_suggestions() => {
                 self.toggle_projection()
             }
             Mode::Note(i) if k == Key::Enter => self.open_actions(Some(i)),

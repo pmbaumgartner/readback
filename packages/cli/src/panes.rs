@@ -13,16 +13,18 @@ use readback_backend::profile::Profile;
 use std::path::{Path, PathBuf};
 
 /// A backend, with the exact pane when the caller named one.
-#[derive(Clone, Copy)]
-pub(crate) enum Choice<'a> {
-    Tmux(Option<&'a str>),
-    Zellij(Option<zellij::Explicit<'a>>),
-    Herdr(Option<&'a str>),
-    Cmux(Option<(&'a str, &'a str)>),
-    Rex(Option<(&'a str, &'a str)>),
+#[derive(Clone)]
+pub(crate) enum Choice {
+    Tmux(Option<String>),
+    Zellij(Option<(Option<String>, u32)>),
+    Herdr(Option<String>),
+    /// The workspace and its surface.
+    Cmux(Option<(String, String)>),
+    /// The session and its block.
+    Rex(Option<(String, String)>),
 }
 
-impl From<Backend> for Choice<'_> {
+impl From<Backend> for Choice {
     fn from(backend: Backend) -> Self {
         match backend {
             Backend::Tmux => Self::Tmux(None),
@@ -34,8 +36,8 @@ impl From<Backend> for Choice<'_> {
     }
 }
 
-impl Choice<'_> {
-    pub(crate) fn backend(self) -> Backend {
+impl Choice {
+    pub(crate) fn backend(&self) -> Backend {
         match self {
             Self::Tmux(_) => Backend::Tmux,
             Self::Zellij(_) => Backend::Zellij,
@@ -46,19 +48,29 @@ impl Choice<'_> {
     }
 
     pub(crate) fn present(
-        self,
+        &self,
         prefs: &Terminal,
         profile: &Profile,
         exe: &Path,
         document: &target::Target,
     ) -> Result<Shown> {
+        fn ids((container, pane): &(String, String)) -> (&str, &str) {
+            (container, pane)
+        }
         let split = prefs.split(self.backend());
         match self {
-            Self::Tmux(pane) => tmux::present(pane, split, profile, exe, document),
-            Self::Zellij(pane) => zellij::present(pane, split, profile, exe, document),
-            Self::Herdr(pane) => herdr::present(pane, split, profile, exe, document),
-            Self::Cmux(pane) => cmux::present(pane, split, profile, exe, document),
-            Self::Rex(pane) => rex::Target::resolve(pane)?.present(split, profile, exe, document),
+            Self::Tmux(pane) => tmux::present(pane.as_deref(), split, profile, exe, document),
+            Self::Zellij(pane) => {
+                let pane = pane.as_ref().map(|(session, id)| (session.as_deref(), *id));
+                zellij::present(pane, split, profile, exe, document)
+            }
+            Self::Herdr(pane) => herdr::present(pane.as_deref(), split, profile, exe, document),
+            Self::Cmux(pane) => {
+                cmux::present(pane.as_ref().map(ids), split, profile, exe, document)
+            }
+            Self::Rex(pane) => {
+                rex::Target::resolve(pane.as_ref().map(ids))?.present(split, profile, exe, document)
+            }
         }
     }
 }

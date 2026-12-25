@@ -1,4 +1,4 @@
-//! Document services shared by the app and the CLI: paths, files, review feedback, open
+//! Document services shared by the app and the CLI: paths, files, review sessions, open
 //! requests, app state, the tour and the profile that places them.
 //!
 //! Operations fail with an `anyhow::Error` whose context names what failed. Where a caller

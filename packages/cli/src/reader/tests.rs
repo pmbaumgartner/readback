@@ -1400,11 +1400,14 @@ fn new_comment_and_reply_are_compatible_with_file_feedback() -> Result<()> {
     r.paste("Q: Which species?");
     assert_eq!(disk(&r)?, source);
     keys(&mut r, "\ns")?;
-    let message =
-        files::review_feedback(&r.revision.snapshot().path, &r.revision.snapshot().version)?
-            .unwrap();
-    assert_eq!(message.pending, 1);
-    assert!(message.message.contains("Which species?"));
+    let saved = readback_core::review_document(&disk(&r)?);
+    let message = r.feedback_for_copy()?;
+    assert_eq!(saved.summary().waiting_on_agent, 1);
+    assert_eq!(
+        message,
+        readback_core::feedback_message(&saved, &r.revision.snapshot().path)
+    );
+    assert!(message.contains("Which species?"));
     assert!(r.revision.doc().items[0].is_question());
     assert!(disk(&r)?.contains("**bird**"));
     keys(&mut r, "\x1bu")?;
@@ -1416,6 +1419,36 @@ fn new_comment_and_reply_are_compatible_with_file_feedback() -> Result<()> {
     assert_eq!(r.revision.doc().items.len(), 1);
     assert_eq!(r.revision.doc().items[0].thread.len(), 2);
     assert_eq!(r.revision.doc().summary().waiting_on_agent, 1);
+    Ok(())
+}
+
+#[test]
+fn feedback_tracks_reloads_replies_and_undo() -> Result<()> {
+    let (_dir, mut r) = fixture("{==Text==}{>>Original note.<<}")?;
+    render(&mut r, 80, 25);
+    assert!(r.feedback_for_copy()?.contains("Original note."));
+    assert!(r.page.suggestions.is_empty());
+
+    // A comment precedes the suggestion, whose index must still match the document.
+    fs::write(
+        r.revision.snapshot().path.as_path(),
+        "{==Text==}{>>Replacement note.<<}\n\n{~~old~>new~~}{>>@ai:test<<}",
+    )?;
+    r.reload()?;
+    let screen = render(&mut r, 80, 25);
+    assert!(
+        screen.contains("1 for you") && screen.contains("1 for agent"),
+        "{screen}"
+    );
+    assert!(!r.highlights(1).is_empty());
+    let replacement = r.feedback_for_copy()?;
+    assert!(replacement.contains("Replacement note."));
+    assert!(!replacement.contains("Original note."));
+
+    keys(&mut r, ".cFollow up!\n")?;
+    assert!(r.feedback_for_copy()?.contains("Follow up!"));
+    r.undo()?;
+    assert_eq!(r.feedback_for_copy()?, replacement);
     Ok(())
 }
 

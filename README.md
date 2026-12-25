@@ -1,10 +1,10 @@
 # Readback
 
-**Read, edit and review Markdown in your terminal.** Keep a draft open beside your coding agent. Ask about a passage, see the suggested change in context and decide which words to keep.
+**Review your agent’s Markdown draft as soon as it’s ready.** Ask your coding agent for a plan in chat. It writes the file and can open it in a [terminal pane beside the conversation](#open-beside-your-agent).
 
-The terminal reader and CLI share one Markdown file. Comments and suggestions stay in the file as CriticMarkup, so you can close the reader and pick up the review later.
+Leave a comment or question on any paragraph. When you’re ready, ask your agent to read your notes from the same file. There’s no need to copy passages back into chat.
 
-![A reviewer comments on a passage in Readback and asks their agent for an edit in chat. They compare the original and suggested wording, then accept the change. Readback saves it to the same Markdown file.](docs/screenshots/review-loop.gif)
+![An agent on the left opens a bird survey plan in Readback on the right. The reviewer comments “Set a time limit per stop” on the counting instructions, then asks the agent in chat to read the note.](docs/screenshots/review-loop.gif)
 
 ## Install Readback
 
@@ -22,16 +22,20 @@ Already installed? Run `readback setup` to get the same prompts.
 
 Try this prompt in your agent’s chat.
 
-> Write a short salt marsh survey plan in a new file called plan.md. Under “Counting birds,” include “Count for a while at each stop.” Open it in Readback for my review.
+> Draft a bird survey plan for the salt marsh. Save it as plan.md and open it in Readback.
 
-Your agent runs `readback handoff plan.md`. If Readback doesn’t open automatically, run the command your agent gives you in another terminal.
+Your agent writes `plan.md` and runs `readback handoff plan.md`. If Readback doesn’t open automatically, run the command your agent gives you in another terminal.
 
-1. **Leave a comment.** Move to “Count for a while” with `j` or `k`. Press `c` and type “Give each team a time limit.” Press **Enter** to save.
-2. **Ask your agent to respond.** In chat, say “Check my comments in plan.md and suggest an edit.” Or press `s` in Readback to preview your feedback, press `y` to copy it and paste it into chat.
-3. **Review the reply.** When the agent updates the file, press `.` to see the suggested edit and the agent’s explanation alongside the passage you commented on.
-4. **Decide.** Press `a` to accept or `x` to reject, then **Enter** to confirm. Tell your agent in chat when you approve the whole draft.
+1. **Pick a passage.** In Readback, use `j` or `k` to move to the instructions for counting birds.
+2. **Leave a comment.** Press `c` and type “Set a time limit per stop.” Press **Enter** to save. You can also ask a question by starting your comment with `Q:`, as in `Q: Do we count birds we only hear?`
+3. **Check your note.** Press `.` to see your comment alongside the passage. Press **Esc** to return to reading.
+4. **Share your feedback.** Back in chat, say “Read my comments in plan.md and suggest an edit.” Or press `s` in Readback to preview your feedback, press `y` to copy it and paste it into chat.
 
-Start a comment with `Q:` to ask a question, like `Q: Do we count birds we only hear?` **Saving a comment doesn’t send it.** Quitting never signals approval.
+**Saving a comment doesn’t send it.** Readback stores comments and suggestions as CriticMarkup in the Markdown file, so you can close the reader and pick up the review later.
+
+### Review a suggested edit
+
+When your agent updates the file, press `.` to see the suggestion alongside your comment. Press `a` to accept or `x` to reject, then **Enter** to confirm. Tell your agent in chat when you approve the whole draft. Quitting never signals approval.
 
 ## Practice without an agent
 

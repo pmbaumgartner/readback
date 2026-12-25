@@ -462,7 +462,7 @@ impl Reader {
         let reading = self.mode == Mode::Read || self.mode.discussion();
         let has_notes =
             !self.revision.doc().items.is_empty() && (!self.quiet || self.mode.discussion());
-        let mut version = (reading && self.page.has_suggestions).then(|| self.view_name());
+        let mut version = (reading && self.page.has_suggestions()).then(|| self.view_name());
         let has_references = self.page.has_footnotes() && !self.quiet;
         let x = columns.x;
         let compact = rows <= 14 && columns.margin.is_none();
@@ -487,14 +487,13 @@ impl Reader {
             )
         };
         let status = (has_notes && reading && margin > 0).then(|| {
-            let summary = self.revision.doc().summary();
             // Leave room for the filename and section number, or the progress bar.
             let reserve = if header {
                 self.file_label(20).width() + 6
             } else {
                 8
             };
-            let (mut turns, toggle) = self.comments.labels(&summary, width, reserve);
+            let (mut turns, toggle) = self.comments.labels(&self.page.summary, width, reserve);
             if let Some(label) = version
                 && label.width() + 2 + turns.width() + toggle.width() + reserve <= width
             {
