@@ -406,7 +406,9 @@ fn a_real_tmux_opens_reuses_and_closes_the_reader() {
 
     // By default tmux ignores the reader's OSC 52.
     server.tmux(&["send-keys", "-t", id, "i"]);
-    server.until("the file path did not open", || screen().contains("Back"));
+    server.until("the file path did not open", || {
+        screen().contains("y Copy path")
+    });
     server.tmux(&["send-keys", "-t", id, "y"]);
     let path = root.join(NAME);
     server.until("the path was not copied", || {

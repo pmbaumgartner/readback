@@ -45,14 +45,16 @@ jobs:
           tar -xJf shellcheck.tar.xz
           echo "$PWD/shellcheck-v0.11.0" >> "$GITHUB_PATH"
 
+      - name: Install tmux and fonts for multilingual GUI tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tmux fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji
+
       - name: Checks
         run: scripts/check.sh
 
       - name: Hand off in a real tmux
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends tmux
-          cargo test --locked -p readback-cli --test contracts -- --ignored
+        run: cargo test --locked -p readback-cli --test contracts -- --ignored
 
       - name: Disk use
         if: always()

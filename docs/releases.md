@@ -9,6 +9,12 @@ from their respective tagged commits.
 | Readback | `readback-cli` | [Terminal](../packages/cli/CHANGELOG.md) | `terminal-v0.1.0` |
 | Readback Desktop | `readback-gui` | [Desktop](../packages/gui/CHANGELOG.md) | `desktop-v0.1.0` |
 
+## Run the checks locally
+
+Run `./dev check` for the full workspace or `./dev test` for the GUI tests.
+The GUI tests use system fonts to render Japanese, Arabic and emoji. On Ubuntu,
+install `fonts-dejavu-core`, `fonts-noto-cjk` and `fonts-noto-color-emoji`.
+
 ## Prepare a release
 
 1. Change the selected package’s version and refresh the lockfile with
