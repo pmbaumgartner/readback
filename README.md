@@ -4,7 +4,7 @@
 
 Leave a comment or question on any paragraph. When you’re ready, ask your agent to read your notes from the same file. There’s no need to copy passages back into chat.
 
-![An agent on the left opens a bird survey plan in Readback on the right. The reviewer comments “Set a time limit per stop” on the counting instructions, then asks the agent in chat to read the note.](docs/screenshots/review-loop.gif)
+![A reviewer asks for a time limit in a bird survey plan. The agent suggests ten minutes per stop. Pressing “a” in Readback saves the edit and opens the next question with Undo available.](docs/screenshots/review-loop.gif)
 
 ## Install Readback
 
