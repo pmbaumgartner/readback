@@ -1,6 +1,6 @@
 //! Lay out footer labels and their hit areas together. Only a fixed label
 //! with an explicit target can register a command.
-use super::{Decision, Mode, Notice, Reader, action::Action, pointer::Target, text::fit};
+use super::{Mode, Notice, Reader, action::Action, pointer::Target, text::fit};
 use crossterm::event::KeyCode as Key;
 use ratatui_core::{
     buffer::Buffer,
@@ -112,7 +112,7 @@ impl Footer {
 }
 
 /// Prefer complete key hints over cutting a command off at the pane edge.
-pub(super) fn hint(width: usize, choices: &[&'static str]) -> &'static str {
+pub(super) fn hint<'a>(width: usize, choices: &[&'a str]) -> &'a str {
     choices
         .iter()
         .copied()
@@ -149,7 +149,9 @@ impl Reader {
         let controls = matches!(paint, Paint::Controls(_));
         if controls
             && self.file_scroll.is_none()
-            && (self.changed() || !matches!(self.notice, Notice::None) || self.canceled.is_some())
+            && (self.changed()
+                || !matches!(self.notice, Notice::None | Notice::SuggestionSaved)
+                || self.canceled.is_some())
         {
             return;
         }
@@ -249,7 +251,7 @@ impl Reader {
     // document. A short pane has a compact panel in that space instead.
     fn extra_review_row(&self, rows: usize) -> bool {
         match self.mode {
-            Mode::Decide(..) => {
+            Mode::Resolve(_) => {
                 self.page.width < 32 || self.pointer.decision_row == Some(rows as u16 - 1)
             }
             Mode::Note(i) => {
@@ -259,12 +261,8 @@ impl Reader {
         }
     }
 
-    fn decision_footer(&mut self, buf: &mut Buffer, area: Rect, decision: Decision) {
-        let (long, short) = match decision {
-            Decision::Accept => ("Enter Accept & save", "↵ Accept & save"),
-            Decision::Reject => ("Enter Reject & save", "↵ Reject & save"),
-            Decision::Resolve => ("Enter Resolve & save", "↵ Resolve & save"),
-        };
+    fn resolve_footer(&mut self, buf: &mut Buffer, area: Rect) {
+        let (long, short) = ("Enter Resolve & save", "↵ Resolve & save");
         let cancel = button("Esc Cancel", Target::Back);
         let style = Style::new().fg(self.palette.text);
         let mut save_area = area;
@@ -399,7 +397,6 @@ impl Reader {
                     &[text("↑↓   "), BACK],
                 ],
             ),
-            Mode::Note(_) | Mode::Decide(..) => Footer::default(),
             Mode::Reattach { .. } => Footer::choose(
                 width,
                 &[
@@ -482,7 +479,9 @@ impl Reader {
                 ],
             )),
             Mode::Edit => Footer::plain(self.edit_hint()),
-            Mode::Read | Mode::Inspect { .. } => Footer::default(),
+            Mode::Read | Mode::Inspect { .. } | Mode::Note(_) | Mode::Resolve(_) => {
+                Footer::default()
+            }
         }
     }
 
@@ -793,7 +792,7 @@ impl Reader {
     fn draw_footer(&mut self, buf: &mut Buffer, mut area: Rect, header: bool) {
         match self.mode {
             Mode::Note(i) => return self.note_footer(buf, area, i),
-            Mode::Decide(_, d) => return self.decision_footer(buf, area, d),
+            Mode::Resolve(_) => return self.resolve_footer(buf, area),
             _ => {}
         }
         // A saved reply is still pending after its one-command save notice goes away.

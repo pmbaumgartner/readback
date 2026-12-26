@@ -2,7 +2,7 @@
 //! discussion is off screen. Only the active thread owns the letter keys.
 use super::{
     Decision::{Accept, Reject, Resolve},
-    Mode, Reader,
+    Reader,
     action::Action,
     layout::Point,
     pointer::{Pointer, Target},
@@ -45,11 +45,11 @@ impl Controls {
 
 impl Reader {
     /// Reserve space for the shortcuts even when another thread has focus.
-    /// Reply and Menu take 17 cells, after 22 for Accept/Reject or 12 for Resolve.
+    /// Reply and Menu take 17 cells, after 20 for Accept/Reject or 12 for Resolve.
     pub(super) fn control_rows(&self, index: usize, width: usize) -> usize {
         match self.revision.doc().items[index].markup {
-            Markup::Suggestion { .. } if width < 22 => 3,
-            Markup::Suggestion { .. } if width < 39 => 2,
+            Markup::Suggestion { .. } if width < 20 => 3,
+            Markup::Suggestion { .. } if width < 37 => 2,
             Markup::Comment { .. } if width < 29 => 2,
             _ => 1,
         }
@@ -88,8 +88,8 @@ impl Reader {
             self.revision.doc().items[index].markup,
             Markup::Suggestion { .. }
         ) {
-            decide(false, "Accept…", Accept);
-            decide(count == 3, "Reject…", Reject);
+            decide(false, "Accept", Accept);
+            decide(count == 3, "Reject", Reject);
         } else {
             decide(false, "Resolve…", Resolve);
         }
@@ -215,10 +215,9 @@ impl Reader {
             lines.push(Line::styled(label, base.fg(p.muted)));
         }
         for edit in &diff.edits {
-            // On a short confirmation, wrapping the extra context can push the
+            // On a narrow screen, wrapping the extra context can push the
             // entire replacement off screen. Keep the exact changed phrases.
-            let (removed, added) = if matches!(self.mode, Mode::Decide(..))
-                && diff.kind == ComparisonKind::Phrases
+            let (removed, added) = if diff.kind == ComparisonKind::Phrases
                 && diff.edits.len() > 1
                 && edit.removed.width().max(edit.added.width()) + 2 > width
                 && let Markup::Suggestion { change, .. } = &self.revision.doc().items[index].markup

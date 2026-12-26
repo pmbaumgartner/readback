@@ -21,6 +21,22 @@ struct Message {
 }
 
 impl Message {
+    fn suggestion(width: usize, remaining: usize) -> Self {
+        let progress = match remaining {
+            0 => "Saved · No notes left".to_owned(),
+            1 => "Saved · 1 note left".to_owned(),
+            n => format!("Saved · {n} notes left"),
+        };
+        let room = width.saturating_sub(GAP.text.width() + UNDO.text.width());
+        let mut row = Footer::plain(hint(
+            room,
+            &[&progress, &format!("Saved · {remaining} left"), "Saved"],
+        ));
+        row.push(GAP);
+        row.push(UNDO);
+        Self::one(row, Paint::Success("Saved".width()))
+    }
+
     fn one(last: Footer, paint: Paint) -> Self {
         Self {
             above: None,
@@ -108,6 +124,11 @@ impl PageFooter {
             }
             return;
         };
+        if matches!(reader.notice, Notice::SuggestionSaved)
+            && let Mode::Note(i) = reader.mode
+        {
+            reader.note_footer(buf, Rect { y: y - 1, ..area }, i);
+        }
         if let Some(first) = above {
             reader.paint_footer_row(buf, Rect { y: y - 1, ..area }, first, paint);
             if matches!(paint, Paint::Success(_)) {
@@ -133,6 +154,7 @@ impl Reader {
                 self.notice,
                 Notice::TaskSaved(_)
                     | Notice::Saved
+                    | Notice::SuggestionSaved
                     | Notice::FeedbackSaved
                     | Notice::Undone
                     | Notice::ThreadResolved
@@ -143,6 +165,11 @@ impl Reader {
                 .is_some_and(|m| m.above.is_none() && m.last.text.width() <= progress_room);
         let reserved = if on_progress {
             0
+        } else if matches!(self.notice, Notice::SuggestionSaved)
+            && matches!(self.mode, Mode::Note(_))
+        {
+            // Keep the next discussion's actions available alongside Undo.
+            2 + usize::from(self.extra_review_row(rows))
         } else if let Some(message) = &message {
             // Reading and editing already have a blank row above the keys.
             let gap = !self.quiet && matches!(self.mode, Mode::Read | Mode::Edit);
@@ -166,6 +193,7 @@ impl Reader {
         let secondary = Paint::Notice(p.secondary);
         Some(match &self.notice {
             Notice::Saved => Message::success(width, text("Saved"), DOT, &[UNDO]),
+            Notice::SuggestionSaved => Message::suggestion(width, self.page.notes.len()),
             Notice::FeedbackSaved => {
                 Message::success(width, text("Saved"), SPACE, &[PREVIEW, GAP, UNDO])
             }

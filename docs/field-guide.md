@@ -10,7 +10,7 @@ Count for {~~a while~>ten minutes~~}{>>@ai:tour<<}{>>@ai:tour: Give each team th
 
 Listen for a minute before opening your notebook. A rail can cross the entire inlet under cover of the grass. Its call may be your only clue.
 
-> **Try this edit.** In the terminal, press `.` to see the suggestion, `a` to accept or `x` to reject, then **Enter** to save. On Desktop, click the marked words and choose **Accept** or **Reject**.
+> **Try this edit.** In the terminal, press `.` to see the suggestion, then `a` to accept or `x` to reject. Either choice saves and opens the next discussion. On Desktop, click the marked words and choose **Accept** or **Reject**.
 
 ## Along the boardwalk
 

@@ -357,8 +357,8 @@ fn narrow_action_menus_align_shortcuts_and_keep_the_selection_legible() -> Resul
             for (i, label) in [
                 "c Reply",
                 "Q Ask a question",
-                "a Accept…",
-                "x Reject…",
+                "a Accept",
+                "x Reject",
                 "v Exact Markdown",
             ]
             .iter()
@@ -803,12 +803,16 @@ fn review_wraps_after_the_last_reply_and_a_reload_prioritizes_changed_notes() ->
 fn decisions_continue_on_either_side_of_the_removed_suggestion() -> Result<()> {
     let source = "# Plan\n\n{==One==}{>>First<<} then {~~slow~>fast~~}{>>@ai:test<<} \
                   and {==Three==}{>>Third<<}.\n\n{==Four==}{>>Fourth<<}";
-    for (decision, direction, expected) in [('a', '.', 1), ('x', ',', 0)] {
+    for decision in ['a', 'x'] {
         let (_dir, mut r) = fixture(source)?;
         render(&mut r, 40, 12);
-        keys(&mut r, &format!("..{decision}\n{direction}"))?;
+        keys(&mut r, &format!("..{decision}"))?;
         assert_eq!(r.revision.doc().items.len(), 3);
-        assert_eq!(r.mode, Mode::Note(expected));
+        assert_eq!(r.mode, Mode::Note(1));
+        keys(&mut r, ",")?;
+        assert_eq!(r.mode, Mode::Note(0));
+        keys(&mut r, "..")?;
+        assert_eq!(r.mode, Mode::Note(2));
         keys(&mut r, "\x1bu.")?;
         assert_eq!(r.revision.snapshot().content, source);
         assert_eq!(r.mode, Mode::Note(0));
@@ -817,7 +821,7 @@ fn decisions_continue_on_either_side_of_the_removed_suggestion() -> Result<()> {
 }
 
 #[test]
-fn note_arrows_and_actions_target_the_open_thread_and_confirm_decisions() -> Result<()> {
+fn note_arrows_and_actions_save_only_the_selected_suggestion() -> Result<()> {
     use KeyCode::*;
     let source = "{==One==}{>>First<<} and {==two==}{>>Second<<}.\n\nA {~~slow~>fast~~}{>>@ai:test<<} change.";
     let (_dir, mut r) = fixture(source)?;
@@ -832,11 +836,15 @@ fn note_arrows_and_actions_target_the_open_thread_and_confirm_decisions() -> Res
     assert_eq!(r.revision.doc().items[1].thread[1].content, "My reply");
     let before = r.revision.snapshot().content.clone();
     phone(&mut r, &[Right, Enter, Enter, Enter, Down, Down, Enter])?;
-    assert_eq!(r.mode, Mode::Decide(2, Decision::Accept));
+    assert_eq!(r.mode, Mode::Note(0));
+    assert!(disk(&r)?.ends_with("A fast change."));
+    phone(&mut r, &[Char('u')])?;
     assert_eq!(disk(&r)?, before);
-    phone(&mut r, &[Esc, Enter, Down, Down, Down, Enter])?;
-    assert_eq!(r.mode, Mode::Decide(2, Decision::Reject));
-    phone(&mut r, &[Enter])?;
+    phone(
+        &mut r,
+        &[Right, Enter, Enter, Enter, Down, Down, Down, Enter],
+    )?;
+    assert_eq!(r.mode, Mode::Note(0));
     assert!(r.revision.snapshot().content.ends_with("A slow change."));
     Ok(())
 }
@@ -1716,7 +1724,7 @@ fn feedback_copy_is_tappable_only_on_the_complete_label_and_checks_the_version()
 }
 
 #[test]
-fn agent_revision_keeps_reading_position_and_decisions_need_confirmation() -> Result<()> {
+fn agent_revision_and_suggestion_decisions_keep_the_reading_position() -> Result<()> {
     let old = "{==Old note==}{>>First<<}\n\n";
     let body = format!(
         "{}My reading spot.\n\n{}",
@@ -1730,12 +1738,14 @@ fn agent_revision_keeps_reading_position_and_decisions_need_confirmation() -> Re
     fs::write(r.revision.snapshot().path.as_path(), &updated)?;
     r.reload()?;
     assert_eq!(r.page.blocks[r.place.point.block].text, "My reading spot.");
-    keys(&mut r, ".a")?;
+    keys(&mut r, ".")?;
     assert_eq!(disk(&r)?, updated);
-    keys(&mut r, "\n")?;
+    keys(&mut r, "a")?;
     assert!(disk(&r)?.contains("A fast change."));
+    assert_eq!(r.mode, Mode::Note(0));
+    keys(&mut r, "\x1b")?;
     assert_eq!(r.page.blocks[r.place.point.block].text, "My reading spot.");
-    keys(&mut r, "u,x\n")?;
+    keys(&mut r, "u,x")?;
     assert!(disk(&r)?.contains("A slow change."));
     Ok(())
 }
@@ -1796,6 +1806,7 @@ fn margin_excerpt_adds_a_second_row_only_for_a_long_edit() -> Result<()> {
     let (_, quote) = margin.next().unwrap();
     assert!(quote.starts_with('…') && quote.ends_with('…'), "{screen}");
     assert!(quote.contains("cafe\u{301} hours"), "{screen}");
+    assert_eq!(margin.next().unwrap().1, "2 edits together");
     assert!(margin.next().unwrap().1.starts_with('+'), "{screen}");
     keys(&mut r, "p")?;
     let screen = render(&mut r, 104, 24);
@@ -1840,7 +1851,7 @@ fn repeated_text_highlights_and_changes_only_the_suggested_occurrence() -> Resul
         let highlighted = painted[(x + col, y)].bg == r.palette.deletion_active;
         assert_eq!(highlighted, col >= 6, "{col}\n{screen}");
     }
-    keys(&mut r, "a\n")?;
+    keys(&mut r, "a")?;
     assert_eq!(disk(&r)?, "Slow, fast.");
     Ok(())
 }
@@ -3034,10 +3045,7 @@ fn all_threads_reflows_on_an_agent_reply_and_stale_clicks_cannot_apply_a_change(
     assert!(all.contains("New reply.") && all.contains("2 All"), "{all}");
     tap(&mut r, &all, "+ fast")?;
     let actions = render(&mut r, 46, 26);
-    tap(&mut r, &actions, "Accept…")?;
-    let decision = render(&mut r, 46, 26);
-    assert!(matches!(r.mode, Mode::Decide(1, Decision::Accept)));
-    let save = cell(&decision, "Accept & save");
+    let save = cell(&actions, "Accept");
     mouse(&mut r, Mouse::Down(Left), save)?;
     r.file_event(None);
     assert!(!mouse(&mut r, Mouse::Up(Left), save)?);
@@ -3045,7 +3053,7 @@ fn all_threads_reflows_on_an_agent_reply_and_stale_clicks_cannot_apply_a_change(
     r.key(KeyCode::Esc.into())?;
     let note = render(&mut r, 46, 26);
     r.file_event(None);
-    let action = cell(&note, "+ fast");
+    let action = cell(&note, "a Accept");
     mouse(&mut r, Mouse::Down(Left), action)?;
     assert!(!mouse(&mut r, Mouse::Up(Left), action)?);
     assert_eq!(r.mode, Mode::Note(1));

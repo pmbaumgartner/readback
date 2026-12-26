@@ -6,6 +6,7 @@ use super::{
 };
 use crossterm::event::KeyCode as Key;
 use ratatui_core::layout::{Position, Rect};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Target {
@@ -38,6 +39,7 @@ pub(super) struct Pointer {
     targets: Vec<(Rect, Target)>,
     size: Rect,
     press: Option<Press>,
+    last_save: Option<(Position, Instant)>,
     /// Don't put a save button on the row that opened its preview.
     pub decision_row: Option<u16>,
 }
@@ -51,10 +53,23 @@ impl Pointer {
         self.targets.clear();
     }
     pub(super) fn cancel(&mut self) {
-        self.press = None
+        self.press = None;
+        self.last_save = None;
+    }
+    pub(super) fn saved_at(&mut self, point: Position) {
+        self.last_save = Some((point, Instant::now()));
     }
     /// `pinned` records that the press began in the independently scrolled rail.
     pub(super) fn press(&mut self, point: Position, pinned: bool) {
+        // The next discussion can put a different action under the pointer.
+        // Ignore the second half of a double-click on Accept or Reject.
+        if let Some((previous, at)) = self.last_save.take()
+            && point == previous
+            && at.elapsed() < Duration::from_millis(400)
+        {
+            self.press = None;
+            return;
+        }
         self.press = Some(Press {
             start: point,
             last: point.y,

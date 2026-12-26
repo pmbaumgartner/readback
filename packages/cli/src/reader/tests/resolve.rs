@@ -94,7 +94,7 @@ fn only_the_selected_comment_thread_can_be_resolved() -> Result<()> {
     keys(&mut r, "\nr")?;
     let menu = render(&mut r, 68, 26);
     assert!(
-        menu.contains("Accept…") && !menu.contains("Resolve"),
+        menu.contains("Accept") && !menu.contains("Resolve"),
         "{menu}"
     );
     keys(&mut r, "\x1b")?;
@@ -122,7 +122,7 @@ fn a_reply_arriving_during_confirmation_prevents_resolution() -> Result<()> {
     let (_dir, mut r) = fixture(source)?;
     render(&mut r, 54, 16);
     keys(&mut r, ".\nr")?;
-    assert_eq!(r.mode, Mode::Decide(0, Decision::Resolve));
+    assert_eq!(r.mode, Mode::Resolve(0));
     let updated = format!("{source}{{>>New reply<<}}");
     fs::write(r.revision.snapshot().path.as_path(), &updated)?;
     assert!(r.key(KeyCode::Enter.into()).is_err());

@@ -38,8 +38,8 @@ impl Action {
             Self::Discussion(_) if reader.page.width < 19 => "Discussion",
             Self::Discussion(_) => "View discussion",
             Self::Reply(_) => "Reply",
-            Self::Decide(Decision::Accept) => "Accept…",
-            Self::Decide(Decision::Reject) => "Reject…",
+            Self::Decide(Decision::Accept) => "Accept",
+            Self::Decide(Decision::Reject) => "Reject",
             Self::Decide(Decision::Resolve) if reader.page.width < 18 => "Resolve…",
             Self::Decide(Decision::Resolve) => "Resolve thread…",
             Self::Markdown(_) => "Exact Markdown",
@@ -115,7 +115,7 @@ impl Panel {
         };
         let room = self.width.saturating_sub(position.width());
         let mut title = self.title.clone();
-        if let Mode::Decide(i, Decision::Resolve) = reader.mode {
+        if let Mode::Resolve(i) = reader.mode {
             let count = reader.revision.doc().items[i].thread.len();
             let comments = if count == 1 {
                 "1 comment".into()
@@ -129,28 +129,23 @@ impl Panel {
             if title.width() > self.width {
                 title = format!("Remove all {count}?");
             }
-        } else if let Mode::Decide(i, decision) = reader.mode {
-            let action = if decision == Decision::Accept {
-                "Accept"
-            } else {
-                "Reject"
-            };
-            let count = reader.comparison(i).map_or(1, |d| d.edits.len());
-            title = match count {
-                0 | 1 => format!("{action} change?"),
-                2 => format!("{action} both changes?"),
-                _ => format!("{action} all {count} changes?"),
-            };
-            if title.width() > room {
-                // The save button names the action. Keep the scope visible.
-                title = if count <= 1 {
+        } else if let Mode::Note(i) = reader.mode {
+            let total = reader.revision.doc().items.len();
+            if let Some(diff) = reader.comparison(i) {
+                let count = diff.edits.len();
+                let scope = if count <= 1 {
                     "1 edit".into()
                 } else {
                     format!("{count} edits")
                 };
+                let detailed = format!("{title} · {scope}");
+                let number = format!(" {}/{total}", i + 1);
+                title = if detailed.width() + number.width() <= room {
+                    detailed
+                } else {
+                    scope
+                };
             }
-        } else if let Mode::Note(i) = reader.mode {
-            let total = reader.revision.doc().items.len();
             let full = format!("{title}   {} / {total}", i + 1);
             let short = format!("{title} {}/{total}", i + 1);
             title = if full.width() <= room {
@@ -302,8 +297,6 @@ impl Panel {
                     self.width,
                     reader.visible_passage(index, 1),
                 ));
-                self.follow_latest =
-                    compact && matches!(reader.mode, Mode::Note(_)) && !item.thread.is_empty();
                 ("Suggestion", false)
             }
             Markup::Comment { anchor_text } => {
@@ -361,7 +354,7 @@ impl Reader {
                     p.note(self, i, true);
                 }
             }
-            Mode::Decide(i, _) => p.note(self, i, compact),
+            Mode::Resolve(i) => p.note(self, i, compact),
             Mode::Markdown(i) => {
                 p.title = "Exact Markdown".into();
                 let item = &self.revision.doc().items[i];
@@ -502,7 +495,7 @@ impl Reader {
                     (key(Action::Comment), "Comment or reply"),
                     ("s".into(), "Preview feedback"),
                     ("y".into(), "Copy from preview"),
-                    ("a x".into(), "Accept… / Reject…"),
+                    ("a x".into(), "Accept / reject and go to the next note"),
                     (
                         key(Action::Decide(Decision::Resolve)),
                         "Resolve a thread without edits",
@@ -537,7 +530,7 @@ impl Reader {
                     }
                 }
                 p.add(
-                    "\nEnter or Ctrl+S saves an edit, comment or reply. Ctrl+Y copies it instead. Ctrl+W deletes a word and Ctrl+U everything before the cursor. If the file changes, Esc or Ctrl+C asks before discarding your edit. After an ordinary cancel, press u immediately to restore an edit, comment or reply. Comments and confirmed decisions save to this file. Begin a comment with Q: for an answer without a rewrite.",
+                    "\nEnter or Ctrl+S saves an edit, comment or reply. Ctrl+Y copies it instead. Ctrl+W deletes a word and Ctrl+U everything before the cursor. If the file changes, Esc or Ctrl+C asks before discarding your edit. After an ordinary cancel, press u immediately to restore an edit, comment or reply. Accept and Reject apply to the whole suggestion and save immediately. Begin a comment with Q: for an answer without a rewrite.",
                     base.fg(colors.secondary),
                 );
             }
@@ -696,7 +689,7 @@ impl Reader {
             Mode::Note(_)
             | Mode::Reattach { .. }
             | Mode::Compose { .. }
-            | Mode::Decide(_, _)
+            | Mode::Resolve(_)
             | Mode::Actions { .. } => available.saturating_sub(5).clamp(1, 3),
             _ => 1,
         };

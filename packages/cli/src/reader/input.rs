@@ -152,7 +152,6 @@ impl Reader {
         }
         self.back.get_or_insert(self.place);
         self.mode = Mode::Note(index);
-        self.comments.focus = true;
         self.scroll = 0;
         self.max_scroll = 0;
         self.focus_note(index);
@@ -371,7 +370,7 @@ impl Reader {
             Mode::Reattach { reply: Some(i), .. }
             | Mode::Actions { note: Some(i), .. }
             | Mode::Markdown(i)
-            | Mode::Decide(i, _)
+            | Mode::Resolve(i)
                 if !self.changed() =>
             {
                 self.input = Input::default();
@@ -456,10 +455,32 @@ impl Reader {
         self.scroll = 0;
     }
 
-    pub(super) fn preview_decision(&mut self, i: usize, decision: Decision) {
-        self.mode = Mode::Decide(i, decision);
-        self.pointer.decision_row = None;
-        self.scroll = 0;
+    /// A button or menu can target a different thread. Only focus it for
+    /// confirmation or a failed save. A successful save opens the next note.
+    pub(super) fn decide_from_control(&mut self, i: usize, decision: Decision) -> Result<()> {
+        if decision == Decision::Resolve {
+            self.show_note(i);
+        }
+        self.choose_decision(i, decision)
+            .inspect_err(|_| self.show_note(i))
+    }
+
+    fn choose_decision(&mut self, i: usize, decision: Decision) -> Result<()> {
+        if decision == Decision::Resolve {
+            self.mode = Mode::Resolve(i);
+            self.pointer.decision_row = None;
+            self.scroll = 0;
+            return Ok(());
+        }
+
+        self.decide(i, decision)?;
+        // Follow the same order as pressing '.' after the save, including
+        // questions and comments. The last note returns to the reading place.
+        if !self.page.notes.is_empty() {
+            self.note(true);
+        }
+        self.notice = Notice::SuggestionSaved;
+        Ok(())
     }
 
     /// The action `k` runs in a menu or an open discussion, if it is available there.
@@ -468,6 +489,10 @@ impl Reader {
     }
 
     fn choose_action(&mut self, action: Action) -> Result<()> {
+        if let (Mode::Actions { note: Some(i), .. }, Action::Decide(decision)) = (self.mode, action)
+        {
+            return self.decide_from_control(i, decision);
+        }
         // Drop the temporary menu viewport before opening the real action.
         self.cancel();
         self.act(action)
@@ -520,7 +545,7 @@ impl Reader {
             }
             Action::Decide(decision) => {
                 if let Mode::Note(i) = self.mode {
-                    self.preview_decision(i, decision);
+                    self.choose_decision(i, decision)?;
                 }
             }
             Action::Markdown(i) => {
@@ -733,8 +758,8 @@ impl Reader {
             Mode::Contents if k == Key::Enter => {
                 self.go_to_heading(self.page.headings[self.outline.selected]);
             }
-            Mode::Decide(i, d) if k == Key::Enter && self.actions_available() => {
-                self.decide(i, d)?
+            Mode::Resolve(i) if k == Key::Enter && self.actions_available() => {
+                self.decide(i, Decision::Resolve)?
             }
             Mode::Reattach { reply, question } if k == Key::Enter && self.actions_available() => {
                 self.start_composing(reply, question);
@@ -745,6 +770,7 @@ impl Reader {
                 self.toggle_projection()
             }
             Mode::Note(i) if k == Key::Enter => self.open_actions(Some(i)),
+            Mode::Note(_) if k == Key::Char('u') && self.actions_available() => self.undo()?,
             Mode::Note(i) if let Some(action) = self.action_for(Some(i), k) => self.act(action)?,
             Mode::Note(_) if matches!(k, Key::Char('.' | ',') | Key::Left | Key::Right) => {
                 self.note(matches!(k, Key::Char('.') | Key::Right))
@@ -793,9 +819,16 @@ impl Reader {
         {
             return Ok(false);
         }
-        if matches!(self.mode, Mode::Decide(..) | Mode::Actions { .. })
-            && key.code == Key::Enter
-            && key.kind != KeyEventKind::Press
+        // A held key must not decide the next suggestion after advancing.
+        if key.kind != KeyEventKind::Press
+            && matches!(
+                (self.mode, key.code),
+                (Mode::Resolve(_) | Mode::Actions { .. }, Key::Enter)
+                    | (
+                        Mode::Note(_) | Mode::Actions { note: Some(_), .. },
+                        Key::Char('a' | 'x')
+                    )
+            )
         {
             return Ok(false);
         }

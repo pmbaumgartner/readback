@@ -192,16 +192,21 @@ fn an_open_discussion_takes_every_key_in_its_menu() -> Result<()> {
                 question: true,
             },
         ),
-        ("a", Mode::Decide(0, Decision::Accept)),
-        ("x", Mode::Decide(0, Decision::Reject)),
+        ("a", Mode::Read),
+        ("x", Mode::Read),
         ("v", Mode::Markdown(0)),
     ] {
         for open in [".", ".\n"] {
             let (_dir, mut r) = fixture(source)?;
             render(&mut r, 60, 24);
-            chars(&mut r, open)?;
+            keys(&mut r, open)?;
             chars(&mut r, key)?;
             assert_eq!(r.mode, mode, "{open:?} {key}");
+            if mode == Mode::Read {
+                let word = if key == "a" { "fast" } else { "slow" };
+                assert_eq!(disk(&r)?, format!("A {word} reply."));
+                continue;
+            }
             press(&mut r, KeyCode::Esc, KeyModifiers::NONE)?;
             assert_eq!(r.mode, Mode::Note(0), "{open:?} {key}");
         }

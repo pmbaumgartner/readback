@@ -35,7 +35,9 @@ Your agent writes `plan.md` and runs `readback handoff plan.md`. If Readback doe
 
 ### Review a suggested edit
 
-When your agent updates the file, press `.` to see the suggestion alongside your comment. Press `a` to accept or `x` to reject, then **Enter** to confirm. Tell your agent in chat when you approve the whole draft. Quitting never signals approval.
+When your agent updates the file, press `.` to see the suggestion alongside your comment. Press `a` to accept or `x` to reject. **Readback saves immediately and opens the next discussion**, including comments and questions. Press `u` to undo your last save or `Esc` to return to your reading position.
+
+Tell your agent in chat when you approve the whole draft. Quitting never signals approval.
 
 ## Practice without an agent
 
@@ -46,8 +48,8 @@ readback read "$(readback tour)"
 ```
 
 1. Press `.` to see the first suggestion. How long should each team count birds?
-2. Press `a` to accept “ten minutes” or `x` to keep “a while.” Press **Enter** to save.
-3. Press `u` to undo or `.` to visit the next discussion. Press `q` to quit.
+2. Press `a` to accept “ten minutes” or `x` to keep “a while.” Readback saves your choice and opens the discussion about the bend in the boardwalk.
+3. Press `c` to reply, `.` to move on or `u` to undo your choice. From a discussion, press `Esc` to return to the page, then `q` to quit.
 
 ## Read and edit your own file
 

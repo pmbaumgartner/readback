@@ -20,7 +20,7 @@ Both readers now show the same file. Save a change in one and look for it in the
 
 | In the guide | Terminal | Desktop |
 | --- | --- | --- |
-| Change “a while” to “ten minutes” | Press `.`, then `a` and **Enter** | Click the marked words and choose **Accept** |
+| Change “a while” to “ten minutes” | Press `.`, then `a`. The next discussion opens automatically | Click the marked words and choose **Accept** |
 | Undo the decision | Press `u` | Press **Cmd+Z** on Mac or **Ctrl+Z** on Linux |
 | Compare the two versions | Press `p` | Choose **Original** or **Proposed result** from **View** |
 | Answer the question about 80 birds | Press `.` to reach the question, then `c`, type your answer and press **Enter** | Click the question and choose **Reply**, then save |

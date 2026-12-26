@@ -283,7 +283,7 @@ fn interact(reader: &mut Reader, stop: &Stop, listener: Option<&jump::Listener>)
     Ok(())
 }
 
-/// A decision about one review item, previewed before saving.
+/// A decision about one review item.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Decision {
     Accept,
@@ -320,7 +320,7 @@ enum Mode {
         reply: Option<usize>,
         question: bool,
     },
-    Decide(usize, Decision),
+    Resolve(usize),
     Feedback {
         follow_response: bool,
     },
@@ -346,7 +346,7 @@ impl Mode {
 
     fn item(self) -> Option<usize> {
         match self {
-            Self::Note(i) | Self::Markdown(i) | Self::Decide(i, _) => Some(i),
+            Self::Note(i) | Self::Markdown(i) | Self::Resolve(i) => Some(i),
             Self::Actions { note, .. } => note,
             Self::Compose { reply, .. } | Self::Reattach { reply, .. } => reply,
             _ => None,
@@ -416,6 +416,7 @@ enum Notice {
     None,
     Info(&'static str),
     Saved,
+    SuggestionSaved,
     FeedbackSaved,
     Undone,
     ThreadResolved,
@@ -512,6 +513,9 @@ impl Reader {
         // releasing Preview or Undo. The targets still refer to that save.
         if changed || self.changed() {
             self.pointer.cancel();
+        }
+        if changed && matches!(self.notice, Notice::SuggestionSaved) {
+            self.notice = Notice::None;
         }
         if !changed {
             self.disk = DiskState::Current;

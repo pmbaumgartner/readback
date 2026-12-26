@@ -9,7 +9,7 @@ fn removing_the_last_suggestion_restores_task_controls() -> Result<()> {
         keys(&mut r, "p.")?;
         assert_eq!(r.side, Projection::Proposed);
         keys(&mut r, decision)?;
-        keys(&mut r, "\ng")?;
+        keys(&mut r, "g")?;
         let saved = format!("- [ ] Ship\n\nWe {verb}.\n");
         assert_eq!(disk(&r)?, saved);
         assert_eq!(r.side, Projection::Original);

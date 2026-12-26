@@ -31,8 +31,10 @@ impl Reader {
                     self.canceled = None;
                 }
                 self.activate(hit)?;
-                if matches!(self.mode, Mode::Decide(..)) {
+                if matches!(self.mode, Mode::Resolve(_)) {
                     self.pointer.decision_row = Some(point.y);
+                } else if matches!(self.notice, Notice::SuggestionSaved) {
+                    self.pointer.saved_at(point);
                 }
             }
             Kind::ScrollUp | Kind::ScrollDown => {
@@ -116,10 +118,7 @@ impl Reader {
                 self.show_note(i);
                 self.compose(Some(i), false);
             }
-            Target::Decide(i, decision) => {
-                self.show_note(i);
-                self.preview_decision(i, decision);
-            }
+            Target::Decide(i, decision) => self.decide_from_control(i, decision)?,
             Target::Thread(i) => {
                 self.show_note(i);
                 self.open_actions(Some(i));

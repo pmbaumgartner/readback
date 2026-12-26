@@ -453,6 +453,12 @@ impl Reader {
                 add(&mut lines, &excerpt, p.rule, base.fg(p.muted).italic());
             }
         }
+        if let Some(diff) = self.comparison(index)
+            && diff.edits.len() > 1
+        {
+            let scope = format!("{} edits together", diff.edits.len());
+            add(&mut lines, &scope, p.rule, base.fg(p.secondary));
+        }
         for mut line in self.comparison_lines(index, w, reuse) {
             let prefix = if layout.pinned {
                 Span::styled("▏ ", base.fg(p.rule))

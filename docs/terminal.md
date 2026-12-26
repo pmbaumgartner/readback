@@ -16,6 +16,8 @@ Try the [salt marsh tour](tour.md) with `readback read "$(readback tour)"`.
 | Show the full file path, then copy it | `i`, then `y` |
 | Open actions for a block or note | `Enter` |
 | Open the next or previous discussion | `.` / `,` |
+| Accept or reject a suggestion, save and open the next discussion | `a` / `x` |
+| Undo the last save | `u` |
 | Resolve an open discussion without a suggested edit | `r`, then `Enter` |
 | Comment on a passage or ask a question about it | `c` or `Q` |
 | Cycle through Auto, All, and Hidden comments | `m` |
@@ -179,9 +181,9 @@ highlighted passage. Use `↑` / `↓` to choose, `Enter` to open and `Esc` to g
 back. If you choose **Edit paragraph**, press `Enter` again to save.
 
 On a marked passage, choose **View discussion**. Use `←` / `→` to switch
-notes and `Enter` to reply, ask a question or review a suggestion. Readback
-asks for confirmation before accepting or rejecting a suggestion. When
-the keyboard shrinks the pane, a short excerpt stays above your reply.
+notes and `Enter` to reply, ask a question or review a suggestion. **Accept**
+and **Reject** save immediately and open the next note. When the keyboard
+shrinks the pane, a short excerpt stays above your reply.
 
 The footer keeps `.` for the next note, `↵` for the menu and `?` for help
 in view as the pane narrows. Open the menu to switch themes, change which
@@ -246,11 +248,15 @@ will be removed, then press **Enter** or tap **Resolve & save**. This
 removes the thread and its highlight from the file, keeps the passage,
 and updates the pending counts. Press `u` to undo.
 
-Suggestions show removed text with `−` and added text with `+`. Tap **Accept…** or **Reject…**
-or press `a` or `x` to preview the decision. One decision covers every change
-in that suggestion. Press **Enter** or tap **Accept & save** or **Reject & save**
-to confirm. **Esc** cancels. Saving returns you to your reading
-position. Press `.` to continue with the next note, or `,` for the previous
-one. Moving to another passage starts navigation there. Press `u` to undo
-your last save before another change arrives. Quitting never sends feedback
-or approves the draft.
+Suggestions show removed text with `−` and added text with `+`. Tap **Accept**
+or press `a` to use the proposed text. Tap **Reject** or press `x` to keep
+the original. **Either choice saves immediately** and covers every edit in
+that suggestion. Press `u` or tap **Undo** to undo your last save before
+another change arrives.
+
+Readback opens the next discussion in document order, including comments
+and questions. Press `c` to reply or `.` to skip a note without deciding.
+Use `,` to go back. After the last note, Readback wraps to the first open
+discussion. Press `Esc` to return to your reading position. Readback returns
+there automatically when no notes remain. Quitting never sends feedback or
+approves the draft.
