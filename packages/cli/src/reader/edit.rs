@@ -2,7 +2,7 @@
 //! position and find results, stays untouched until a successful save.
 use super::{
     Mode, Notice, Reader,
-    buffer::Input,
+    buffer::{Input, Motion},
     document::ParsedText,
     layout::Point,
     text::{clean, wrap_input},
@@ -225,21 +225,49 @@ impl Reader {
         self.input.selected_to = None;
     }
 
-    /// The keys every text box shares, with the shell's line editing.
+    /// Shared by search, discussions and paragraph edits. A formatted search
+    /// match allows these moves before it allows any changes to the source.
+    fn move_cursor(&mut self, key: KeyEvent) -> bool {
+        use KeyModifiers as Mods;
+        let motion = match (key.modifiers, key.code) {
+            (Mods::CONTROL, Key::Char('a')) | (Mods::NONE | Mods::SHIFT, Key::Home) => {
+                Motion::Start
+            }
+            (Mods::CONTROL, Key::Char('e')) | (Mods::NONE | Mods::SHIFT, Key::End) => Motion::End,
+            (Mods::CONTROL, Key::Char('b')) | (Mods::NONE | Mods::SHIFT, Key::Left) => Motion::Left,
+            (Mods::CONTROL, Key::Char('f')) | (Mods::NONE | Mods::SHIFT, Key::Right) => {
+                Motion::Right
+            }
+            (Mods::ALT, Key::Char('b')) | (Mods::CONTROL | Mods::ALT, Key::Left) => {
+                Motion::PreviousWord
+            }
+            (Mods::ALT, Key::Char('f')) | (Mods::CONTROL | Mods::ALT, Key::Right) => {
+                Motion::NextWord
+            }
+            _ => return false,
+        };
+        self.input.move_cursor(motion);
+        true
+    }
+
     pub(super) fn type_key(&mut self, key: KeyEvent) {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-        let alt = key.modifiers.contains(KeyModifiers::ALT);
-        match key.code {
-            Key::Char('a') if ctrl => self.input.edit(Key::Home),
-            Key::Char('e') if ctrl => self.input.edit(Key::End),
-            Key::Char('w') if ctrl => self.input.delete_word(),
-            Key::Char('u') if ctrl => self.input.delete_before(),
-            Key::Backspace if alt => self.input.delete_word(),
-            // Other chords must not type their letter.
-            _ if ctrl => {}
-            Key::Char(_) if alt => {}
-            k => self.input.edit(k),
+        use KeyModifiers as Mods;
+        if self.move_cursor(key) {
+            return;
         }
+        let motion = match (key.modifiers, key.code) {
+            (Mods::NONE | Mods::SHIFT, Key::Char(c)) => return self.input.insert(&c.to_string()),
+            (Mods::NONE | Mods::SHIFT, Key::Backspace) => Motion::Left,
+            (Mods::NONE | Mods::SHIFT, Key::Delete) | (Mods::CONTROL, Key::Char('d')) => {
+                Motion::Right
+            }
+            (Mods::CONTROL, Key::Char('w')) | (Mods::ALT, Key::Backspace) => Motion::PreviousWord,
+            (Mods::ALT, Key::Char('d')) => Motion::NextWord,
+            (Mods::CONTROL, Key::Char('k')) => Motion::LineEnd,
+            (Mods::CONTROL, Key::Char('u')) => Motion::Start,
+            _ => return,
+        };
+        self.input.delete_to(motion);
     }
 
     /// Copy an unsaved edit or comment, and keep it open.
@@ -287,31 +315,21 @@ impl Reader {
             self.close();
             return Ok(());
         }
-        // A formatted hit looks selected while reading, but typing into its
-        // source would insert a second copy. Require an intentional caret move
-        // or Enter before accepting any text (including bracketed paste).
-        if self.input.manual_pending {
-            let held = ctrl || key.modifiers.contains(KeyModifiers::ALT);
-            match key.code {
-                Key::Char('a' | 'e') if ctrl => self.input.manual_pending = false,
-                _ if held => return Ok(()),
-                Key::Enter => {
-                    self.input.manual_pending = false;
-                    return Ok(());
-                }
-                Key::Left | Key::Right | Key::Up | Key::Down | Key::Home | Key::End => {
-                    self.input.manual_pending = false;
-                }
-                _ => return Ok(()),
-            }
-        }
+        let held = ctrl || key.modifiers.contains(KeyModifiers::ALT);
         match key.code {
-            _ if breaks_line(key) => self.insert_prose("\n"),
-            _ if saves(key) => self.save_edit()?,
-            Key::Up | Key::Down if !ctrl && !key.modifiers.contains(KeyModifiers::ALT) => {
+            Key::Up | Key::Down if !held => {
+                self.input.manual_pending = false;
                 let rows = self.edit_rows();
                 self.vertical(&rows.lines, rows.cursor_line, key.code == Key::Down);
             }
+            // A formatted match can't be replaced verbatim. Require Enter or
+            // a deliberate cursor move before accepting any edit or paste.
+            Key::Enter if self.input.manual_pending && !held => self.input.manual_pending = false,
+            _ if self.input.manual_pending => {
+                self.input.manual_pending = !self.move_cursor(key);
+            }
+            _ if breaks_line(key) => self.insert_prose("\n"),
+            _ if saves(key) => self.save_edit()?,
             _ => self.type_key(key),
         }
         Ok(())

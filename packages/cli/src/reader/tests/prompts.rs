@@ -89,6 +89,95 @@ fn comment_and_search_boxes_share_line_editing_keys() -> Result<()> {
 }
 
 #[test]
+fn word_shortcuts_replace_a_path_in_every_text_box() -> Result<()> {
+    let alt = KeyModifiers::ALT;
+    let ctrl = KeyModifiers::CONTROL;
+    for (back, forward, modifier) in [
+        (Char('b'), Char('f'), alt),
+        (KeyCode::Left, Right, alt),
+        (KeyCode::Left, Right, ctrl),
+    ] {
+        for field in ["c", "Q", "/", "e"] {
+            let (_dir, mut r) = fixture("Check src/main.rs again.")?;
+            render(&mut r, 54, 16);
+            keys(&mut r, field)?;
+            if field == "e" {
+                chord(&mut r, Char('e'), ctrl)?;
+            } else {
+                r.paste("Check src/main.rs again.");
+            }
+            for at in ["Check src/main.rs ", "Check "] {
+                chord(&mut r, back, modifier)?;
+                assert_eq!(r.input.cursor, at.len(), "{field} {modifier:?} {back:?}");
+            }
+            chord(&mut r, Char('d'), alt)?;
+            r.paste("src/lib.rs");
+            chord(&mut r, forward, modifier)?;
+            assert_eq!(r.input.text, "Check src/lib.rs again.");
+            assert_eq!(r.input.cursor, r.input.text.len());
+            assert_eq!(disk(&r)?, "Check src/main.rs again.");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn reply_shortcuts_respect_graphemes_line_breaks_and_restore() -> Result<()> {
+    let source = "{==Text.==}{>>@ai:test: Why?<<}";
+    let (_dir, mut r) = fixture(source)?;
+    render(&mut r, 40, 12);
+    keys(&mut r, "c")?;
+    let ctrl = KeyModifiers::CONTROL;
+    chord(&mut r, Char('d'), ctrl)?;
+    assert!(matches!(r.mode, Mode::Compose { reply: Some(_), .. }));
+    r.paste("e\u{301}👩‍💻 delete this even if the line wraps\r\nKeep this?");
+    render(&mut r, 22, 7);
+    chord(&mut r, Char('a'), ctrl)?;
+    chord(&mut r, Char('f'), ctrl)?;
+    assert_eq!(r.input.cursor, "e\u{301}".len());
+    chord(&mut r, Char('d'), ctrl)?;
+    chord(&mut r, Char('b'), ctrl)?;
+    assert_eq!(r.input.cursor, 0);
+    assert!(r.input.text.starts_with("e\u{301} delete"));
+    chord(&mut r, Char('f'), ctrl)?;
+    for _ in 0..2 {
+        chord(&mut r, Char('k'), ctrl)?;
+        assert_eq!(r.input.text, "e\u{301}\nKeep this?");
+    }
+    keys(&mut r, "\x1bu")?;
+    assert_eq!(r.input.cursor, "e\u{301}".len());
+    assert_eq!(disk(&r)?, source);
+    save(&mut r)?;
+    assert_eq!(
+        r.revision.doc().items[0].thread.last().unwrap().content,
+        "e\u{301}\nKeep this?"
+    );
+    Ok(())
+}
+
+#[test]
+fn word_deletion_matches_movement_from_inside_a_word_and_across_whitespace() -> Result<()> {
+    let (_dir, mut r) = fixture("Text.")?;
+    render(&mut r, 54, 16);
+    keys(&mut r, "c")?;
+    let alt = KeyModifiers::ALT;
+    r.paste("  🦊雪\n  one.two   ");
+    chord(&mut r, Char('b'), alt)?;
+    assert_eq!(r.input.cursor, "  🦊雪\n  ".len());
+    chord(&mut r, Char('b'), alt)?;
+    assert_eq!(r.input.cursor, 2);
+    chord(&mut r, Char('f'), KeyModifiers::CONTROL)?;
+    chord(&mut r, Char('d'), alt)?;
+    assert_eq!(r.input.text, "  🦊\n  one.two   ");
+    chord(&mut r, Char('d'), alt)?;
+    assert_eq!(r.input.text, "  🦊   ");
+    chord(&mut r, Char('d'), alt)?;
+    chord(&mut r, Char('d'), alt)?;
+    assert_eq!(r.input.text, "  🦊");
+    Ok(())
+}
+
+#[test]
 fn an_edit_shares_the_line_editing_keys() -> Result<()> {
     let ctrl = KeyModifiers::CONTROL;
     let (_dir, mut r) = fixture("one two three")?;
@@ -111,14 +200,55 @@ fn an_edit_shares_the_line_editing_keys() -> Result<()> {
     assert_eq!((r.mode, r.input.text.as_str()), (Mode::Edit, "one "));
 
     // A selected match counts as the word, and stays when the text before it goes.
-    for (key, left) in [('w', "one  three"), ('u', "two three")] {
+    for (key, modifiers, left) in [
+        ('w', ctrl, "one  three"),
+        ('d', ctrl, "one  three"),
+        ('d', KeyModifiers::ALT, "one  three"),
+        ('k', ctrl, "one  three"),
+        ('u', ctrl, "two three"),
+    ] {
         let (_dir, mut r) = fixture("one two three")?;
         render(&mut r, 54, 16);
         keys(&mut r, "/two\ne")?;
         assert!(r.input.selected_to.is_some());
-        chord(&mut r, Char(key), ctrl)?;
+        chord(&mut r, Char(key), modifiers)?;
         assert_eq!((r.input.text.as_str(), r.input.selected_to), (left, None));
     }
+    Ok(())
+}
+
+#[test]
+fn moving_by_word_collapses_a_match_and_ctrl_k_preserves_crlf() -> Result<()> {
+    let source = "one two three\r\nfour.";
+    for (key, at) in [('b', "one "), ('f', "one two")] {
+        let (_dir, mut r) = fixture(source)?;
+        render(&mut r, 54, 16);
+        keys(&mut r, "/two\ne")?;
+        chord(&mut r, Char(key), KeyModifiers::ALT)?;
+        assert_eq!((r.input.cursor, r.input.selected_to), (at.len(), None));
+        chord(&mut r, Char('k'), KeyModifiers::CONTROL)?;
+        assert_eq!(r.input.text, format!("{at}\r\nfour."));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_formatted_match_requires_a_move_before_shortcuts_can_delete() -> Result<()> {
+    let source = "A **long** day.";
+    let (_dir, mut r) = fixture(source)?;
+    render(&mut r, 54, 16);
+    keys(&mut r, "/long day\ne")?;
+    let ctrl = KeyModifiers::CONTROL;
+    let alt = KeyModifiers::ALT;
+    for (key, mods) in [('d', ctrl), ('d', alt), ('k', ctrl), ('x', ctrl)] {
+        chord(&mut r, Char(key), mods)?;
+        assert!(r.input.manual_pending);
+        assert_eq!(r.input.text, source);
+    }
+    chord(&mut r, Right, ctrl)?;
+    assert!(!r.input.manual_pending);
+    chord(&mut r, Char('d'), alt)?;
+    assert_eq!(r.input.text, "A **long**");
     Ok(())
 }
 

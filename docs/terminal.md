@@ -199,21 +199,39 @@ to save. `Ctrl+S` also saves. Press `Alt+Enter` for a new line, or `Ctrl+J` if
 your terminal keeps `Alt+Enter` for itself. If a match crosses formatting, Readback pauses with no selection.
 Press `Enter` or move the cursor to edit the Markdown by hand.
 
-Edits, comments and search use the same keys. `Ctrl+A` and `Ctrl+E` go to the
-start and end, `Ctrl+W` or `Alt+Backspace` deletes a word, and `Ctrl+U` deletes
-everything before the cursor. `Esc` or `Ctrl+C` closes the box. In an edit or
-comment, `Ctrl+Y` copies your draft and keeps it open.
-
-After canceling an edit, comment, or reply with `Esc` or `Ctrl+C`, press `u` immediately to
-reopen the draft at the same cursor position. Another command or a change
-on disk clears that option. Restoring a draft leaves the file unchanged.
-You can still undo your last save.
-
 You can edit a single paragraph, including a simple quote or list item.
 Passages with review markup stay protected. If the file changes while you
 type, use `Ctrl+Y` to copy your draft. `Esc` or `Ctrl+C` asks whether to
 discard your changes. Press `Enter` to discard and reload or `Esc` to keep
 editing.
+
+## While typing
+
+Use the same keys in comments, questions, replies, paragraph edits and search.
+
+| To | Press |
+| --- | --- |
+| Move to the start or end of the entire draft | `Ctrl+A` / `Ctrl+E` |
+| Move back or forward one character | `Ctrl+B` / `Ctrl+F` |
+| Move back to a word’s start or forward to its end | `Alt+B` / `Alt+F`, `Ctrl+←` / `Ctrl+→` or `Alt+←` / `Alt+→` |
+| Delete the character under the cursor | `Ctrl+D` |
+| Delete back to a word’s start | `Ctrl+W` or `Alt+Backspace` |
+| Delete forward to a word’s end | `Alt+D` |
+| Delete everything before the cursor | `Ctrl+U` |
+| Delete to the end of the line, keeping the line break | `Ctrl+K` |
+
+Word shortcuts skip whitespace, then cross one word. A path like
+`src/main.rs` counts as one word. In `Check src/main.rs again.`, press
+`Alt+B` twice from the end, then `Alt+D` to remove just the path.
+Wrapping a line to fit the pane leaves these shortcuts unchanged.
+
+`Esc` or `Ctrl+C` closes the box. In an edit, comment or reply, `Ctrl+Y`
+copies your draft and keeps it open.
+
+After canceling an edit, comment, or reply with `Esc` or `Ctrl+C`, press `u` immediately to
+reopen the draft at the same cursor position. Another command or a change
+on disk clears that option. Restoring a draft leaves the file unchanged.
+You can still undo your last save.
 
 ## Review a passage
 

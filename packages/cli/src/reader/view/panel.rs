@@ -509,12 +509,30 @@ impl Reader {
                     (key(Action::Compare), "Show proposed / Show original"),
                     (key(Action::Comments), "Cycle comment visibility"),
                 ];
+                let typing = [
+                    ("Ctrl+A/E".into(), "Start / end of draft"),
+                    ("Ctrl+B/F".into(), "Back / forward one character"),
+                    ("Alt+B/F".into(), "Back / forward one word"),
+                    ("Ctrl+←/→".into(), "Move by word. Alt+←/→ works too."),
+                    ("Ctrl+D".into(), "Delete next character"),
+                    (
+                        "Ctrl+W".into(),
+                        "Delete word to the left (also Alt+Backspace)",
+                    ),
+                    ("Alt+D".into(), "Delete word to the right"),
+                    ("Ctrl+U".into(), "Delete everything before the cursor"),
+                    (
+                        "Ctrl+K".into(),
+                        "Delete to end of line, keeping the line break",
+                    ),
+                ];
                 let mut groups = [
                     ("Read & edit", reading.as_slice()),
                     ("Review", review.as_slice()),
+                    ("While typing", typing.as_slice()),
                 ];
                 if !self.revision.doc().items.is_empty() {
-                    groups.reverse();
+                    groups.swap(0, 1);
                 }
                 for (title, shortcuts) in groups {
                     p.lines
@@ -530,7 +548,7 @@ impl Reader {
                     }
                 }
                 p.add(
-                    "\nEnter or Ctrl+S saves an edit, comment or reply. Ctrl+Y copies it instead. Ctrl+W deletes a word and Ctrl+U everything before the cursor. If the file changes, Esc or Ctrl+C asks before discarding your edit. After an ordinary cancel, press u immediately to restore an edit, comment or reply. Accept and Reject apply to the whole suggestion and save immediately. Begin a comment with Q: for an answer without a rewrite.",
+                    "\nEnter or Ctrl+S saves an edit, comment or reply. Ctrl+Y copies it instead. If the file changes, Esc or Ctrl+C asks before discarding your edit. After an ordinary cancel, press u immediately to restore an edit, comment or reply. Accept and Reject apply to the whole suggestion and save immediately. Begin a comment with Q: for an answer without a rewrite.",
                     base.fg(colors.secondary),
                 );
             }
