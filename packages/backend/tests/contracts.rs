@@ -101,41 +101,42 @@ fn saves_replace_the_whole_file_keep_its_permissions_and_never_overwrite_a_newer
     let document = DocumentPath::resolve(&path).unwrap();
     let base = read_document(&document).unwrap().version;
     let contents = ["a".repeat(256 * 1024), "b".repeat(256 * 1024 + 17)];
-    let done = std::sync::atomic::AtomicBool::new(false);
     std::thread::scope(|scope| {
-        // Another process reading the file sees one whole version or another.
-        let reader = scope.spawn(|| {
-            while !done.load(std::sync::atomic::Ordering::Acquire) {
-                let content = fs::read_to_string(&path).unwrap();
-                assert!(
-                    content == "initial" || contents.contains(&content),
-                    "partial content"
-                );
+        let writer = scope.spawn(|| {
+            // Saves from the same version race: one lands, the rest conflict.
+            let saves: Vec<_> = (0..8)
+                .map(|i| {
+                    let (document, base, content) = (&document, &base, &contents[i % 2]);
+                    scope.spawn(move || {
+                        write_document(document, content, SaveIntent::IfVersion(base)).unwrap()
+                    })
+                })
+                .collect();
+            let saved: Vec<_> = saves
+                .into_iter()
+                .filter_map(|save| match save.join().unwrap() {
+                    SaveResult::Saved { snapshot } => Some(snapshot),
+                    SaveResult::Conflict => None,
+                })
+                .collect();
+            assert_eq!(saved.len(), 1);
+            assert_eq!(read_document(&document).unwrap(), saved[0]);
+            for i in 0..20 {
+                write_document(&document, &contents[i % 2], SaveIntent::Overwrite).unwrap();
             }
         });
-        // Saves from the same version race: one lands, the rest conflict.
-        let saves: Vec<_> = (0..8)
-            .map(|i| {
-                let (document, base, content) = (&document, &base, &contents[i % 2]);
-                scope.spawn(move || {
-                    write_document(document, content, SaveIntent::IfVersion(base)).unwrap()
-                })
-            })
-            .collect();
-        let saved: Vec<_> = saves
-            .into_iter()
-            .filter_map(|save| match save.join().unwrap() {
-                SaveResult::Saved { snapshot } => Some(snapshot),
-                SaveResult::Conflict => None,
-            })
-            .collect();
-        assert_eq!(saved.len(), 1);
-        assert_eq!(read_document(&document).unwrap(), saved[0]);
-        for i in 0..20 {
-            write_document(&document, &contents[i % 2], SaveIntent::Overwrite).unwrap();
+        // Read at least once and stop even if a writer panics.
+        loop {
+            let content = fs::read_to_string(&path).unwrap();
+            assert!(
+                content == "initial" || contents.contains(&content),
+                "partial content"
+            );
+            if writer.is_finished() {
+                break;
+            }
         }
-        done.store(true, std::sync::atomic::Ordering::Release);
-        reader.join().unwrap();
+        writer.join().unwrap();
     });
     let mode = fs::metadata(&path).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o640);

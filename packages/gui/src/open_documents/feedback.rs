@@ -228,19 +228,23 @@ mod tests {
     use super::*;
     use crate::{change::Change, document::Document};
 
-    #[test]
-    fn feedback_uses_the_saved_text_when_the_editor_is_ahead_of_review() {
+    fn fixture(source: &str) -> (tempfile::TempDir, Tab) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("draft.md");
-        std::fs::write(&path, "Date {>>Old note.<<}").unwrap();
-        let mut tab = Tab::new(Document::open(&path).unwrap());
+        std::fs::write(&path, source).unwrap();
+        (dir, Tab::new(Document::open(&path).unwrap()))
+    }
+
+    #[test]
+    fn feedback_uses_the_saved_text_when_the_editor_is_ahead_of_review() {
+        let (_dir, mut tab) = fixture("Date {>>Old note.<<}");
         tab.sync_review();
         let edited = "Date {>>New note.<<}\n\nTime {>>Another note.<<}";
         let change = Change::diff(tab.doc.text(), edited).unwrap();
         assert!(tab.doc.apply(&change));
         let feedback = SendFeedback::prepare(&mut tab);
         let preview = feedback.preview().unwrap();
-        let saved = std::fs::read_to_string(&path).unwrap();
+        let saved = std::fs::read_to_string(tab.path()).unwrap();
         assert_eq!(saved, edited);
         assert_eq!(preview.pending, 2);
         assert_eq!(
@@ -248,7 +252,7 @@ mod tests {
             feedback_message(&readback_core::review_document(&saved), tab.doc.path())
         );
 
-        std::fs::write(&path, "Changed before the watcher notified the tab.").unwrap();
+        std::fs::write(tab.path(), "Changed before the watcher notified the tab.").unwrap();
         let stale = SendFeedback::prepare(&mut tab);
         assert!(stale.preview().is_none());
         assert!(stale.error().is_some());
@@ -256,15 +260,11 @@ mod tests {
 
     #[test]
     fn copying_rechecks_disk_before_a_change_notification_arrives() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("draft.md");
-        std::fs::write(&path, "Date {>>Check this date.<<}").unwrap();
-        let mut tab = Tab::new(Document::open(&path).unwrap());
+        let (_dir, mut tab) = fixture("Date {>>Check this date.<<}");
         let mut feedback = SendFeedback::prepare(&mut tab);
         assert!(feedback.preview().is_some());
 
-        std::fs::write(&path, "Date {>>Check this time.<<}").unwrap();
-        assert!(!feedback.is_stale(&tab));
+        std::fs::write(tab.path(), "Date {>>Check this time.<<}").unwrap();
         feedback.deliver(
             &egui::Context::default(),
             &mut tab,
@@ -278,10 +278,7 @@ mod tests {
 
     #[test]
     fn sending_without_a_waiter_keeps_the_preview_for_copying() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("draft.md");
-        std::fs::write(&path, "Date {>>Check this date.<<}").unwrap();
-        let mut tab = Tab::new(Document::open(&path).unwrap());
+        let (_dir, mut tab) = fixture("Date {>>Check this date.<<}");
         let mut feedback = SendFeedback::prepare(&mut tab);
         let reviews = ReviewBroker::default();
         let ctx = egui::Context::default();

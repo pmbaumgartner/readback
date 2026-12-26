@@ -1400,7 +1400,8 @@ fn new_comment_and_reply_are_compatible_with_file_feedback() -> Result<()> {
     r.paste("Q: Which species?");
     assert_eq!(disk(&r)?, source);
     keys(&mut r, "\ns")?;
-    let saved = readback_core::review_document(&disk(&r)?);
+    let markdown = disk(&r)?;
+    let saved = readback_core::review_document(&markdown);
     let message = r.feedback_for_copy()?;
     assert_eq!(saved.summary().waiting_on_agent, 1);
     assert_eq!(
@@ -1408,17 +1409,19 @@ fn new_comment_and_reply_are_compatible_with_file_feedback() -> Result<()> {
         readback_core::feedback_message(&saved, &r.revision.snapshot().path)
     );
     assert!(message.contains("Which species?"));
-    assert!(r.revision.doc().items[0].is_question());
-    assert!(disk(&r)?.contains("**bird**"));
+    assert!(saved.items[0].is_question());
+    assert!(markdown.contains("**bird**"));
     keys(&mut r, "\x1bu")?;
     assert_eq!(disk(&r)?, source);
     let revision = "# A draft\n\n{==A small bird.==}{>>@ai:test: Question: A rail?<<}";
     fs::write(r.revision.snapshot().path.as_path(), revision)?;
     r.reload()?;
     keys(&mut r, ".cYes.\n")?;
-    assert_eq!(r.revision.doc().items.len(), 1);
-    assert_eq!(r.revision.doc().items[0].thread.len(), 2);
-    assert_eq!(r.revision.doc().summary().waiting_on_agent, 1);
+    let saved = readback_core::review_document(&disk(&r)?);
+    assert_eq!(saved.items.len(), 1);
+    assert_eq!(saved.items[0].thread.len(), 2);
+    assert_eq!(saved.items[0].thread[1].content, "Yes.");
+    assert!(r.feedback_for_copy()?.contains("Yes."));
     Ok(())
 }
 
@@ -1427,9 +1430,7 @@ fn feedback_tracks_reloads_replies_and_undo() -> Result<()> {
     let (_dir, mut r) = fixture("{==Text==}{>>Original note.<<}")?;
     render(&mut r, 80, 25);
     assert!(r.feedback_for_copy()?.contains("Original note."));
-    assert!(r.page.suggestions.is_empty());
 
-    // A comment precedes the suggestion, whose index must still match the document.
     fs::write(
         r.revision.snapshot().path.as_path(),
         "{==Text==}{>>Replacement note.<<}\n\n{~~old~>new~~}{>>@ai:test<<}",
@@ -1440,12 +1441,20 @@ fn feedback_tracks_reloads_replies_and_undo() -> Result<()> {
         screen.contains("1 for you") && screen.contains("1 for agent"),
         "{screen}"
     );
-    assert!(!r.highlights(1).is_empty());
     let replacement = r.feedback_for_copy()?;
     assert!(replacement.contains("Replacement note."));
     assert!(!replacement.contains("Original note."));
 
-    keys(&mut r, ".cFollow up!\n")?;
+    // The second note should highlight the suggestion after the comment.
+    keys(&mut r, "..")?;
+    let screen = render(&mut r, 80, 25);
+    let (x, y) = cell(&screen, "old");
+    let painted = frame(&mut r, 80, 25);
+    for col in x..x + 3 {
+        assert_eq!(painted[(col, y)].bg, r.palette.deletion_active, "{screen}");
+    }
+
+    keys(&mut r, ",cFollow up!\n")?;
     assert!(r.feedback_for_copy()?.contains("Follow up!"));
     r.undo()?;
     assert_eq!(r.feedback_for_copy()?, replacement);

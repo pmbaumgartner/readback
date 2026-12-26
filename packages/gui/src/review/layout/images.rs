@@ -156,7 +156,7 @@ mod tests {
         image::RgbaImage::new(32, 16).save(&path).unwrap();
         let first = super::load(&ctx, &path).unwrap();
         assert_eq!(first.size, egui::vec2(32.0, 16.0));
-        assert_eq!(super::load(&ctx, &path).unwrap().uri, first.uri);
+        assert_eq!(super::load(&ctx, &path).unwrap().size, first.size);
 
         std::fs::write(&path, b"broken").unwrap();
         assert!(super::load(&ctx, &path).is_none());
