@@ -11,20 +11,30 @@ fn contents_and_help_page_and_jump_to_both_ends() -> Result<()> {
     let source = (0..60)
         .map(|i| format!("## Part {i}\n\nText.\n\n"))
         .collect::<String>();
-    for (w, h) in [(80, 24), (40, 12), (22, 7)] {
+    // Keep the last visible row for context, except in the tiny panel.
+    for (w, h, overlap) in [(80, 24, 1), (40, 12, 1), (22, 7, 0)] {
         let (_dir, mut r) = fixture(&source)?;
         render(&mut r, w, h);
         let place = r.place;
         r.key(Char('o').into())?;
-        render(&mut r, w, h);
+        let contents = render(&mut r, w, h);
+        let (_, entries) = contents.split_once("Contents").unwrap();
+        let visible = entries.matches("Part ").count();
+        assert!(visible > 1, "{contents}");
         mouse(&mut r, Mouse::ScrollDown, (3, 5))?;
         assert_eq!(r.outline.selected, 1);
         mouse(&mut r, Mouse::ScrollUp, (3, 5))?;
         assert_eq!(r.outline.selected, 0);
         assert_eq!(r.place, place);
-        let page = r.panel_page();
+        let page = visible - overlap;
         r.key(PageDown.into())?;
         assert_eq!(r.outline.selected, page, "{w}x{h}");
+        let next = render(&mut r, w, h);
+        let selected = next
+            .lines()
+            .find_map(|line| line.trim().strip_prefix('›'))
+            .unwrap_or_else(|| panic!("No selected heading in\n{next}"));
+        assert_eq!(selected.trim(), format!("Part {page}"), "{next}");
         r.key(Char(' ').into())?;
         assert_eq!(r.outline.selected, page * 2);
         for up in [PageUp, Char('b')] {
@@ -49,7 +59,7 @@ fn contents_and_help_page_and_jump_to_both_ends() -> Result<()> {
 
         r.key(Char('?').into())?;
         render(&mut r, w, h);
-        let page = r.panel_page();
+        let page = r.panel_rows - overlap;
         r.key(PageDown.into())?;
         assert_eq!(r.scroll, page.min(r.max_scroll));
         r.key(Char('G').into())?;
@@ -218,13 +228,20 @@ fn an_edit_shares_the_line_editing_keys() -> Result<()> {
 }
 
 #[test]
-fn moving_by_word_collapses_a_match_and_ctrl_k_preserves_crlf() -> Result<()> {
-    let source = "one two three\r\nfour.";
-    for (key, at) in [('b', "one "), ('f', "one two")] {
+fn moving_collapses_a_match_and_ctrl_k_preserves_crlf() -> Result<()> {
+    // The match ends inside a word. Neither moving one letter nor skipping
+    // the whole word should happen until the selection has collapsed.
+    let source = "one twosome three\r\nfour.";
+    for (key, modifiers, at) in [
+        (KeyCode::Left, KeyModifiers::NONE, "one "),
+        (Right, KeyModifiers::NONE, "one two"),
+        (Char('b'), KeyModifiers::ALT, "one "),
+        (Char('f'), KeyModifiers::ALT, "one two"),
+    ] {
         let (_dir, mut r) = fixture(source)?;
         render(&mut r, 54, 16);
         keys(&mut r, "/two\ne")?;
-        chord(&mut r, Char(key), KeyModifiers::ALT)?;
+        chord(&mut r, key, modifiers)?;
         assert_eq!((r.input.cursor, r.input.selected_to), (at.len(), None));
         chord(&mut r, Char('k'), KeyModifiers::CONTROL)?;
         assert_eq!(r.input.text, format!("{at}\r\nfour."));
@@ -315,6 +332,21 @@ fn pasted_line_breaks_survive_saving_and_undo_wherever_the_comment_lands() -> Re
     keys(&mut r, "/")?;
     r.paste("one\ntwo");
     assert_eq!(r.search.matches.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn edit_arrows_keep_the_display_column_across_lines() -> Result<()> {
+    let (_dir, mut r) = fixture("雪ab\r\ncdef")?;
+    render(&mut r, 54, 16);
+    keys(&mut r, "e")?;
+    // One step across 雪 puts the caret two cells into the line.
+    r.key(Right.into())?;
+    r.key(Down.into())?;
+    keys(&mut r, "!")?;
+    r.key(Up.into())?;
+    keys(&mut r, "?\n")?;
+    assert_eq!(disk(&r)?, "雪a?b\r\ncd!ef");
     Ok(())
 }
 

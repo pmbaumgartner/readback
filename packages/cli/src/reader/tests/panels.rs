@@ -2,14 +2,14 @@
 use super::*;
 
 fn press(r: &mut Reader, code: KeyCode, modifiers: KeyModifiers) -> Result<()> {
-    r.key(KeyEvent::new(code, modifiers))?;
+    assert!(!r.key(KeyEvent::new(code, modifiers))?);
     render(r, 60, 16);
     Ok(())
 }
 
 fn chars(r: &mut Reader, keys: &str) -> Result<()> {
     for c in keys.chars() {
-        press(r, KeyCode::Char(c), KeyModifiers::NONE)?;
+        press(r, key_code(c), KeyModifiers::NONE)?;
     }
     Ok(())
 }
@@ -155,21 +155,44 @@ fn reload_and_resolve_have_their_own_keys() -> Result<()> {
 
 #[test]
 fn an_action_has_the_same_key_on_the_page_and_in_its_menu() -> Result<()> {
-    let source = "Read [this](https://example.com).\n\nA {~~slow~>fast~~}{>>@ai:test<<} reply.";
-    for key in ["e", "c", "Q", "v", "l", ".", "p", "m", "t", "z"] {
-        let after = |keys: &str| -> Result<_> {
+    let source = "See [first](first.md).\n\nRead [this](second.md).\n\n\
+                  ~~~\ncode\n~~~\n\nA {~~slow~>fast~~}{>>@ai:test: Check timing.<<} reply.";
+    for key in ['e', 'c', 'Q', 'v', 'l', '.', 'p', 'm', 't', 'z'] {
+        for menu in [false, true] {
             let (_dir, mut r) = fixture(source)?;
             render(&mut r, 60, 24);
-            // Mark the first passage, as opening its menu does.
-            chars(&mut r, "jk")?;
-            chars(&mut r, keys)?;
-            let screen = render(&mut r, 60, 24);
-            // Each fixture has its own directory, which the footer names.
-            Ok((r.mode, r.side, r.quiet, r.palette.theme, screen.len()))
-        };
-        let page = after(key)?;
-        assert_eq!(page, after(&format!("\n{key}"))?, "{key}");
-        assert_ne!(page, after("")?, "{key}");
+            // Mark the second link, or the code block for Expand.
+            chars(&mut r, if key == 'v' { "jj" } else { "j" })?;
+            if menu {
+                chars(&mut r, "\n")?;
+                assert!(matches!(r.mode, Mode::Actions { note: None, .. }));
+            }
+            let theme = r.palette.theme;
+            press(&mut r, KeyCode::Char(key), KeyModifiers::NONE)?;
+            let expected = match key {
+                'e' => Mode::Edit,
+                'c' | 'Q' => Mode::Compose {
+                    reply: None,
+                    question: key == 'Q',
+                },
+                'v' => Mode::Inspect {
+                    block: 2,
+                    source: false,
+                },
+                'l' => Mode::Links(1),
+                '.' => Mode::Note(0),
+                _ => Mode::Read,
+            };
+            assert_eq!(r.mode, expected, "{key} menu={menu}");
+            match key {
+                'l' => assert!(render(&mut r, 60, 24).contains("second.md")),
+                'p' => assert_eq!(r.side, Projection::Proposed),
+                'm' => assert!(render(&mut r, 60, 24).contains("Check timing.")),
+                't' => assert_ne!(r.palette.theme, theme),
+                'z' => assert!(r.quiet),
+                _ => {}
+            }
+        }
     }
     Ok(())
 }
@@ -179,31 +202,44 @@ fn an_open_discussion_takes_every_key_in_its_menu() -> Result<()> {
     let source = "A {~~slow~>fast~~}{>>@ai:test<<} reply.";
     for (key, mode) in [
         (
-            "c",
+            'c',
             Mode::Compose {
                 reply: Some(0),
                 question: false,
             },
         ),
         (
-            "Q",
+            'Q',
             Mode::Compose {
                 reply: Some(0),
                 question: true,
             },
         ),
-        ("a", Mode::Read),
-        ("x", Mode::Read),
-        ("v", Mode::Markdown(0)),
+        ('a', Mode::Read),
+        ('x', Mode::Read),
+        ('v', Mode::Markdown(0)),
     ] {
         for open in [".", ".\n"] {
             let (_dir, mut r) = fixture(source)?;
             render(&mut r, 60, 24);
-            keys(&mut r, open)?;
-            chars(&mut r, key)?;
+            chars(&mut r, open)?;
+            if open == "." {
+                assert_eq!(r.mode, Mode::Note(0));
+            } else {
+                assert!(matches!(r.mode, Mode::Actions { note: Some(0), .. }));
+            }
+            if matches!(key, 'a' | 'x') {
+                let before = r.mode;
+                for modifier in [KeyModifiers::ALT, KeyModifiers::CONTROL] {
+                    press(&mut r, KeyCode::Char(key), modifier)?;
+                    assert_eq!(r.mode, before);
+                    assert_eq!(disk(&r)?, source);
+                }
+            }
+            press(&mut r, KeyCode::Char(key), KeyModifiers::NONE)?;
             assert_eq!(r.mode, mode, "{open:?} {key}");
             if mode == Mode::Read {
-                let word = if key == "a" { "fast" } else { "slow" };
+                let word = if key == 'a' { "fast" } else { "slow" };
                 assert_eq!(disk(&r)?, format!("A {word} reply."));
                 continue;
             }

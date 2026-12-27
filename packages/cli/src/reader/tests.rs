@@ -256,14 +256,17 @@ fn theme_preference_is_independent_of_bookmarks_and_other_readers() -> Result<()
     Ok(())
 }
 
+fn key_code(c: char) -> KeyCode {
+    match c {
+        '\n' => KeyCode::Enter,
+        '\x1b' => KeyCode::Esc,
+        _ => KeyCode::Char(c),
+    }
+}
+
 fn keys(reader: &mut Reader, seq: &str) -> Result<()> {
     for c in seq.chars() {
-        let k = match c {
-            '\n' => KeyCode::Enter,
-            '\x1b' => KeyCode::Esc,
-            _ => KeyCode::Char(c),
-        };
-        assert!(!reader.key(KeyEvent::new(k, KeyModifiers::NONE))?);
+        assert!(!reader.key(KeyEvent::new(key_code(c), KeyModifiers::NONE))?);
         render(reader, 54, 16);
     }
     Ok(())
@@ -1059,17 +1062,24 @@ fn compact_footer_prioritizes_complete_actions_and_wraps_notices() -> Result<()>
 #[test]
 fn search_comments_and_paragraphs_edit_whole_graphemes() -> Result<()> {
     for command in ["e", "c", "/"] {
-        let (_dir, mut r) = fixture("End.")?;
+        let (_dir, mut r) = fixture("雪山.")?;
         render(&mut r, 54, 16);
         keys(&mut r, command)?;
         let suffix = r.input.text.clone();
-        r.paste("雪a\u{0301}👨‍👩‍👧‍👦");
-        for key in [KeyCode::Left, KeyCode::Backspace, KeyCode::Delete] {
-            r.key(key.into())?;
+        r.key(KeyCode::Backspace.into())?;
+        assert_eq!(r.input.cursor, 0);
+        assert_eq!(r.input.text, suffix);
+        r.paste("雪");
+        // Delete one grapheme on each side, including a base plus a spacing vowel sign.
+        for pair in ["a\u{0301}👨‍👩‍👧‍👦", "किकि"] {
+            r.paste(pair);
+            for key in [KeyCode::Left, KeyCode::Backspace, KeyCode::Delete] {
+                r.key(key.into())?;
+            }
+            assert_eq!(r.input.text, format!("雪{suffix}"), "{command} {pair}");
+            assert_eq!(r.input.cursor, "雪".len());
         }
-        assert_eq!(r.input.text, format!("雪{suffix}"));
-        assert_eq!(r.input.cursor, "雪".len());
-        assert_eq!(disk(&r)?, "End.");
+        assert_eq!(disk(&r)?, "雪山.");
     }
     Ok(())
 }
@@ -1178,7 +1188,10 @@ fn editing_keeps_the_caret_in_view_through_reflow_and_multiline_paste() -> Resul
     );
     let (_dir, mut r) = fixture(&source)?;
     render(&mut r, 54, 16);
-    keys(&mut r, "/typo\ne")?;
+    keys(&mut r, "/typo\n")?;
+    let row = cell(&render(&mut r, 54, 16), "typo").1;
+    keys(&mut r, "e")?;
+    assert_eq!(cell(&render(&mut r, 54, 16), "**typo**").1, row);
     r.paste("revised\nwords");
     for (width, height) in [(24, 7), (108, 12), (42, 10)] {
         let mut buf = Buffer::empty(Rect::new(0, 0, width, height));
@@ -1365,6 +1378,21 @@ fn search_spans_styles_rows_and_multiple_matches_in_the_same_block() -> Result<(
     assert_eq!(r.place.point, second);
     keys(&mut r, "n")?;
     assert_eq!(r.place.point, first);
+    Ok(())
+}
+
+#[test]
+fn n_opens_a_footnote_after_canceling_search_or_replacing_the_last_hit() -> Result<()> {
+    let source = "A typo.\n\nThe marsh.[^one]\n\n[^one]: Reed beds.";
+    for (search, expected) in [("/typo\x1b", "typo"), ("/typo\nefix\n", "fix")] {
+        let (_dir, mut r) = fixture(source)?;
+        render(&mut r, 54, 16);
+        keys(&mut r, search)?;
+        assert_eq!(disk(&r)?, source.replace("typo", expected));
+        keys(&mut r, "n")?;
+        assert!(matches!(r.mode, Mode::Footnote(_)));
+        assert!(render(&mut r, 54, 16).contains("Reed beds."));
+    }
     Ok(())
 }
 
@@ -1908,6 +1936,24 @@ fn wide_panes_lend_space_only_to_visible_sidebars() -> Result<()> {
         }
         assert_eq!(r.place, place);
     }
+    Ok(())
+}
+
+#[test]
+fn the_pinned_outline_marks_only_the_current_subheading() -> Result<()> {
+    let doc =
+        "# Guide\n\n## Shore\n\n### Reeds\n\nGrass\n\n### Dunes\n\nSand\n\n## Inland\n\nA pond";
+    let (_dir, mut r) = fixture(doc)?;
+    render(&mut r, 120, 32);
+    r.key(KeyCode::Char('O').into())?;
+    let start = render(&mut r, 120, 32);
+    assert!(!start.contains("╰ Shore"), "{start}");
+    assert!(start.contains("╰ Reeds"), "{start}");
+    tap(&mut r, &start, "╰ Dunes")?;
+    let jumped = render(&mut r, 120, 32);
+    let buf = frame(&mut r, 120, 32);
+    assert_eq!(buf[cell(&jumped, "╰ Reeds")].fg, r.palette.muted);
+    assert_eq!(buf[cell(&jumped, "› Dunes")].fg, r.palette.heading);
     Ok(())
 }
 
