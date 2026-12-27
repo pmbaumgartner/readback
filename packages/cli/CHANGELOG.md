@@ -1,5 +1,10 @@
 # Readback releases
 
+## 0.1.2
+
+- **Accept or reject a suggestion in one step.** Press `a` to accept or `x` to reject. Readback saves immediately and opens the next discussion, including comments and questions. Press `u` to undo your last save or `Esc` to return to your reading position.
+- **Use shell shortcuts while typing.** In comments, replies, edits and search, move by character with `Ctrl+B` and `Ctrl+F` or by word with `Alt+B` and `Alt+F`. Delete the next character with `Ctrl+D`, delete to the end of a word with `Alt+D` or clear the rest of the line with `Ctrl+K`.
+
 ## 0.1.1
 
 - Fixed a bug that opened drafts in the wrong Rex session when several Codex conversations shared a server. Readback now uses the Codex thread ID to find the pane that requested the review.
