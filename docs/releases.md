@@ -22,19 +22,23 @@ install `fonts-dejavu-core`, `fonts-noto-cjk` and `fonts-noto-color-emoji`.
    section to that product’s changelog. The workspace version belongs to
    private libraries and tools.
 2. Check the notes with `scripts/release-notes.sh terminal 0.1.0`, substituting
-   the product and version. Run the Release workflow manually for a dry run.
-   It uploads archives for inspection. Only a tag push can publish.
-3. Once the commit is ready, push its matching release tag. The workflow
+   the product and version. Wait for CI to pass on the exact commit on main.
+3. Push the matching release tag. The workflow
    validates the version, builds clean packages on Apple silicon macOS and
    both x86_64 and ARM64 Linux, checks the downloads, and publishes the notes
    and checksums.
 
+A **dry run is optional**. Run Release manually to inspect the archives before
+tagging, for example after changing the installer or package layout. It builds
+and tests the selected product on all three platforms without publishing.
+The tag builds fresh archives, so routine releases can skip the dry run.
+
 For local packaging, run either command on the target platform. On Linux,
 install `dpkg-deb`, `readelf` and `rpmbuild` for the archive step. Release CI
 uses native Ubuntu 22.04 runners on each Linux architecture to keep the glibc
-baseline at 2.35. Check the [download names](install.md#linux-downloads) and package metadata
-for both architectures in the dry run. Mac builds are ad-hoc signed and
-unnotarized.
+baseline at 2.35. When checking packaging changes, verify the
+[download names](install.md#linux-downloads) and metadata for both architectures.
+Mac builds are ad-hoc signed and unnotarized.
 
 ```sh
 cargo run --locked -p readback-bundle -- production --product terminal --out dist --archives
@@ -90,21 +94,20 @@ The combined 0.9.x line is historical. New package names distinguish the
 0.1.0 versions from those releases. Never compare the old combined number
 with a component version.
 
-## Mutation testing
+## Optional local mutation testing
 
-Use [cargo-gamma](https://github.com/microsoft/ox-tools/tree/main/crates/cargo-gamma)
-to check whether the tests in `readback-core` catch small changes in behavior.
-Start with one file from the workspace root.
+Use `./dev mutate` to check whether the tests in `readback-core` catch small
+changes in behavior. Start with one file from the workspace root.
 
 ```sh
-cargo install --locked --version '=0.9.2' cargo-gamma
 ./dev mutate --file packages/core/src/question.rs
 ```
+
+Only mutation testing needs [cargo-gamma](https://github.com/microsoft/ox-tools/tree/main/crates/cargo-gamma).
+The command uses the pinned version if it is on your path. Otherwise it
+downloads the crate, verifies its checksum and builds the tool once under
+`target/tools`. CI and release builds skip mutation testing.
 
 Open `target/cargo-gamma/gamma-report.html` to review surviving mutations.
 After improving a test, run `./dev mutate --only-survivors` to retry the survivors
 from the last report. Run `./dev mutate` for all of core.
-
-The **Core mutation testing** workflow checks changed core lines on pull requests
-and uploads the reports as the `core-mutations` artifact. Survivors are advisory.
-For test-only changes, run the workflow manually to check all of core.

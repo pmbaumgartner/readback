@@ -16,8 +16,10 @@ jobs:
         include:
           - platform: macos
             runner: macos-15
+            cache_job: macos
           - platform: linux
             runner: ubuntu-24.04
+            cache_job: check
     runs-on: ${{ matrix.runner }}
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -27,6 +29,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Match the key and job ID used by Platform on macOS and CI on Linux.
+      - name: Restore Rust dependencies from main
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.cache_job }}
+          cache-bin: "false"
+          save-if: "false"
 
       - name: Install the software renderer and terminal capture tools
         if: runner.os == 'Linux'

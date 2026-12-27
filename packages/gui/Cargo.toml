@@ -53,7 +53,8 @@ futures-util = { version = "0.3", default-features = false }
 pollster = "0.4"
 
 [dev-dependencies]
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+# Screenshots use the renderer directly. No image comparison tools are needed.
+egui_kittest = { version = "0.37", features = ["wgpu"] }
 proptest.workspace = true
 tempfile.workspace = true
 egui_system_font_provider = "0.37"

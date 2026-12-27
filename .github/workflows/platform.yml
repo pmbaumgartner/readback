@@ -5,6 +5,12 @@ name: Platform
 # platform-specific code and by hand.
 on:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Apple silicon runner for this run
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26]
   workflow_call:
   pull_request:
     paths: &platform-code
@@ -47,7 +53,7 @@ env:
 
 jobs:
   macos:
-    runs-on: macos-15
+    runs-on: ${{ inputs.macos_runner == 'macos-26' && 'macos-26' || 'macos-15' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +63,7 @@ jobs:
       - name: Cache Rust dependencies and build artifacts
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ runner.os }}-${{ runner.arch }}
+          key: ${{ runner.os }}-${{ runner.arch }}${{ inputs.macos_runner == 'macos-26' && '-26' || '' }}
           cache-bin: "false"
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
@@ -68,7 +74,7 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Package test
-        run: cargo test --locked -p readback-bundle --test bundle -- --ignored
+        run: cargo test --workspace --locked --test bundle -- --ignored
 
   linux:
     # Build on each architecture with the same glibc baseline as releases.

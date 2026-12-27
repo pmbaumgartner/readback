@@ -54,7 +54,8 @@ jobs:
         run: scripts/check.sh
 
       - name: Hand off in a real tmux
-        run: cargo test --locked -p readback-cli --test contracts -- --ignored
+        # Keep workspace features so Cargo reuses the CLI test binary.
+        run: cargo test --workspace --locked --test contracts -- --ignored 'tmux::'
 
       - name: Disk use
         if: always()
