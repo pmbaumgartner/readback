@@ -30,6 +30,8 @@ jobs:
           persist-credentials: false
       - id: version
         env:
+          # Only read metadata with the runner's Cargo. Builds use rust-toolchain.toml.
+          RUSTUP_TOOLCHAIN: stable
           PRODUCT: ${{ inputs.product }}
           GH_TOKEN: ${{ github.token }}
         run: sh scripts/prepare-release.sh
@@ -60,6 +62,9 @@ jobs:
       - name: Linux packaging tools and test dependencies
         if: runner.os == 'Linux'
         run: |
+          if [ "$PRODUCT" = terminal ] && command -v rpm && command -v rpmbuild; then
+            exit 0
+          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends rpm
           if [ "$PRODUCT" = desktop ]; then
@@ -82,7 +87,12 @@ jobs:
           sh scripts/tests/install-rollback.sh
           sh scripts/tests/distribution.sh
       - name: Build the selected archives without a shared cache
-        run: cargo run --locked -p readback-bundle -- production --product "$PRODUCT" --out dist --archives
+        # Reuse the bundler built for integration tests. Pin its child Cargo
+        # processes to the workspace toolchain just as cargo run does.
+        run: |
+          toolchain=$(rustup show active-toolchain)
+          rustup run "${toolchain%% *}" "${CARGO_TARGET_DIR:-target}/debug/readback-bundle" \
+            production --product "$PRODUCT" --out dist --archives
       - name: Verify the downloadable archive
         run: |
           sh scripts/tests/release-install.sh "$PRODUCT" "$VERSION" dist

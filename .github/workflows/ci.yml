@@ -45,13 +45,20 @@ jobs:
           tar -xJf shellcheck.tar.xz
           echo "$PWD/shellcheck-v0.11.0" >> "$GITHUB_PATH"
 
-      - name: Install tmux and fonts for multilingual GUI tests
+      - name: Check and build tests while installing tmux and fonts
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends tmux fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji
+          (
+            sudo apt-get update &&
+            sudo apt-get install -y --no-install-recommends tmux fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji
+          ) &
+          setup_pid=$!
+          result=0
+          scripts/check.sh --no-run || result=1
+          wait "$setup_pid" || result=1
+          exit "$result"
 
-      - name: Checks
-        run: scripts/check.sh
+      - name: Tests
+        run: sh scripts/ci-tests.sh
 
       - name: Hand off in a real tmux
         # Keep workspace features so Cargo reuses the CLI test binary.
