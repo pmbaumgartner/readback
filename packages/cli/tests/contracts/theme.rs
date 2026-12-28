@@ -104,6 +104,18 @@ impl Pane {
     fn send(&mut self, text: &str) {
         self.tty.write_all(text.as_bytes()).unwrap();
     }
+
+    fn copy(&mut self) -> String {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+
+        self.send("y");
+        let output = self.until(FRAME);
+        let (_, start) = output
+            .split_once("\x1b]52;c;")
+            .expect("OSC 52 clipboard write");
+        let (payload, _) = start.split_once("\x1b\\").expect("OSC 52 terminator");
+        String::from_utf8(STANDARD.decode(payload).unwrap()).unwrap()
+    }
 }
 
 const SYSTEM: &str = "[terminal]\ntheme='system'";
@@ -183,20 +195,40 @@ fn an_arrow_can_span_the_startup_timeout() {
 
 #[test]
 fn copying_links_sends_the_addresses_in_reading_order() {
-    use base64::{Engine, engine::general_purpose::STANDARD};
-
     let mut pane = Pane::open("", &[], false);
     pane.until("\x1b[c");
     pane.send(ATTRIBUTES);
     pane.until(FRAME);
     pane.send("l");
     pane.until(FRAME);
-    pane.send("y");
-    let output = pane.until(FRAME);
-    let addresses = STANDARD.encode("https://example.org\n#details");
-    assert!(
-        output.contains(&format!("\x1b]52;c;{addresses}\x1b\\")),
-        "{output:?}"
+    assert_eq!(pane.copy(), "https://example.org\n#details");
+}
+
+#[test]
+fn copying_scrolled_feedback_sends_the_whole_message() {
+    let body = format!("BEGIN_NOTE {}END_NOTE", "More detail. ".repeat(160));
+    let mut pane = Pane::start("", &[], false, |root| {
+        fs::write(
+            root.join("draft.md"),
+            format!("{{==Text.==}}{{>>{body}<<}}\n"),
+        )
+        .unwrap();
+    });
+    pane.until("\x1b[c");
+    pane.send(ATTRIBUTES);
+    pane.until(FRAME);
+    pane.send("s");
+    let top = pane.until(FRAME);
+    assert!(top.contains("BEGIN_NOTE") && !top.contains("END_NOTE"));
+    pane.send("G");
+    assert!(pane.until(FRAME).contains("END_NOTE"));
+    let copied = pane.copy();
+    assert!(copied.contains(&body));
+    let feedback = super::run(pane.home.path(), &["feedback", "draft.md"]);
+    assert!(feedback.status.success());
+    assert_eq!(
+        copied,
+        String::from_utf8(feedback.stdout).unwrap().trim_end()
     );
 }
 

@@ -184,6 +184,10 @@ fn word_deletion_matches_movement_from_inside_a_word_and_across_whitespace() -> 
     chord(&mut r, Char('d'), alt)?;
     chord(&mut r, Char('d'), alt)?;
     assert_eq!(r.input.text, "  🦊");
+    // The spacing vowel sign forms one grapheme with the space before it.
+    r.paste(" \u{93e}word");
+    chord(&mut r, Char('w'), KeyModifiers::CONTROL)?;
+    assert_eq!(r.input.text, "  🦊 \u{93e}");
     Ok(())
 }
 

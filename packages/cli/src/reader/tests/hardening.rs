@@ -101,6 +101,7 @@ fn edits_can_shift_task_markers_and_reviewed_links() -> Result<()> {
 #[test]
 fn conflicting_edits_require_visible_confirmation_to_discard() -> Result<()> {
     use KeyCode::*;
+    use crossterm::event::KeyEventKind;
     for open in ["e", "\n\n"] {
         let (_dir, mut r) = fixture("Original.")?;
         render(&mut r, 39, 14);
@@ -139,6 +140,18 @@ fn conflicting_edits_require_visible_confirmation_to_discard() -> Result<()> {
         assert_eq!(r.mode, Mode::Edit);
         assert_eq!(r.input.text, "雪 🦊 Original.");
         assert!(render(&mut r, 39, 14).contains("^Y copy"));
+        for key in [
+            KeyEvent::new(Enter, KeyModifiers::ALT),
+            KeyEvent::new_with_kind(Enter, KeyModifiers::NONE, KeyEventKind::Repeat),
+        ] {
+            r.key(Esc.into())?;
+            assert!(render(&mut r, 39, 14).contains("Discard edit"));
+            r.key(key)?;
+            assert_eq!(r.mode, Mode::Edit);
+            assert_eq!(r.input.text, "雪 🦊 Original.");
+            assert_eq!(r.input.cursor, cursor);
+            assert_eq!(disk(&r)?, "New on disk.");
+        }
         assert!(!interrupt(&mut r)?);
         assert!(render(&mut r, 39, 14).contains("Discard edit"));
         r.key(Enter.into())?;

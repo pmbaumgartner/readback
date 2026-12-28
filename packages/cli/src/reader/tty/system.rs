@@ -313,6 +313,18 @@ mod tests {
     }
 
     #[test]
+    fn consecutive_escapes_in_one_read_are_separate_keys() {
+        // A truncated device reply must also give way to the first Escape.
+        for bytes in [&b"\x1b\x1b"[..], b"\x1b[?62;\x1b\x1b"] {
+            let mut decoder = Decoder::default();
+            let mut ready = VecDeque::new();
+            decoder.feed(bytes, &mut ready, &mut false, Instant::now());
+            assert_eq!(ready, [Event::Key(KeyCode::Esc.into())]);
+            assert!(decoder.escape.is_some());
+        }
+    }
+
+    #[test]
     fn a_new_line_key_is_not_plain_enter() {
         for (bytes, code, modifiers) in [
             (&b"\r"[..], KeyCode::Enter, KeyModifiers::NONE),

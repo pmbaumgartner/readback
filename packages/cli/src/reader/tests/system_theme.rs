@@ -26,7 +26,9 @@ fn terminal_choice_overrides_but_never_replaces_the_saved_theme() -> Result<()> 
     keys(&mut r, "j\n")?;
     assert!(render(&mut r, 54, 16).contains("Light this session"));
     assert!(render(&mut r, 22, 16).contains("Light for now"));
-    keys(&mut r, "t\nt")?;
+    keys(&mut r, "t")?;
+    assert!(render(&mut r, 54, 16).contains("this session"));
+    keys(&mut r, "\nt")?;
     assert_eq!(r.theme_mode, ThemeMode::Temporary);
     assert_eq!(r.palette, Palette::new(Theme::Dark));
     assert_eq!(r.theme_change, None);

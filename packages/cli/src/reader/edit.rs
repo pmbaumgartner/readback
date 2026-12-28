@@ -420,3 +420,18 @@ impl Reader {
         Ok(())
     }
 }
+
+#[test]
+fn paragraph_context_includes_link_destinations_in_other_blocks() {
+    use readback_core::review_document;
+
+    // A pasted definition also fails the source range check. Check the parsed
+    // context independently, since the first paragraph's source stays identical.
+    let parse = |edit: &str| review_document(&format!("See [site].\n\n{edit}\n\n[site]: /old"));
+    let before = parse("Draft.");
+    let unchanged = parse("A **longer** draft.");
+    let redirected = parse("[site]: /new\nA **longer** draft.");
+    let path = Some(before.blocks[1].path.as_slice());
+    assert!(same_context(&before.mdast, &unchanged.mdast, path));
+    assert!(!same_context(&before.mdast, &redirected.mdast, path));
+}

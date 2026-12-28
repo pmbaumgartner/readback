@@ -511,13 +511,15 @@ fn direct_comment_on_a_highlighted_paragraph_recovers_as_a_reply() -> Result<()>
 }
 
 #[test]
-fn missing_or_ambiguous_reply_needs_an_explicit_destination() -> Result<()> {
+fn resuming_a_reply_requires_an_unambiguous_thread() -> Result<()> {
     use KeyCode::*;
     let thread = "{==Original.==}{>>@ai:test: Question: Which?<<}";
     let one = format!("Opening.\n\n{thread}");
+    let changed = one.replace("Which?", "When?");
     let two = format!("{one}\n\n{thread}");
     for (before, after) in [
         (one.as_str(), "Opening.\n\nReplaced."),
+        (&one, &changed),
         (&one, two.as_str()),
         (&two, &one),
     ] {
@@ -1104,6 +1106,7 @@ fn editing_a_search_match_uses_source_spans_in_quotes_lists_and_links() -> Resul
             "👩‍💻 &amp; [Word](Word) _FIX_.",
         ),
         ("[Word](Word)", "/word\ne", "[FIX](Word)"),
+        ("See  \r\nWord below", "/word\ne", "See  \r\nFIX below"),
         ("See\r\n`Word` below", "/word\ne", "See\r\n`FIX` below"),
     ] {
         let (_dir, mut r) = fixture(&format!("{before}{source}"))?;
@@ -1152,12 +1155,16 @@ fn search_across_markup_does_not_select_hidden_source() -> Result<()> {
     keys(&mut r, "\nvery ")?;
     save(&mut r)?;
     assert_eq!(r.revision.snapshot().content, "A **very long** day.");
-    let (_dir, mut r) = fixture("A &amp; B or e\u{301}.")?;
+    let source = "A &amp; B or e\u{301} or का.";
+    let (_dir, mut r) = fixture(source)?;
     render(&mut r, 54, 16);
-    for query in ["/&\ne", "/e\ne"] {
+    for query in ["/&\ne", "/e\ne", "/क\ne", "/ा\ne"] {
         keys(&mut r, query)?;
         assert_eq!(r.input.selected_to, None);
         assert!(r.input.manual_pending);
+        r.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT))?;
+        keys(&mut r, "X")?;
+        assert_eq!(r.input.text, source, "{query:?}");
         r.key(KeyCode::Right.into())?;
         assert!(!r.input.manual_pending);
         keys(&mut r, "\x1b")?;
@@ -1359,12 +1366,18 @@ fn search_spans_styles_rows_and_multiple_matches_in_the_same_block() -> Result<(
     );
     let (_dir, mut r) = fixture(&s)?;
     render(&mut r, 54, 16);
-    keys(&mut r, "/needle. [a]\n")?;
+    keys(&mut r, "/needle. [a] l")?;
+    assert_eq!(r.search.matches.len(), 1);
+    let later = r.place.point;
+    // Removing the last letter makes the earlier match eligible again.
+    r.key(KeyCode::Backspace.into())?;
+    keys(&mut r, "\n")?;
     assert_eq!(r.search.matches.len(), 2);
     let first = r.search.matches[0].0;
     assert_eq!(r.place.point, first);
     keys(&mut r, "n")?;
     let second = r.search.matches[1].0;
+    assert_eq!(second, later);
     assert_eq!(r.place.point, second);
     for w in [30, 118, 42] {
         let screen = render(&mut r, w, 14);
@@ -1606,6 +1619,11 @@ fn feedback_opens_on_the_first_reply_and_scrolls_through_the_full_message() -> R
     }
     let start = r.scroll;
     assert!(start > 0);
+    r.key(Char('?').into())?;
+    assert!(render(&mut r, 40, 12).contains("Next / previous note"));
+    r.key(Esc.into())?;
+    render(&mut r, 40, 12);
+    assert_eq!(r.scroll, start);
     mouse(&mut r, Mouse::ScrollUp, (3, 5))?;
     render(&mut r, 40, 12);
     assert!(r.scroll < start);
@@ -1936,6 +1954,13 @@ fn wide_panes_lend_space_only_to_visible_sidebars() -> Result<()> {
         }
         assert_eq!(r.place, place);
     }
+    frame(&mut r, 104, 19);
+    let full_width = r.page.width;
+    r.key(KeyCode::Char('O').into())?;
+    assert!(render(&mut r, 104, 20).contains("CONTENTS"));
+    assert!(r.page.width < full_width);
+    assert!(!render(&mut r, 104, 19).contains("CONTENTS"));
+    assert_eq!(r.page.width, full_width);
     Ok(())
 }
 
@@ -1985,6 +2010,9 @@ fn section_navigation_follows_headings_and_gives_space_back_to_small_panes() -> 
         second.contains("02  /  03") && second.lines().nth(4).unwrap().contains("Inland"),
         "{second}"
     );
+    let before = (r.place, r.return_place);
+    assert!(!r.key(KeyCode::Char('4').into())?);
+    assert_eq!((r.place, r.return_place), before);
     let block = r.place.point.block;
     assert!(!render(&mut r, 46, 12).contains("02  /  03"));
     assert_eq!(r.place.point.block, block);
@@ -3301,7 +3329,8 @@ fn progress_scales_with_section_length_and_survives_both_focus_modes() -> Result
             r.key(KeyCode::Char(c).into())?;
         }
     }
-    let (_dir, mut r) = fixture(&"No headings here.\n\n".repeat(40))?;
+    // Even when the visible fraction is less than one cell, show the current page.
+    let (_dir, mut r) = fixture(&"No headings here.\n\n".repeat(200))?;
     render(&mut r, 35, 10);
     for c in ['f', 'z'] {
         r.key(KeyCode::Char(c).into())?;
@@ -3538,6 +3567,24 @@ fn a_short_quote_fills_the_page_and_continues_on_the_next() -> Result<()> {
         !next.contains("Middle line.") && next.contains("Closing line."),
         "{next}"
     );
+    Ok(())
+}
+
+#[test]
+fn paging_back_after_a_resize_does_not_skip_passages() -> Result<()> {
+    let source = (1..=40)
+        .map(|i| format!("Row {i}.\n\n"))
+        .collect::<String>();
+    let (_dir, mut r) = fixture(&source)?;
+    frame(&mut r, 46, 28);
+    r.key(KeyCode::PageDown.into())?;
+    frame(&mut r, 46, 28);
+    let previous = r.place.point.block - 1;
+    frame(&mut r, 46, 10);
+    r.key(KeyCode::PageUp.into())?;
+    let screen = render(&mut r, 46, 10);
+    let passage = &r.page.blocks[previous].text;
+    assert!(screen.contains(passage), "{passage}\n{screen}");
     Ok(())
 }
 
