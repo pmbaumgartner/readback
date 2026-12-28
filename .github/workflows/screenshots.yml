@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - platform: macos
-            runner: macos-15
+            runner: macos-latest
             cache_job: macos
           - platform: linux
             runner: ubuntu-24.04
