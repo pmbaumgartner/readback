@@ -63,7 +63,7 @@ Press `o` to jump to a heading, `/` to find text or `f` to focus on one passage.
 
 ## Open beside your agent
 
-Run `readback setup` inside tmux, Zellij, Herdr, Rex or cmux. Choose the terminal reader and answer **yes** to “Open beside your agent?” Confirm the changes and restart your agent there.
+Run `readback setup` inside tmux, Zellij, Herdr, Rex or cmux. Choose the terminal reader and answer **yes** when asked to open beside your agent in that terminal. Confirm the changes and restart your agent there.
 
 If setup skips that question, name your terminal with `readback setup --panes tmux`. It also takes `zellij`, `herdr`, `rex` and `cmux`. Test it with `readback handoff plan.md` on an existing file. If there’s too little room for a split, Readback can open a tab. See [agent setup and handoffs](docs/agents.md).
 

@@ -8,7 +8,7 @@ use rustix::{
 use std::{
     fs::{self, File},
     io::{Read, Write},
-    process::Child,
+    process::{Child, Command},
     time::{Duration, Instant},
 };
 
@@ -48,6 +48,17 @@ impl Pane {
         let settings = root.join(".config/readback");
         fs::create_dir_all(&settings).unwrap();
         fs::write(settings.join("config.toml"), config).unwrap();
+        let mut command = cli(env!("CARGO_BIN_EXE_readback"), root);
+        command
+            .env("COLORTERM", "truecolor")
+            .env("COLORFGBG", "15;0")
+            .env("NO_COLOR", if no_color { "1" } else { "" })
+            .args(["read", "draft.md"])
+            .args(flags);
+        Self::spawn(home, command)
+    }
+
+    fn spawn(home: tempfile::TempDir, mut command: Command) -> Self {
         let flags_tty = OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC;
         let tty = openpt(flags_tty).unwrap();
         unlockpt(&tty).unwrap();
@@ -62,12 +73,7 @@ impl Pane {
             },
         )
         .unwrap();
-        let child = cli(env!("CARGO_BIN_EXE_readback"), root)
-            .env("COLORTERM", "truecolor")
-            .env("COLORFGBG", "15;0")
-            .env("NO_COLOR", if no_color { "1" } else { "" })
-            .args(["read", "draft.md"])
-            .args(flags)
+        let child = command
             .stdin(peer.try_clone().unwrap())
             .stdout(peer)
             .spawn()
@@ -115,6 +121,68 @@ impl Pane {
             .expect("OSC 52 clipboard write");
         let (payload, _) = start.split_once("\x1b\\").expect("OSC 52 terminator");
         String::from_utf8(STANDARD.decode(payload).unwrap()).unwrap()
+    }
+}
+
+#[test]
+fn setup_groups_questions_then_previews_all_files_before_confirmation() {
+    for (term, no_color, styled) in [
+        ("xterm-256color", "", true),
+        ("xterm-256color", "1", false),
+        ("dumb", "", false),
+    ] {
+        let home = tempfile::tempdir().unwrap();
+        fs::create_dir(home.path().join(".codex")).unwrap();
+        std::os::unix::fs::symlink("/bin/true", home.path().join("rex")).unwrap();
+        let mut command = cli(env!("CARGO_BIN_EXE_readback"), home.path());
+        command
+            .env("PATH", home.path())
+            .env("TERM", term)
+            .env("NO_COLOR", no_color)
+            .arg("setup");
+        let mut pane = Pane::spawn(home, command);
+        // Accept the detected defaults, opt in to the rule, then decline all writes.
+        pane.send("\n\n\n\n\ny\n\n");
+        let output = pane.until("No files changed.");
+        assert!(pane.child.wait().unwrap().success());
+        assert!(!pane.home.path().join(".config").exists());
+        assert!(!pane.home.path().join(".agents").exists());
+        assert!(!pane.home.path().join(".codex/AGENTS.md").exists());
+        assert!(!pane.home.path().join(".codex/rules").exists());
+        if styled {
+            assert!(output.contains("\x1b[1mAgents\x1b[0m"));
+            assert!(output.contains("Set up Codex? \x1b[36m[Y/n]\x1b[0m "));
+            assert!(output.contains("Apply these changes? \x1b[36m[y/N]\x1b[0m "));
+        } else {
+            assert!(!output.contains('\x1b'));
+            assert!(output.contains("Set up Codex? [Y/n]"));
+            assert!(output.contains("Apply these changes? [y/N]"));
+        }
+        let mut rest = output.as_str();
+        for part in [
+            "Agents",
+            "Handoffs",
+            "Open beside your agent in Rex?",
+            "Codex permission",
+            "outside the sandbox without asking",
+            "Add the rule?",
+            "Agent instructions",
+            "Codex rule",
+            "Review changes",
+            "Viewer   Terminal",
+            "Rex      Right pane (50%)",
+            "Install  ",
+            "SKILL.md",
+            "config.toml",
+            "AGENTS.md",
+            "readback.rules",
+            "Apply these changes?",
+        ] {
+            rest = rest
+                .split_once(part)
+                .unwrap_or_else(|| panic!("missing {part} in {rest}"))
+                .1;
+        }
     }
 }
 

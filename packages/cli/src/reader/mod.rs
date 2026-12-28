@@ -66,6 +66,7 @@ use std::{
     time::Duration,
 };
 use stop::{Restore, Stop};
+pub(crate) use text::wrap;
 use theme::{Depth, Palette, Theme, ThemeMode};
 
 /// How long input must pause before sending pictures that a quick scroll skipped.

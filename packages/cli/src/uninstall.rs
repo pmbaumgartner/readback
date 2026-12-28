@@ -1,6 +1,6 @@
 //! Remove only the selected product's owned files from the current prefix.
 use crate::{
-    confirm::{Confirmation, ask},
+    confirm::{Confirmation, Prompt},
     desktop::DesktopApp,
     failure::{Failure, Kind},
     installation,
@@ -100,7 +100,7 @@ pub(crate) fn run(package: Option<&Package>, args: &Args) -> Result<i32> {
     }
     if !args.confirmation.yes {
         uninstall(package, args, Pass::Preview)?;
-        if !interactive || !ask("Remove these?", false)? {
+        if !interactive || !Prompt::Plain.ask("Remove these?", false)? {
             println!("Nothing was removed.");
             return Ok(0);
         }

@@ -11,7 +11,7 @@ pub(super) fn clean(text: &str) -> String {
 
 /// Wrap at a space when possible. A long word or a line of code can break at a
 /// grapheme boundary. Each range points into the unwrapped, searchable text.
-pub(super) fn wrap(text: &str, width: usize) -> Vec<Range<usize>> {
+pub(crate) fn wrap(text: &str, width: usize) -> Vec<Range<usize>> {
     let mut rows = Vec::new();
     let mut start = 0;
     let mut used = 0;

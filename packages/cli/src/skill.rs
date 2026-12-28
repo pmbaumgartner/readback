@@ -285,7 +285,7 @@ pub(crate) fn installed() -> Vec<SkillCopy> {
     found
 }
 /// Whether `target` holds this program's skill.
-fn current(target: &Path) -> bool {
+pub(crate) fn current(target: &Path) -> bool {
     fs::read(target.join(FILE)).is_ok_and(|text| text == SKILL.as_bytes())
 }
 
