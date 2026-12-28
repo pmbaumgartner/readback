@@ -1346,6 +1346,49 @@ fn setup_previews_and_reverses_only_owned_content() {
 }
 
 #[test]
+fn setup_clarifies_when_to_skip_readback_only_in_unedited_instructions() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let agents = root.join(".codex/AGENTS.md");
+    fs::create_dir_all(agents.parent().unwrap()).unwrap();
+    let old = "Skip ordinary repository edits and short conversational answers.";
+    let new = "Do not use Readback for ordinary repository edits or short conversational answers.";
+    let setup = |args: &[&str]| {
+        let out = run(root, &[&["setup", "--agent", "codex"], args].concat());
+        assert!(out.status.success(), "{out:?}");
+        out
+    };
+    let manual = value(&run(
+        root,
+        &["setup", "--agent", "other", "--dry-run", "--json"],
+    ));
+    let guidance = manual["manualInstructions"].as_str().unwrap();
+    assert!(guidance.contains(new));
+    let section = format!("<!-- readback:start -->\n{guidance}\n<!-- readback:end -->\n");
+    let previous = section.replace(new, old);
+    let original = format!("{old}\n\n{previous}Keep this.\n").replace('\n', "\r\n");
+    fs::write(&agents, &original).unwrap();
+    let preview = setup(&["--dry-run"]);
+    assert!(String::from_utf8_lossy(&preview.stdout).contains(new));
+    assert_eq!(fs::read_to_string(&agents).unwrap(), original);
+    setup(&["--yes"]);
+    assert_eq!(
+        fs::read_to_string(&agents).unwrap(),
+        format!("{old}\n\n{section}Keep this.\n").replace('\n', "\r\n")
+    );
+
+    let custom = previous.replace("Document review", "My review");
+    fs::write(&agents, &custom).unwrap();
+    setup(&["--yes"]);
+    setup(&["--remove", "--yes"]);
+    assert_eq!(fs::read_to_string(&agents).unwrap(), custom);
+
+    fs::write(&agents, previous).unwrap();
+    setup(&["--remove", "--yes"]);
+    assert!(!agents.exists());
+}
+
+#[test]
 fn setup_respects_overrides_symlinks_conflicts_and_invalid_config() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

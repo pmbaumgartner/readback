@@ -9,7 +9,10 @@ use std::{
 
 const START: &str = "<!-- readback:start -->";
 const END: &str = "<!-- readback:end -->";
-pub(crate) const GUIDANCE: &str = "## Document review\n\nWhen presenting a plan, proposal, specification or draft for my review, save it as a Markdown file and use the Readback skill to hand it to me with `readback handoff <path>`. Skip ordinary repository edits and short conversational answers. Closing a reader is never approval.";
+pub(crate) const GUIDANCE: &str = "## Document review\n\nWhen presenting a plan, proposal, specification or draft for my review, save it as a Markdown file and use the Readback skill to hand it to me with `readback handoff <path>`. Do not use Readback for ordinary repository edits or short conversational answers. Closing a reader is never approval.";
+
+// Only an exact copy of the previous block is safe to update or remove.
+const PREVIOUS_GUIDANCE: &str = "## Document review\n\nWhen presenting a plan, proposal, specification or draft for my review, save it as a Markdown file and use the Readback skill to hand it to me with `readback handoff <path>`. Skip ordinary repository edits and short conversational answers. Closing a reader is never approval.";
 
 /// Lets Codex run one command outside its sandbox, which blocks terminal sockets.
 pub(crate) const CODEX_RULE: &str = "# Opening a Readback pane needs your terminal's socket, which the sandbox blocks.\nprefix_rule(pattern=[\"readback\", \"handoff\"], decision=\"allow\")\n";
@@ -101,14 +104,16 @@ impl Agent {
         let old = if linked { None } else { read(&path)? };
         let text = old.as_deref().unwrap_or_default();
         let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
-        let section = format!("{START}\n{GUIDANCE}\n{END}\n").replace('\n', nl);
+        let block = |guidance: &str| format!("{START}\n{guidance}\n{END}\n").replace('\n', nl);
+        let section = block(GUIDANCE);
+        let previous = block(PREVIOUS_GUIDANCE);
+        let single = text.matches(START).count() == 1 && text.matches(END).count() == 1;
         let status = if linked {
             "symlink"
-        } else if text.matches(START).count() == 1
-            && text.matches(END).count() == 1
-            && text.contains(&section)
-        {
+        } else if single && text.contains(&section) {
             "current"
+        } else if single && text.contains(&previous) {
+            "outdated"
         } else if text.contains(START) || text.contains(END) {
             "modified"
         } else if (self == Self::Claude && old.is_some())
@@ -124,6 +129,7 @@ impl Agent {
             shadowed,
             old,
             section,
+            previous,
         })
     }
 }
@@ -134,6 +140,7 @@ pub(crate) struct Instruction {
     pub shadowed: bool,
     old: Option<String>,
     section: String,
+    previous: String,
 }
 
 impl Instruction {
@@ -150,8 +157,13 @@ impl Instruction {
             } else {
                 format!("{text}{gap}{}", self.section)
             }),
-            ("current", true) => {
-                let (before, after) = text.split_once(&self.section)?;
+            ("outdated", false) if !self.shadowed => {
+                Some(text.replacen(&self.previous, &self.section, 1))
+            }
+            ("current" | "outdated", true) => {
+                let (before, after) = text
+                    .split_once(&self.section)
+                    .or_else(|| text.split_once(&self.previous))?;
                 // The separator belongs to us only when we appended the block.
                 // Keep a pre-existing empty file, or a gap before newer content.
                 if before.is_empty() && after.is_empty() {
