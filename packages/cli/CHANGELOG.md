@@ -1,5 +1,10 @@
 # Readback releases
 
+## 0.2.1
+
+- `readback setup` groups questions under bold headings, highlights answer choices in cyan and lists the affected files together before you confirm. Set `NO_COLOR=1` to keep the layout in plain text.
+- Agent instructions now say explicitly to skip Readback for ordinary repository edits and short conversational answers. Run `readback setup` again to update the instructions. Setup leaves customized instructions and linked files alone.
+
 ## 0.2.0
 
 - Fixed a bug that could accept or reject several suggestions when you held the key down. After a key saves a change, Readback ignores it until you let go or press another key.
