@@ -74,10 +74,11 @@ jobs:
         run: cargo test --workspace --locked --test bundle -- --ignored
 
   linux:
-    # Build on each architecture with the same glibc baseline as releases.
+    # GitHub has no ubuntu-latest alias for ARM64. Match the x64 image here.
+    # Release builds stay on Ubuntu 22.04 for glibc 2.35 compatibility.
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-22.04-arm]
+        os: [ubuntu-latest, ubuntu-26.04-arm]
     runs-on: ${{ matrix.os }}
 
     steps:
