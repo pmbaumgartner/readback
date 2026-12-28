@@ -324,17 +324,23 @@ case :$PATH: in
   *:"$bin_dir":*) ;;
   *) printf 'Add %s to your PATH to run readback.\n' "$bin_dir" ;;
 esac
-printf 'To set up coding agents or change your preferred viewer, run readback setup.\n'
 # With curl | sh, stdin is the script. Only prompt on a fresh, attended install
 # and only after commit, so cancelling setup never rolls back the app.
 if [ "$offer_setup" = true ] && [ -z "${CI:-}" ] && [ -t 1 ] && [ -t 2 ] &&
    { [ -t 0 ]; } 2>/dev/null </dev/tty; then
-  printf 'Set up Readback for your coding agents now? [Y/n] '
+  printf 'Set up your coding agents now? '
+  if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ]; then
+    printf '\033[36m[Y/n]\033[0m '
+  else
+    printf '[Y/n] '
+  fi
   if IFS= read -r answer </dev/tty; then
     case "$answer" in
       ''|y|Y|yes|Yes|YES)
         "$cli" setup </dev/tty || printf 'Readback is installed. Run readback setup to try again.\n' >&2
+        exit 0
         ;;
     esac
   fi
 fi
+printf 'To set up coding agents or change your preferred viewer, run readback setup.\n'
