@@ -1,6 +1,6 @@
 # Readback releases
 
-## Unreleased
+## 0.2.0
 
 - Fixed a bug that could accept or reject several suggestions when you held the key down. After a key saves a change, Readback ignores it until you let go or press another key.
 - **Update scripts that use earlier pane flags.** For `handoff`, replace `--rex` with `--pane rex`, `--rex-session S --rex-block B` with `--pane rex:S/B`, `--cmux-workspace W --cmux-surface S` with `--pane cmux:W/S`, and flags such as `--no-rex` with `--no-pane`. For `setup`, replace flags such as `--tmux` and `--no-tmux` with `--panes`, and list every terminal that should open panes.
