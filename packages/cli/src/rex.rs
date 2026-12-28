@@ -29,6 +29,8 @@ pub(crate) struct Target {
     window: String,
     host: String,
     agent: Option<agent::Session>,
+    /// How far up the caller's ancestry the pane's process is, when checked.
+    depth: Option<usize>,
 }
 
 fn call(cli: &Path, block: &str, args: &[&str]) -> Result<Value> {
@@ -61,7 +63,7 @@ pub(crate) fn depth() -> Result<usize> {
     let id = env::var("REX_BLOCK").context("No Rex pane was specified")?;
     let reply = call(&cli, &id, &["whoami", "--json"])?;
     Target::from_identity(&cli, &reply, None, &id)?
-        .depth()?
+        .depth
         .context("Cannot verify the inherited Rex pane")
 }
 
@@ -103,16 +105,17 @@ impl Target {
                 && session.is_none_or(|s| reply["session_id"] == s),
             "Rex did not confirm the exact session and pane"
         );
-        let target = Self {
+        let mut target = Self {
             cli: cli.into(),
             block: id.into(),
             session: field(reply, "session_id")?.into(),
             window: field(reply, "window_id")?.into(),
             host: field(reply, "host_id")?.into(),
             agent: None,
+            depth: None,
         };
-        let depth = target.depth()?;
-        if session.is_none() && depth.is_none() {
+        target.depth = target.find_depth()?;
+        if session.is_none() && target.depth.is_none() {
             bail!(
                 "Cannot verify the inherited Rex pane. Specify --pane rex:SESSION/BLOCK to target a known pane"
             );
@@ -121,7 +124,7 @@ impl Target {
     }
 
     /// How far up the caller's ancestry the pane's process is.
-    fn depth(&self) -> Result<Option<usize>> {
+    fn find_depth(&self) -> Result<Option<usize>> {
         let process = self.process(&self.block)?;
         let pid = process["child"]["pid"]
             .as_u64()

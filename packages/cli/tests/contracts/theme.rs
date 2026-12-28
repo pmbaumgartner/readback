@@ -142,6 +142,30 @@ fn the_cli_reads_a_comment_saved_in_the_terminal_tour() {
 }
 
 #[test]
+fn a_held_key_decides_one_suggestion() {
+    let source = "{~~red~>blue~~}{>>@ai:test<<}\n\n{~~small~>big~~}{>>@ai:test<<}\n\n{~~wet~>dry~~}{>>@ai:test<<}\n";
+    let mut pane = Pane::start("", &[], false, |root| {
+        fs::write(root.join("draft.md"), source).unwrap();
+    });
+    pane.until(FRAME);
+    pane.send(".");
+    pane.until(FRAME);
+    // Most terminals send a held key as separate presses, after a longer first wait.
+    for wait in [500, 30, 30, 30, 30] {
+        pane.send("a");
+        std::thread::sleep(Duration::from_millis(wait));
+    }
+    pane.send("\x03");
+    pane.until("\x1b[?1049l");
+    assert!(pane.child.wait().unwrap().success());
+    let saved = fs::read_to_string(pane.home.path().join("draft.md")).unwrap();
+    assert_eq!(
+        saved,
+        source.replace("{~~red~>blue~~}{>>@ai:test<<}", "blue")
+    );
+}
+
+#[test]
 fn graphics_toggle_overrides_terminal_detection() {
     let mut pane = Pane::start("", &[], false, |root| {
         fs::write(root.join("draft.md"), "![Dawn](dawn.png)\n").unwrap();

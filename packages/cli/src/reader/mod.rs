@@ -56,7 +56,6 @@ use ratatui_crossterm::CrosstermBackend;
 use readback_backend::{
     events::{self, Registry},
     files::{self, DocumentSnapshot},
-    profile::{self, Profile},
     state::{Appearance, ReadingPosition, Store},
 };
 use readback_core::Projection;
@@ -98,9 +97,7 @@ pub(super) fn run(target: target::Target, theme: Option<ThemeChoice>) -> Result<
     }
     // A separate store keeps a terminal save from overwriting an open GUI's tabs.
     // A missing or unwritable profile must not prevent reading.
-    let profile = installation::locate().ok().and_then(|(_, package)| {
-        Profile::new(package.map_or(profile::Kind::Production, |p| p.kind)).ok()
-    });
+    let profile = installation::current_profile().ok();
     let directory = profile.as_ref().map(|p| p.data_dir.join("terminal"));
     let store = directory.as_deref().map(Store::new);
     let listener = directory.as_deref().and_then(jump::Listener::for_pane);
@@ -470,6 +467,7 @@ struct Reader {
     quiet: bool,
     mode: Mode,
     input: buffer::Input,
+    held_key: input::HeldKey,
     draft: Option<document::ReviewDraft>,
     search: Search,
     outline: navigation::Outline,
@@ -583,6 +581,7 @@ impl Reader {
             quiet: false,
             mode: Mode::Read,
             input: buffer::Input::default(),
+            held_key: input::HeldKey::default(),
             draft: None,
             search: Search::default(),
             outline: navigation::Outline::default(),

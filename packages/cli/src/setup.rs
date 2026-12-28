@@ -34,13 +34,9 @@ pub(super) struct Args {
         long,
         value_name = "terminal,...|none",
         value_parser = parse_panes,
-        conflicts_with_all = ["Enable", "Disable", "remove"]
+        conflicts_with = "remove"
     )]
     panes: Option<Panes>,
-    #[command(flatten)]
-    enable: Enable,
-    #[command(flatten)]
-    disable: Disable,
     /// Let Codex run `readback handoff` outside its sandbox without asking, so it can open panes.
     #[arg(long, conflicts_with = "remove")]
     codex_rule: bool,
@@ -65,71 +61,6 @@ fn parse_panes(value: &str) -> Result<Panes, String> {
         .collect::<Option<_>>()
         .map(Panes)
         .ok_or_else(|| "Use tmux, zellij, herdr, cmux or rex, separated by commas, or none".into())
-}
-
-/// How each terminal was turned on or off before `--panes` took them. These still work, and
-/// leave the other terminals as they were, but help leaves them out.
-#[derive(clap::Args)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each terminal has its own flag on the command line"
-)]
-struct Enable {
-    /// Open terminal handoffs beside your agent inside Rex.
-    #[arg(long, hide = true, conflicts_with_all = ["no_rex", "remove"])]
-    rex: bool,
-    /// Open terminal handoffs beside your agent inside cmux.
-    #[arg(long, hide = true, conflicts_with_all = ["no_cmux", "remove"])]
-    cmux: bool,
-    /// Open terminal handoffs beside your agent inside tmux.
-    #[arg(long, hide = true, conflicts_with_all = ["no_tmux", "remove"])]
-    tmux: bool,
-    /// Open terminal handoffs beside your agent inside Zellij.
-    #[arg(long, hide = true, conflicts_with_all = ["no_zellij", "remove"])]
-    zellij: bool,
-    /// Open terminal handoffs beside your agent inside Herdr.
-    #[arg(long, hide = true, conflicts_with_all = ["no_herdr", "remove"])]
-    herdr: bool,
-}
-
-#[derive(clap::Args)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each terminal has its own flag on the command line"
-)]
-struct Disable {
-    /// Disable automatic Rex splits.
-    #[arg(long, hide = true, conflicts_with = "remove")]
-    no_rex: bool,
-    /// Disable automatic cmux splits.
-    #[arg(long, hide = true, conflicts_with = "remove")]
-    no_cmux: bool,
-    /// Disable automatic tmux splits.
-    #[arg(long, hide = true, conflicts_with = "remove")]
-    no_tmux: bool,
-    /// Disable automatic Zellij splits.
-    #[arg(long, hide = true, conflicts_with = "remove")]
-    no_zellij: bool,
-    /// Disable automatic Herdr splits.
-    #[arg(long, hide = true, conflicts_with = "remove")]
-    no_herdr: bool,
-}
-
-impl Args {
-    /// Whether the flags turn this terminal's splits on or off.
-    fn splits(&self, backend: Backend) -> Option<bool> {
-        if let Some(Panes(terminals)) = &self.panes {
-            return Some(terminals.contains(&backend));
-        }
-        let (on, off) = match backend {
-            Backend::Tmux => (self.enable.tmux, self.disable.no_tmux),
-            Backend::Zellij => (self.enable.zellij, self.disable.no_zellij),
-            Backend::Herdr => (self.enable.herdr, self.disable.no_herdr),
-            Backend::Cmux => (self.enable.cmux, self.disable.no_cmux),
-            Backend::Rex => (self.enable.rex, self.disable.no_rex),
-        };
-        (on || off).then_some(on)
-    }
 }
 
 /// What setup did or would do: lines for a person, or one JSON object for a script.
@@ -203,8 +134,8 @@ fn preferences(args: &Args, interactive: bool, report: &mut Report) -> Result<(E
     let old = agents::read(&path)?;
     let text = old.as_deref().unwrap_or_default();
     let config = Config::parse(text).with_context(|| config::unusable(&path))?;
-    let flags = Backend::ALL.map(|b| args.splits(b));
-    let split = flags.contains(&Some(true));
+    let chosen = args.panes.as_ref().map(|Panes(terminals)| terminals);
+    let split = chosen.is_some_and(|terminals| !terminals.is_empty());
     let viewer = match args.viewer {
         Some(Viewer::Desktop) if split => {
             return Err(usage("Pane splitting needs the terminal viewer").into());
@@ -224,11 +155,11 @@ fn preferences(args: &Args, interactive: bool, report: &mut Report) -> Result<(E
         None => config.handoff.viewer,
     };
     let mut prefs = config.terminal;
-    let prompt = interactive && viewer == Viewer::Terminal && flags.iter().all(Option::is_none);
-    for (backend, flag) in Backend::ALL.into_iter().zip(flags) {
+    let prompt = interactive && viewer == Viewer::Terminal && chosen.is_none();
+    for backend in Backend::ALL {
         let pane = prefs.split_mut(backend);
-        if let Some(enabled) = flag {
-            pane.enabled = enabled;
+        if let Some(terminals) = chosen {
+            pane.enabled = terminals.contains(&backend);
         } else if prompt && panes::binary(backend).is_some() {
             pane.enabled = ask(
                 &format!("{} detected. Open beside your agent?", backend.name()),

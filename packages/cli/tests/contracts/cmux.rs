@@ -85,15 +85,15 @@ fn setup_preserves_both_profiles_and_doctor_checks_ownership() {
     let config = root.join(".config/readback/config.toml");
     let old = "[terminal.rex]\nenabled=true\nratio=7\n[terminal.cmux]\nsplit='below' # keep\nratio=30\nfocus=true\n";
     fs::write(&config, old).unwrap();
-    let setup = |flag, mode| {
+    let setup = |panes, mode| {
         command(root)
-            .args(["setup", "--agent", "other", flag, mode])
+            .args(["setup", "--agent", "other", "--panes", panes, mode])
             .output()
             .unwrap()
     };
-    assert!(setup("--cmux", "--dry-run").status.success());
+    assert!(setup("rex,cmux", "--dry-run").status.success());
     assert_eq!(fs::read_to_string(&config).unwrap(), old);
-    assert!(setup("--cmux", "--yes").status.success());
+    assert!(setup("rex,cmux", "--yes").status.success());
     assert!(fs::read_to_string(&config).unwrap().contains("# keep"));
     let doctor = || value(&command(root).args(["doctor", "--json"]).output().unwrap());
     let report = doctor();
@@ -119,7 +119,7 @@ fn setup_preserves_both_profiles_and_doctor_checks_ownership() {
     assert_eq!(params["direction"], "down");
     assert_eq!(params["initial_divider_position"], 0.7);
     assert_eq!(params["focus"], true);
-    assert!(setup("--no-cmux", "--yes").status.success());
+    assert!(setup("rex", "--yes").status.success());
     assert_eq!(doctor()["terminals"]["cmux"]["settings"]["enabled"], false);
     assert_eq!(doctor()["terminals"]["rex"]["settings"]["enabled"], true);
     for setting in ["ratio=9", "ratio=91", "split='here'"] {
@@ -143,7 +143,7 @@ fn a_narrow_or_unmeasured_cmux_pane_gets_a_background_surface() {
             {"id":pane, "surface_ids":[AGENT], "selected_surface_id":AGENT, "columns":width,"rows":60}
         ]}).to_string()).unwrap();
         let out = command(root)
-            .args(["handoff", NAME, "--cmux", "--json"])
+            .args(["handoff", NAME, "--pane", "cmux", "--json"])
             .output()
             .unwrap();
         let result = value(&out);
@@ -175,27 +175,18 @@ fn no_split_for_stale_ambiguous_or_unverified_targets() {
             .unwrap()
     };
     for flags in [
-        &["--cmux", "--rex"][..],
-        &["--cmux", "--no-cmux"],
-        &["--cmux-workspace", WS],
-        &["--cmux-surface", AGENT],
-        &["--cmux", "--viewer", "desktop"],
+        &["--pane", "cmux", "--viewer", "desktop"][..],
         &["--pane", "cmux", "--no-pane"],
         &["--pane", "cmux:"],
         &["--pane", &format!("cmux:{WS}")],
     ] {
         assert_eq!(handoff(flags).status.code(), Some(2));
     }
-    for flag in ["--no-pane", "--no-cmux"] {
-        assert_eq!(value(&handoff(&[flag]))["outcome"], "manual");
-    }
+    assert_eq!(value(&handoff(&["--no-pane"]))["outcome"], "manual");
     assert!(!root.join("system.top.log").exists());
-    for flags in [
-        ["--cmux-workspace", READER, "--cmux-surface", AGENT],
-        ["--cmux-workspace", WS, "--cmux-surface", "surface:1"],
-        ["--cmux-workspace", WS, "--cmux-surface", READER],
-    ] {
-        assert_eq!(value(&handoff(&flags))["outcome"], "manual");
+    for (workspace, surface) in [(READER, AGENT), (WS, "surface:1"), (WS, READER)] {
+        let pane = format!("cmux:{workspace}/{surface}");
+        assert_eq!(value(&handoff(&["--pane", &pane]))["outcome"], "manual");
     }
     let pid = std::process::id();
     for tabs in [
@@ -207,16 +198,16 @@ fn no_split_for_stale_ambiguous_or_unverified_targets() {
         vec![agent(pid), agent(pid)],
     ] {
         snapshot(root, tabs);
-        assert_eq!(value(&handoff(&["--cmux"]))["outcome"], "manual");
+        assert_eq!(value(&handoff(&["--pane", "cmux"]))["outcome"], "manual");
     }
     let relay = command(root)
         .env("CMUX_SOCKET_PATH", "127.0.0.1:1234")
-        .args(["handoff", NAME, "--cmux", "--json"])
+        .args(["handoff", NAME, "--pane", "cmux", "--json"])
         .output()
         .unwrap();
     assert!(value(&relay)["reason"].as_str().unwrap().contains("SSH"));
     fs::write(root.join("denied"), "").unwrap();
-    let denied = value(&handoff(&["--cmux"]));
+    let denied = value(&handoff(&["--pane", "cmux"]));
     assert_eq!(denied["reasonCode"], "access-denied");
     assert!(!root.join("surface.split.log").exists());
 }
@@ -231,7 +222,7 @@ fn process_discovery_without_environment_ids_requires_a_unique_match() {
             .env_remove("CMUX_SURFACE_ID")
             .env("CMUX_BUNDLED_CLI_PATH", root.join("cmux"))
             .env("PATH", "/bin")
-            .args(["handoff", NAME, "--cmux", "--json"])
+            .args(["handoff", NAME, "--pane", "cmux", "--json"])
             .output()
             .unwrap()
     };
@@ -267,7 +258,7 @@ fn wrong_workspace_in_split_reply_never_labels_or_remembers_a_surface() {
     )
     .unwrap();
     let out = command(root)
-        .args(["handoff", NAME, "--cmux", "--json"])
+        .args(["handoff", NAME, "--pane", "cmux", "--json"])
         .output()
         .unwrap();
     assert_eq!(value(&out)["outcome"], "manual");
@@ -282,7 +273,7 @@ fn uncertain_creation_cannot_be_retried_as_a_denied_probe() {
     let root = dir.path();
     fs::write(root.join("timeout"), "").unwrap();
     let out = command(root)
-        .args(["handoff", NAME, "--cmux", "--json"])
+        .args(["handoff", NAME, "--pane", "cmux", "--json"])
         .output()
         .unwrap();
     let result = value(&out);
@@ -308,7 +299,7 @@ fn one_shot_reader_reuses_only_a_confirmed_document_and_never_types_into_a_tab()
     fs::write(root.join(NAME), "# Draft\n\n## Notes\n\n{++## Pending++}").unwrap();
     let handoff = |name: &str| {
         command(&root)
-            .args(["handoff", name, "--cmux", "--json"])
+            .args(["handoff", name, "--pane", "cmux", "--json"])
             .output()
             .unwrap()
     };

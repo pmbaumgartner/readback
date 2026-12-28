@@ -1,5 +1,5 @@
 //! Turn presses, drags and the wheel over painted targets into reader commands.
-use super::{Mode, Notice, Reader, layout::Point, pointer::Target};
+use super::{Mode, Notice, Reader, input::HeldKey, layout::Point, pointer::Target};
 use anyhow::Result;
 use crossterm::event::{KeyCode as Key, MouseButton, MouseEvent, MouseEventKind as Kind};
 use ratatui_core::layout::Position;
@@ -14,6 +14,7 @@ impl Reader {
             && self.comments.rail.is_some_and(|r| r.contains(point));
         match event.kind {
             Kind::Down(MouseButton::Left) => {
+                self.held_key = HeldKey::default();
                 self.pointer.press(point, pinned);
                 return Ok(false);
             }

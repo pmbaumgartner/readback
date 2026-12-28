@@ -287,7 +287,7 @@ impl Reader {
 
     pub(super) fn feedback_for_copy(&mut self) -> Result<String> {
         let snapshot = &self.revision.snapshot;
-        if files::read_document(&snapshot.path)?.version != snapshot.version {
+        if files::file_version(&snapshot.path)? != snapshot.version {
             self.disk = DiskState::Conflict;
             bail!("File changed · Esc to reload")
         }

@@ -164,6 +164,22 @@ fn projection_is_exact_read_only_and_usage_errors_have_no_stdout() {
             "unexpected argument '--zellij' found. tip: a similar argument exists: '--pane zellij'",
         ),
         (
+            &["handoff", "draft.md", "--cmux"],
+            "unexpected argument '--cmux' found. tip: a similar argument exists: '--pane cmux'",
+        ),
+        (
+            &["handoff", "draft.md", "--no-rex"],
+            "unexpected argument '--no-rex' found. tip: a similar argument exists: '--no-pane'",
+        ),
+        (
+            &["setup", "--rex"],
+            "unexpected argument '--rex' found. tip: a similar argument exists: '--panes'",
+        ),
+        (
+            &["setup", "--no-rex"],
+            "unexpected argument '--no-rex' found. tip: a similar argument exists: '--panes'",
+        ),
+        (
             &["setup", "--pane", "tmux"],
             "unexpected argument '--pane' found. tip: a similar argument exists: '--panes'",
         ),
@@ -231,8 +247,8 @@ fn heading_targets_are_terminal_only_and_keep_literal_paths_and_quoting() {
     fs::write(root.join(name), doc).unwrap();
     let target = format!("{name}#open-questions-1");
     fs::write(root.join("draft.md"), doc).unwrap();
-    let literal = run(root, &["handoff", name, "--no-rex", "--json"]);
-    let anchored = run(root, &["handoff", &target, "--no-rex", "--json"]);
+    let literal = run(root, &["handoff", name, "--no-pane", "--json"]);
+    let anchored = run(root, &["handoff", &target, "--no-pane", "--json"]);
     assert!(anchored.status.success(), "{anchored:?}");
     let result = value(&anchored);
     assert_eq!(result["path"], value(&literal)["path"]);
@@ -257,7 +273,7 @@ fn heading_targets_are_terminal_only_and_keep_literal_paths_and_quoting() {
     assert!(String::from_utf8_lossy(&direct.stderr).contains("interactive terminal"));
     for args in [
         vec!["read", "draft.md#missing"],
-        vec!["handoff", "draft.md#missing", "--no-rex"],
+        vec!["handoff", "draft.md#missing", "--no-pane"],
     ] {
         let out = run(root, &args);
         assert_eq!(out.status.code(), Some(2));
@@ -297,7 +313,7 @@ fn commands_that_take_a_whole_file_say_so_when_given_a_heading() {
 }
 
 #[test]
-fn help_reaches_nested_commands_and_omits_earlier_flags() {
+fn help_reaches_nested_commands_and_omits_removed_flags() {
     let dir = tempfile::tempdir().unwrap();
     let help = |args: &[&str]| {
         let out = run(dir.path(), args);
@@ -325,7 +341,7 @@ fn a_heading_can_be_longer_than_a_filename() {
     let id = "more-detail-".repeat(24);
     fs::write(dir.path().join("draft.md"), format!("## {id}")).unwrap();
     let target = format!("draft.md#{id}");
-    let out = run(dir.path(), &["handoff", &target, "--no-rex", "--json"]);
+    let out = run(dir.path(), &["handoff", &target, "--no-pane", "--json"]);
     assert!(out.status.success(), "{out:?}");
     assert!(value(&out)["command"].as_str().unwrap().contains(&target));
 }
@@ -1256,13 +1272,13 @@ fn setup_previews_and_reverses_only_owned_content() {
             .unwrap()
     };
     assert_eq!(invoke(&["setup"]).status.code(), Some(2));
-    let preview = invoke(&["setup", "--rex", "--dry-run"]);
+    let preview = invoke(&["setup", "--panes", "rex", "--dry-run"]);
     assert!(preview.status.success(), "{preview:?}");
     assert!(String::from_utf8_lossy(&preview.stdout).contains("Shared skill"));
     assert!(!skill.exists() && !rule.exists());
     assert_eq!(fs::read_to_string(&agents).unwrap(), original);
     assert_eq!(fs::read_to_string(&config).unwrap(), original_config);
-    let setup = || invoke(&["setup", "--rex", "--yes"]);
+    let setup = || invoke(&["setup", "--panes", "rex", "--yes"]);
     let installed = setup();
     assert!(installed.status.success(), "{installed:?}");
     let expected = fs::read_to_string(&agents).unwrap();
@@ -1462,13 +1478,7 @@ esac
     for result in [
         invoke("stale", &[], true),
         invoke("agent", &[], false),
-        invoke(
-            "agent",
-            &["--rex-session", "wrong", "--rex-block", "agent"],
-            false,
-        ),
         invoke("agent", &["--pane", "rex:wrong/agent"], false),
-        invoke("agent", &["--no-rex"], true),
         invoke("agent", &["--no-pane"], true),
     ] {
         assert_eq!(result["outcome"], "manual");
@@ -1480,13 +1490,8 @@ esac
     assert_eq!(created["terminal"], "rex", "{created}");
     assert_eq!(created["id"], "reader");
     assert_eq!(created["outcome"], "opened");
-    let reused = invoke(
-        "other",
-        &["--rex-session", "s", "--rex-block", "agent"],
-        false,
-    );
+    let reused = invoke("other", &["--pane", "rex:s/agent"], false);
     assert_eq!(reused["outcome"], "reused", "{reused}");
-    assert_eq!(invoke("other", &["--pane", "rex:s/agent"], false), reused);
     for pane in ["rex:", "rex:s", "rex:s/", "rex:/agent", "rex:s/a/b"] {
         let out = run(&root, &["handoff", name, "--pane", pane]);
         assert_eq!(out.status.code(), Some(2), "{pane}: {out:?}");
@@ -1577,15 +1582,7 @@ esac
             .env("READBACK_DATA_DIR", root.join("data"))
             .env("SIZE", json!({"columns":columns,"rows":58}).to_string())
             .env("WINDOW", window)
-            .args([
-                "handoff",
-                "draft.md",
-                "--rex-session",
-                "s",
-                "--rex-block",
-                "agent",
-                "--json",
-            ])
+            .args(["handoff", "draft.md", "--pane", "rex:s/agent", "--json"])
             .output()
             .unwrap();
         value(&out)
@@ -1742,7 +1739,7 @@ esac
         assert!(out.stderr.is_empty());
         value(&out)
     };
-    let handoff = ["handoff", "draft.md", "--rex"];
+    let handoff = ["handoff", "draft.md", "--pane", "rex"];
     let denied = invoke("denied", "gone", &handoff);
     assert_eq!(denied["outcome"], "manual");
     assert_eq!(denied["reasonCode"], "access-denied");
@@ -1750,14 +1747,7 @@ esac
     let explicit = invoke(
         "ok",
         "gone",
-        &[
-            "handoff",
-            "draft.md",
-            "--rex-session",
-            "one",
-            "--rex-block",
-            "gone",
-        ],
+        &["handoff", "draft.md", "--pane", "rex:one/gone"],
     );
     assert_eq!(explicit["outcome"], "manual");
     assert_eq!(invoke("invalid", "", &handoff)["outcome"], "manual");
@@ -1855,7 +1845,7 @@ esac
             .env("AGENT_PID", pid.to_string())
             .env("CODEX_THREAD_ID", thread)
             .env("CODEX_SESSION_ID", session)
-            .args(["handoff", "draft.md", "--rex", "--json"])
+            .args(["handoff", "draft.md", "--pane", "rex", "--json"])
             .output()
             .unwrap();
         assert!(out.status.success(), "{out:?}");
@@ -1934,9 +1924,6 @@ fn setup_panes_replaces_the_set_of_terminals() {
     };
     for (args, expected) in [
         (&["--panes", "tmux,rex"][..], "rex tmux"),
-        // The earlier flags still add or remove one terminal.
-        (&["--cmux"], "cmux rex tmux"),
-        (&["--no-rex"], "cmux tmux"),
         (&["--panes", "zellij"], "zellij"),
         (&["--panes", "none"], ""),
     ] {
@@ -1945,9 +1932,7 @@ fn setup_panes_replaces_the_set_of_terminals() {
         assert_eq!(enabled(), (json!("terminal"), expected.into()), "{args:?}");
     }
     for args in [
-        &["--panes", "tmux", "--rex"][..],
-        &["--panes", "none", "--no-rex"],
-        &["--panes", "tmux", "--remove"],
+        &["--panes", "tmux", "--remove"][..],
         &["--panes", "tmux,none"],
         &["--panes", ""],
         &["--panes", "screen"],
@@ -2020,7 +2005,7 @@ fn setup_adds_the_codex_rule_only_when_asked_and_removes_only_its_own() {
     };
     let hint = "Add --codex-rule";
     assert!(!setup(&["--yes", "--viewer", "desktop"]).contains(hint));
-    assert!(setup(&["--yes", "--rex"]).contains(hint));
+    assert!(setup(&["--yes", "--panes", "rex"]).contains(hint));
     assert!(!rule.exists());
     let preview = setup(&["--dry-run", "--codex-rule"]);
     assert!(preview.contains("prefix_rule(") && preview.contains("readback.rules"));

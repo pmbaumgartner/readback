@@ -64,7 +64,7 @@ enum Cmd {
     /// for actions. Press t in that menu to switch themes. Press e to edit a
     /// paragraph or c to comment. Enter or Ctrl+S saves, Alt+Enter starts a new
     /// line and Esc cancels. Press ? for keys or q to quit. Comments,
-    /// replies and confirmed decisions save to the file as you review. Opening or
+    /// replies and decisions save to the file as you review. Opening or
     /// closing a document never sends feedback or approves it.
     Read {
         #[command(flatten)]
@@ -232,8 +232,8 @@ fn supports_json(name: &str) -> bool {
         "open" | "handoff" | "setup" | "review" | "feedback" | "check" | "doctor" | "tour"
     )
 }
-/// `handoff` and `setup` name terminals differently. Without these, clap answers one's flag on
-/// the other with the closest spelling, such as `--no-zellij` for `--zellij`.
+/// `handoff` and `setup` name terminals differently, and earlier releases had a flag for each
+/// one. Without these, clap answers with the closest spelling, such as `--tmux` for `--cmux`.
 fn tip(flag: &'static str, suggestion: &'static str) -> Arg {
     Arg::new(flag)
         .long(flag)
@@ -243,20 +243,33 @@ fn tip(flag: &'static str, suggestion: &'static str) -> Arg {
 }
 /// The parser, with the overview listing every command's forms.
 fn cli() -> clap::Command {
+    let terminals = ["tmux", "zellij", "herdr", "cmux", "rex"];
+    let disabled = ["no-tmux", "no-zellij", "no-herdr", "no-cmux", "no-rex"];
     let mut cli = Cli::command();
     // Editing in place keeps the overview's order, which mut_subcommand doesn't.
     for command in cli.get_subcommands_mut() {
-        let tips = match command.get_name() {
-            "handoff" => vec![
-                tip("tmux", "--pane tmux"),
-                tip("zellij", "--pane zellij"),
-                tip("herdr", "--pane herdr"),
-                tip("panes", "--pane"),
-            ],
-            "setup" => vec![tip("pane", "--panes"), tip("no-pane", "--panes none")],
+        let (tips, disable) = match command.get_name() {
+            "handoff" => (
+                vec![
+                    tip("tmux", "--pane tmux"),
+                    tip("zellij", "--pane zellij"),
+                    tip("herdr", "--pane herdr"),
+                    tip("cmux", "--pane cmux"),
+                    tip("rex", "--pane rex"),
+                    tip("panes", "--pane"),
+                ],
+                "--no-pane",
+            ),
+            "setup" => {
+                let mut tips = vec![tip("pane", "--panes"), tip("no-pane", "--panes none")];
+                tips.extend(terminals.map(|flag| tip(flag, "--panes")));
+                (tips, "--panes")
+            }
             _ => continue,
         };
-        *command = std::mem::take(command).args(tips);
+        *command = std::mem::take(command)
+            .args(tips)
+            .args(disabled.map(|flag| tip(flag, disable)));
     }
     cli.build();
     let mut list = String::new();

@@ -61,6 +61,30 @@ fn decisions_follow_discussions_and_wrap_to_an_earlier_one() -> Result<()> {
 }
 
 #[test]
+fn a_held_key_waits_for_a_pause_or_another_key() {
+    use crate::reader::input::HeldKey;
+    use std::time::{Duration, Instant};
+    let key = |c| KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE);
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let mut held = HeldKey::default();
+    assert!(!held.repeats(key('a'), start));
+    held.saved(key('a'), start);
+    // The first repeat comes late. The rest can go on for any length of time.
+    for ms in [660, 690, 720, 750, 780, 1000, 1200, 1440] {
+        assert!(held.repeats(key('a'), at(ms)), "{ms}");
+    }
+    assert!(!held.repeats(key('a'), at(1700)));
+    // Steady presses are never ignored for longer than the first wait.
+    held.saved(key('a'), start);
+    assert!(held.repeats(key('a'), at(450)));
+    assert!(!held.repeats(key('a'), at(900)));
+    held.saved(key('a'), start);
+    assert!(!held.repeats(key('x'), at(10)));
+    assert!(!held.repeats(key('a'), at(20)));
+}
+
+#[test]
 fn the_next_suggestion_keeps_its_controls_and_undo_across_pane_sizes() -> Result<()> {
     let source = "A {~~red~>blue~~}{>>@ai:test<<} coat.\n\nA {~~small~>big~~}{>>@ai:test<<} hat.";
     for (width, height) in [(22, 7), (25, 10), (38, 11), (44, 14), (80, 24), (104, 24)] {

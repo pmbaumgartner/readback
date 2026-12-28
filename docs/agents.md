@@ -51,8 +51,7 @@ readback setup --agent codex --agent claude --viewer terminal --panes rex --dry-
 `--panes` takes `tmux`, `zellij`, `herdr`, `rex` or `cmux`. It names every
 terminal that should open panes and turns the others off, so list them together,
 as in `--panes tmux,rex`. With `--panes none`, terminal handoffs print a command
-instead. Earlier flags such as `--tmux` and `--no-tmux` still change one terminal
-and leave the rest alone.
+instead.
 
 Readback needs tmux 3.2 or Zellij 0.45, or later. Herdr support was tested with
 0.9.5. To try one handoff without changing settings, run

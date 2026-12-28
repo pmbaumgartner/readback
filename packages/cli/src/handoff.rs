@@ -33,56 +33,8 @@ pub(super) struct Args {
     )]
     pane: Option<Choice>,
     /// Give the reviewer a terminal command without opening a pane in any terminal.
-    #[arg(long = "no-pane", aliases = ["no-rex", "no-cmux", "no-tmux", "no-zellij", "no-herdr"])]
+    #[arg(long = "no-pane")]
     manual: bool,
-    #[command(flatten)]
-    earlier: Earlier,
-}
-
-/// How Rex and cmux panes were chosen before `--pane` took them. These still work, but
-/// help leaves them out.
-#[derive(clap::Args)]
-struct Earlier {
-    #[arg(
-        long,
-        hide = true,
-        requires = "rex_session",
-        value_name = "block-id",
-        conflicts_with_all = ["manual", "pane", "cmux", "cmux_surface"]
-    )]
-    rex_block: Option<String>,
-    #[arg(long, hide = true, requires = "rex_block", value_name = "session-id")]
-    rex_session: Option<String>,
-    #[arg(long, hide = true, conflicts_with_all = ["manual", "pane", "cmux", "cmux_surface"])]
-    rex: bool,
-    #[arg(long, hide = true, conflicts_with_all = ["manual", "pane"])]
-    cmux: bool,
-    #[arg(
-        long,
-        hide = true,
-        requires = "cmux_workspace",
-        value_name = "surface-id",
-        conflicts_with_all = ["manual", "pane"]
-    )]
-    cmux_surface: Option<String>,
-    #[arg(
-        long,
-        hide = true,
-        requires = "cmux_surface",
-        value_name = "workspace-id"
-    )]
-    cmux_workspace: Option<String>,
-}
-
-impl Earlier {
-    fn choice(self) -> Option<Choice> {
-        let rex = self.rex_session.zip(self.rex_block);
-        if self.rex || rex.is_some() {
-            return Some(Choice::Rex(rex));
-        }
-        let cmux = self.cmux_workspace.zip(self.cmux_surface);
-        (self.cmux || cmux.is_some()).then_some(Choice::Cmux(cmux))
-    }
 }
 
 /// The two IDs in `CONTAINER/PANE`. Rex IDs contain colons, so only a slash separates them.
@@ -136,7 +88,7 @@ pub(super) fn run(args: Args, json: bool) -> Result<i32> {
     let (exe, package) = installation::locate()?;
     let profile = installation::user_profile(package.as_ref())?;
     let config = Config::load(&profile)?;
-    let requested = args.pane.or_else(|| args.earlier.choice());
+    let requested = args.pane;
     let viewer = if requested.is_some() || args.manual {
         if args.viewer == Some(Viewer::Desktop) {
             return Err(usage("Pane options require the terminal viewer").into());

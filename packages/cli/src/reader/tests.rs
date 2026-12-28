@@ -1527,7 +1527,7 @@ fn failed_undo_keeps_the_saved_revision_available_for_retry() -> Result<()> {
     r.reload()?;
     keys(&mut r, "u")?;
     assert_eq!(fs::read_to_string(saved.path.as_path())?, "Original.");
-    keys(&mut r, "u")?;
+    r.undo()?;
     assert!(matches!(r.notice, Notice::Info("Nothing to undo")));
     Ok(())
 }

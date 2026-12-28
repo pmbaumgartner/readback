@@ -58,10 +58,7 @@ impl Assets {
             return None;
         }
         let path = dir.join(relative).canonicalize().ok()?;
-        if !path.starts_with(dir)
-            || !path.is_file()
-            || path.metadata().ok()?.len() > files::MAX_ASSET_BYTES
-        {
+        if !path.starts_with(dir) {
             return None;
         }
         let asset = files::read_asset(&path).ok()?;

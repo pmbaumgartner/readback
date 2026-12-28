@@ -215,6 +215,7 @@ fn target(cli: &Path, host: &str, pane: &Value, agent: Session) -> Result<Target
         window: field(pane, "window_id")?.into(),
         host: host.into(),
         agent: Some(agent),
+        depth: None,
     })
 }
 

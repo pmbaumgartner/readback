@@ -349,12 +349,7 @@ impl Reader {
         let colors = &self.palette;
         match self.mode {
             Mode::Read | Mode::Inspect { .. } | Mode::Edit | Mode::Footnote(_) => {}
-            Mode::Note(i) => {
-                if compact {
-                    p.note(self, i, true);
-                }
-            }
-            Mode::Resolve(i) => p.note(self, i, compact),
+            Mode::Note(i) | Mode::Resolve(i) => p.note(self, i, compact),
             Mode::Markdown(i) => {
                 p.title = "Exact Markdown".into();
                 let item = &self.revision.doc().items[i];

@@ -87,7 +87,7 @@ fn setup_and_doctor_cover_tmux_beside_the_other_terminals() {
             .unwrap()
     };
     let doctor = || value(&command(root).args(["doctor", "--json"]).output().unwrap());
-    assert!(setup(&["--tmux"]).status.success());
+    assert!(setup(&["--panes", "tmux,rex"]).status.success());
     let report = doctor();
     assert_eq!(report["terminals"]["tmux"]["settings"]["enabled"], true);
     assert_eq!(report["terminals"]["tmux"]["settings"]["ratio"], 30);
@@ -103,9 +103,8 @@ fn setup_and_doctor_cover_tmux_beside_the_other_terminals() {
     );
     let text = fs::read_to_string(root.join(".config/readback/config.toml")).unwrap();
     assert!(text.contains("# keep"), "{text}");
-    assert!(setup(&["--no-tmux"]).status.success());
+    assert!(setup(&["--panes", "rex"]).status.success());
     assert_eq!(doctor()["terminals"]["tmux"]["settings"]["enabled"], false);
-    assert_eq!(setup(&["--tmux", "--no-tmux"]).status.code(), Some(2));
     assert!(!root.join("split.log").exists());
     for setting in ["ratio=9", "ratio=91", "split='here'"] {
         configure(root, &format!("[terminal.tmux]\n{setting}"));
@@ -165,9 +164,7 @@ fn no_split_for_unverified_missing_or_denied_panes() {
     let dir = fixture();
     let root = dir.path();
     for flags in [
-        &["--pane", "tmux", "--rex"][..],
-        &["--pane", "tmux", "--cmux"],
-        &["--pane", "tmux", "--no-tmux"],
+        &["--pane", "tmux", "--no-pane"][..],
         &["--pane", "tmux:3"],
         &["--pane", "tmux:%"],
         &["--pane", "tmux:"],

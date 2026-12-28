@@ -271,7 +271,7 @@ impl Reader {
         self.comments.local_controls = false;
         let current = match self.mode {
             Mode::Footnote(_) => None,
-            Mode::Note(i) if rail.is_some() || !compact => Some(i),
+            Mode::Note(i) if !compact => Some(i),
             Mode::Read if !self.quiet && self.comments.visibility == Visibility::All => None,
             _ => {
                 self.comments.invalidate();

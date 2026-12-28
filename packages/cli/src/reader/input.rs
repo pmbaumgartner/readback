@@ -10,10 +10,41 @@ use super::{
 use anyhow::{Context, Result};
 use crossterm::event::{KeyCode as Key, KeyEvent, KeyEventKind, KeyModifiers};
 use readback_core::{Markup, Projection, TaskMarker};
-use std::{io, ops::Range};
+use std::{
+    io,
+    ops::Range,
+    time::{Duration, Instant},
+};
 use unicode_width::UnicodeWidthStr;
 
 pub(super) const PROMPT: &str = "› ";
+
+/// The key that last saved the file, and how long to ignore it. Otherwise holding
+/// Accept would decide every suggestion. Most terminals send each repeat as another
+/// press, so only the timing tells them apart. Another key or a click ends the wait.
+#[derive(Default)]
+pub(super) struct HeldKey(Option<(Key, KeyModifiers, Instant)>);
+
+impl HeldKey {
+    /// Systems wait up to about 660 ms before a held key repeats.
+    const FIRST: Duration = Duration::from_millis(750);
+    /// After that, repeats arrive many times a second.
+    const NEXT: Duration = Duration::from_millis(250);
+
+    pub(super) fn saved(&mut self, key: KeyEvent, now: Instant) {
+        self.0 = Some((key.code, key.modifiers, now + Self::FIRST));
+    }
+
+    pub(super) fn repeats(&mut self, key: KeyEvent, now: Instant) -> bool {
+        self.0 = self
+            .0
+            .filter(|(code, modifiers, until)| {
+                (*code, *modifiers) == (key.code, key.modifiers) && now < *until
+            })
+            .map(|(code, modifiers, until)| (code, modifiers, until.max(now + Self::NEXT)));
+        self.0.is_some()
+    }
+}
 
 /// How far a key moves through a panel. Every panel reads the same keys this way.
 #[derive(Clone, Copy)]
@@ -808,6 +839,18 @@ impl Reader {
     }
 
     pub(super) fn key(&mut self, key: KeyEvent) -> Result<bool> {
+        if self.held_key.repeats(key, Instant::now()) {
+            return Ok(false);
+        }
+        let version = self.revision.snapshot().version.clone();
+        let quit = self.press(key)?;
+        if self.revision.snapshot().version != version {
+            self.held_key.saved(key, Instant::now());
+        }
+        Ok(quit)
+    }
+
+    fn press(&mut self, key: KeyEvent) -> Result<bool> {
         // Some clients encode Shift+T as uppercase only. A held key must
         // neither toggle repeatedly nor dismiss the Undo offer.
         let toggle = key.code == Key::Char('T')
